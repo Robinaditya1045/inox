@@ -27,8 +27,6 @@ if [[ "${SKIP_ADMIN:-0}" != "1" ]]; then
         ADMIN_BASE_PATH=/admin/ \
         VITE_API_BASE_URL="https://${PUBLIC_HOST}/api/v1" \
         VITE_TELEMETRY_WS_URL="wss://${PUBLIC_HOST}/api/v1/admin/telemetry/ws" \
-        VITE_ENABLE_DEMO_MODE=false \
-        VITE_LOG_LEVEL=info \
         npm run build
     )
     rm -rf deploy/oracle/admin-dist
