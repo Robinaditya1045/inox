@@ -10,7 +10,7 @@ import (
 	"time"
 
 	"github.com/inox/inox/backend/internal/sfu"
-	"github.com/pion/webrtc/v3"
+	"github.com/pion/webrtc/v4"
 )
 
 // sendVoiceRoster gives one client the room's current voice roster.

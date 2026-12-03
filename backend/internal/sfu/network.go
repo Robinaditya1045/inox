@@ -5,7 +5,7 @@ import (
 	"strings"
 
 	"github.com/pion/interceptor"
-	"github.com/pion/webrtc/v3"
+	"github.com/pion/webrtc/v4"
 )
 
 // NetworkConfig describes how the SFU is reachable from the public internet.

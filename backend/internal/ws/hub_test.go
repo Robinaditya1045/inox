@@ -7,7 +7,7 @@ import (
 
 	"github.com/inox/inox/backend/internal/sfu"
 	"github.com/inox/inox/backend/internal/ws"
-	"github.com/pion/webrtc/v3"
+	"github.com/pion/webrtc/v4"
 )
 
 func TestHubRoomBroadcastingAndTargetedSignaling(t *testing.T) {

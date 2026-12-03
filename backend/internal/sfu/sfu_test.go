@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"github.com/inox/inox/backend/internal/sfu"
-	"github.com/pion/webrtc/v3"
+	"github.com/pion/webrtc/v4"
 )
 
 func TestSFUManagerRoomLifecycle(t *testing.T) {

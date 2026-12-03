@@ -7,8 +7,8 @@ import (
 	"time"
 
 	"github.com/inox/inox/backend/internal/sfu"
-	"github.com/pion/webrtc/v3"
-	"github.com/pion/webrtc/v3/pkg/media"
+	"github.com/pion/webrtc/v4"
+	"github.com/pion/webrtc/v4/pkg/media"
 )
 
 // fakeBrowser is a real peer connection playing the part of a browser in a call:

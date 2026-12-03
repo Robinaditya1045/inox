@@ -6,7 +6,7 @@ import (
 	"sync"
 
 	"github.com/inox/inox/backend/internal/observability"
-	"github.com/pion/webrtc/v3"
+	"github.com/pion/webrtc/v4"
 )
 
 var (
