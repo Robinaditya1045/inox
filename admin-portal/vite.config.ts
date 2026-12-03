@@ -1,3 +1,4 @@
+/// <reference types="vitest/config" />
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
@@ -30,15 +31,15 @@ export default defineConfig({
         target: 'http://localhost:8080',
         changeOrigin: true,
         ws: true,
-        configure: (proxy, _options) => {
-          proxy.on('error', (err, _req, _res) => {
+        configure: (proxy) => {
+          proxy.on('error', (err) => {
             // Suppress ECONNRESET / ECONNREFUSED terminal spam when backend reconnects or restarts
             if (err.message && (err.message.includes('ECONNRESET') || err.message.includes('ECONNREFUSED') || err.message.includes('EPIPE'))) {
               return
             }
             console.warn(`[vite proxy error] ${err.message}`)
           })
-          proxy.on('proxyReqWs', (_proxyReq, _req, socket, _options, _head) => {
+          proxy.on('proxyReqWs', (_proxyReq, _req, socket) => {
             socket.on('error', (err) => {
               if (err.message && (err.message.includes('ECONNRESET') || err.message.includes('ECONNREFUSED') || err.message.includes('EPIPE'))) {
                 return
@@ -51,8 +52,8 @@ export default defineConfig({
       '/metrics': {
         target: 'http://localhost:8080',
         changeOrigin: true,
-        configure: (proxy, _options) => {
-          proxy.on('error', (err, _req, _res) => {
+        configure: (proxy) => {
+          proxy.on('error', (err) => {
             if (err.message && (err.message.includes('ECONNRESET') || err.message.includes('ECONNREFUSED'))) {
               return
             }
@@ -62,8 +63,8 @@ export default defineConfig({
       '/media': {
         target: 'http://localhost:8080',
         changeOrigin: true,
-        configure: (proxy, _options) => {
-          proxy.on('error', (err, _req, _res) => {
+        configure: (proxy) => {
+          proxy.on('error', (err) => {
             if (err.message && (err.message.includes('ECONNRESET') || err.message.includes('ECONNREFUSED'))) {
               return
             }
@@ -71,5 +72,11 @@ export default defineConfig({
         },
       }
     }
-  }
+  },
+  test: {
+    // Pure logic runs in Node; a file that needs the DOM opts in with a
+    // `// @vitest-environment jsdom` comment.
+    environment: 'node',
+    include: ['src/**/*.test.{ts,tsx}'],
+  },
 })

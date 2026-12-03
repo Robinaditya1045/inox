@@ -1,3 +1,4 @@
+/// <reference types="vitest/config" />
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 
@@ -28,5 +29,11 @@ export default defineConfig({
         }
       }
     }
-  }
+  },
+  test: {
+    // Pure logic runs in Node; a file that needs the DOM opts in with a
+    // `// @vitest-environment jsdom` comment.
+    environment: 'node',
+    include: ['src/**/*.test.{ts,tsx}'],
+  },
 })
