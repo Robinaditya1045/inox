@@ -121,21 +121,50 @@ func (s *AvatarService) replace(ctx context.Context, userID, sessionID string, a
 	}
 
 	if old != nil && (avatarURL == nil || *old != *avatarURL) {
-		if key, ok := s.uploadedKey(*old); ok {
+		if key, ok := s.uploadedKey(userID, *old); ok {
 			s.deleteKey(ctx, key)
 		}
 	}
 	return nil
 }
 
-// uploadedKey returns the storage key of an avatar this service uploaded.
-// Linked avatars, which live elsewhere, report false.
-func (s *AvatarService) uploadedKey(avatarURL string) (string, bool) {
+// uploadedKey returns the storage key of an avatar this service uploaded for
+// userID. Anything else reports false, linked avatars included: a link can name
+// any URL, among them another user's upload or a path climbing out of avatars/,
+// and only the user's own uploads may be deleted when it is replaced.
+func (s *AvatarService) uploadedKey(userID, avatarURL string) (string, bool) {
 	key, ok := strings.CutPrefix(avatarURL, s.publicBase+"/")
-	if !ok || !strings.HasPrefix(key, avatarPrefix) {
+	if !ok {
+		return "", false
+	}
+	// Upload names keys avatarPrefix + userID + "-" + 8 hex digits + extension.
+	rest, ok := strings.CutPrefix(key, avatarPrefix+userID+"-")
+	if !ok {
+		return "", false
+	}
+	suffix, ext, found := strings.Cut(rest, ".")
+	if !found || len(suffix) != 8 || !isLowerHex(suffix) || !knownAvatarExtension("."+ext) {
 		return "", false
 	}
 	return key, true
+}
+
+func isLowerHex(s string) bool {
+	for _, c := range s {
+		if (c < '0' || c > '9') && (c < 'a' || c > 'f') {
+			return false
+		}
+	}
+	return true
+}
+
+func knownAvatarExtension(ext string) bool {
+	for _, known := range avatarExtensions {
+		if ext == known {
+			return true
+		}
+	}
+	return false
 }
 
 func (s *AvatarService) deleteKey(ctx context.Context, key string) {

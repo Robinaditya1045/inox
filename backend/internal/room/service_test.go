@@ -217,3 +217,43 @@ func TestJoinRoomReturnsExistingMembershipWhenAConcurrentJoinWins(t *testing.T) 
 		t.Fatalf("expected the membership the concurrent join created, got %+v", got)
 	}
 }
+
+// A member trusted to manage roles must not be able to crown themselves owner:
+// the real owner could then no longer kick or demote them.
+func TestAssignRoleRefusesOwnerAndUnknownRoles(t *testing.T) {
+	ctx := context.Background()
+	repo := newMockRoomRepository()
+	service := room.NewRoomService(repo, nil, nil)
+
+	ownerID, modID := "user-owner-1", "user-mod-2"
+	rm, _, err := service.CreateRoom(ctx, ownerID, "Friday Movie Night", false)
+	if err != nil {
+		t.Fatalf("create room: %v", err)
+	}
+	if _, err := service.JoinRoom(ctx, rm.ID, modID); err != nil {
+		t.Fatalf("join room: %v", err)
+	}
+	modPerms := domain.DefaultPermissionsForRole(domain.RoleModerator)
+	modPerms.CanManageRoles = true
+	if _, err := service.AssignRole(ctx, rm.ID, ownerID, modID, domain.RoleModerator, &modPerms); err != nil {
+		t.Fatalf("owner promoting a moderator: %v", err)
+	}
+
+	for _, role := range []domain.Role{domain.RoleOwner, "superadmin", ""} {
+		if _, err := service.AssignRole(ctx, rm.ID, modID, modID, role, nil); !errors.Is(err, room.ErrInvalidRole) {
+			t.Errorf("AssignRole(%q) err = %v, want ErrInvalidRole", role, err)
+		}
+	}
+	mod, err := repo.GetMember(ctx, rm.ID, modID)
+	if err != nil {
+		t.Fatalf("get member: %v", err)
+	}
+	if mod.Role != domain.RoleModerator {
+		t.Fatalf("moderator's role became %q", mod.Role)
+	}
+
+	// The owner can still demote them, which is what being owner has to mean.
+	if _, err := service.AssignRole(ctx, rm.ID, ownerID, modID, domain.RoleMember, nil); err != nil {
+		t.Fatalf("owner demoting the moderator: %v", err)
+	}
+}

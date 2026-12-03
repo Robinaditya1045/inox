@@ -23,6 +23,8 @@ type Service interface {
 type LocalStorage struct {
 	baseDir   string
 	publicURL string
+	// uploadKey signs direct-upload URLs; see SetUploadSecret.
+	uploadKey []byte
 }
 
 // NewLocalStorage initializes a local storage engine.
@@ -38,6 +40,10 @@ func NewLocalStorage(baseDir, publicURL string) (*LocalStorage, error) {
 
 // SaveFile writes an object to the storage bucket directory.
 func (s *LocalStorage) SaveFile(ctx context.Context, key string, reader io.Reader, size int64, contentType string) (string, error) {
+	key, err := validKey(key)
+	if err != nil {
+		return "", err
+	}
 	fullPath := filepath.Join(s.baseDir, key)
 	if err := os.MkdirAll(filepath.Dir(fullPath), 0755); err != nil {
 		return "", fmt.Errorf("failed to create parent directory for object %s: %w", key, err)
@@ -50,6 +56,9 @@ func (s *LocalStorage) SaveFile(ctx context.Context, key string, reader io.Reade
 	defer file.Close()
 
 	if _, err := io.Copy(file, reader); err != nil {
+		// Never leave a truncated object behind under a key that looks complete.
+		file.Close()
+		_ = os.Remove(fullPath)
 		return "", fmt.Errorf("failed to write object data %s: %w", key, err)
 	}
 
@@ -59,6 +68,10 @@ func (s *LocalStorage) SaveFile(ctx context.Context, key string, reader io.Reade
 
 // GetFile opens a stored object for reading.
 func (s *LocalStorage) GetFile(ctx context.Context, key string) (io.ReadCloser, string, error) {
+	key, err := validKey(key)
+	if err != nil {
+		return nil, "", err
+	}
 	fullPath := filepath.Join(s.baseDir, key)
 	file, err := os.Open(fullPath)
 	if err != nil {
@@ -97,17 +110,14 @@ func (s *LocalStorage) GetStreamURL(ctx context.Context, key string) (string, er
 
 // DeleteFile removes an object from storage.
 func (s *LocalStorage) DeleteFile(ctx context.Context, key string) error {
+	key, err := validKey(key)
+	if err != nil {
+		return err
+	}
 	fullPath := filepath.Join(s.baseDir, key)
-	err := os.Remove(fullPath)
+	err = os.Remove(fullPath)
 	if err != nil && !os.IsNotExist(err) {
 		return fmt.Errorf("failed to remove object %s: %w", key, err)
 	}
 	return nil
-}
-
-// GeneratePresignedURL generates a direct HTTP PUT URL for uploading large files (up to 3GB) directly to storage.
-func (s *LocalStorage) GeneratePresignedURL(ctx context.Context, key string, contentType string, maxSizeBytes int64) (string, error) {
-	// In local dev/offline mode, return a direct PUT endpoint URL on the storage server
-	url := fmt.Sprintf("%s/upload-direct?key=%s&max_size=%d", s.publicURL, key, maxSizeBytes)
-	return url, nil
 }

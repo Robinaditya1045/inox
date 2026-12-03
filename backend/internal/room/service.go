@@ -14,6 +14,9 @@ var (
 	ErrInvalidRoomName  = errors.New("room name must be between 3 and 100 characters")
 	ErrPermissionDenied = errors.New("you do not have permission to perform this action")
 	ErrCannotAlterOwner = errors.New("cannot demote, modify permissions, or kick the room owner")
+	// ErrInvalidRole rejects assigning a role that does not exist, or "owner": a room
+	// has exactly one owner, set when it is created.
+	ErrInvalidRole = errors.New("role must be moderator, member or guest")
 )
 
 // RoomService defines the business logic contract for room management and RBAC governance.
@@ -129,6 +132,14 @@ func (s *roomService) GetRoomAndMember(ctx context.Context, roomID, userID strin
 
 // AssignRole allows room owners or authorized role managers to update a participant's role and explicit capability flags.
 func (s *roomService) AssignRole(ctx context.Context, roomID, requesterID, targetUserID string, newRole domain.Role, customPerms *domain.Permissions) (*domain.RoomMember, error) {
+	// Without this, anyone holding CanManageRoles could make themselves "owner",
+	// after which the real owner can no longer kick or demote them.
+	switch newRole {
+	case domain.RoleModerator, domain.RoleMember, domain.RoleGuest:
+	default:
+		return nil, ErrInvalidRole
+	}
+
 	// 1. Verify requester has CanManageRoles permission
 	requester, err := s.repo.GetMember(ctx, roomID, requesterID)
 	if err != nil {

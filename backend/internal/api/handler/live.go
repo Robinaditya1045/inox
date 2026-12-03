@@ -60,7 +60,7 @@ func (h *LiveHandler) List(w http.ResponseWriter, r *http.Request) {
 // Create registers a new live channel and its companion media library entry.
 func (h *LiveHandler) Create(w http.ResponseWriter, r *http.Request) {
 	var req live.CreateRequest
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxJSONBody)).Decode(&req); err != nil {
 		respond.WriteError(w, http.StatusBadRequest, "invalid request body")
 		return
 	}
@@ -84,7 +84,7 @@ func (h *LiveHandler) Create(w http.ResponseWriter, r *http.Request) {
 // stream's actual shape, so a scraped source can be verified before it is committed.
 func (h *LiveHandler) TestResolve(w http.ResponseWriter, r *http.Request) {
 	var req live.CreateRequest
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxJSONBody)).Decode(&req); err != nil {
 		respond.WriteError(w, http.StatusBadRequest, "invalid request body")
 		return
 	}

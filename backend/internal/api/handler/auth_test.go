@@ -7,6 +7,7 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 
@@ -379,5 +380,53 @@ func TestLogoutRevokesEverySessionTheRequestCarries(t *testing.T) {
 				t.Errorf("a session the request did not carry must survive logout")
 			}
 		})
+	}
+}
+
+// The reset token proves control of the account's address. Handing it to
+// whoever asked would let anyone reset any password they knew the email for.
+func TestForgotPasswordReturnsTokenOnlyOutsideProduction(t *testing.T) {
+	for _, tc := range []struct {
+		name      string
+		isProd    bool
+		wantToken bool
+	}{
+		{name: "development", isProd: false, wantToken: true},
+		{name: "production", isProd: true, wantToken: false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			h := handler.NewAuthHandler(newMockAuthService(), tc.isProd)
+			req := httptest.NewRequest("POST", "/api/v1/auth/forgot-password", bytes.NewBufferString(`{"email":"admin@example.com"}`))
+			rec := httptest.NewRecorder()
+
+			h.ForgotPassword(rec, req)
+
+			if rec.Code != http.StatusOK {
+				t.Fatalf("status = %d, want 200", rec.Code)
+			}
+			var body map[string]string
+			if err := json.NewDecoder(rec.Body).Decode(&body); err != nil {
+				t.Fatalf("decode: %v", err)
+			}
+			token, present := body["token"]
+			if present != tc.wantToken {
+				t.Fatalf("token present = %v (%q), want %v", present, token, tc.wantToken)
+			}
+		})
+	}
+}
+
+// Login takes requests from anyone, so its decoder must not buffer whatever
+// arrives: a single huge field would otherwise be held in memory whole.
+func TestLoginRejectsOversizedBody(t *testing.T) {
+	h := handler.NewAuthHandler(newMockAuthService(), false)
+	body := `{"email":"` + strings.Repeat("a", 2<<20) + `","password":"x"}`
+	req := httptest.NewRequest("POST", "/api/v1/auth/login", strings.NewReader(body))
+	rec := httptest.NewRecorder()
+
+	h.Login(rec, req)
+
+	if rec.Code != http.StatusBadRequest {
+		t.Fatalf("status = %d, want 400 for a body over the JSON cap", rec.Code)
 	}
 }

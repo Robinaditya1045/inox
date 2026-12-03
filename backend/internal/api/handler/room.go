@@ -106,7 +106,7 @@ func (h *RoomHandler) CreateRoom(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var req createRoomRequest
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxJSONBody)).Decode(&req); err != nil {
 		respond.WriteError(w, http.StatusBadRequest, "invalid request body")
 		return
 	}
@@ -222,15 +222,22 @@ func (h *RoomHandler) AssignRole(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var req assignRoleRequest
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxJSONBody)).Decode(&req); err != nil {
 		respond.WriteError(w, http.StatusBadRequest, "invalid request payload")
 		return
 	}
 
 	updated, err := h.roomService.AssignRole(r.Context(), roomID, session.UserID, targetUserID, req.Role, req.Permissions)
 	if err != nil {
-		if errors.Is(err, room.ErrPermissionDenied) || errors.Is(err, room.ErrCannotAlterOwner) {
+		switch {
+		case errors.Is(err, room.ErrInvalidRole):
+			respond.WriteError(w, http.StatusBadRequest, err.Error())
+			return
+		case errors.Is(err, room.ErrPermissionDenied) || errors.Is(err, room.ErrCannotAlterOwner):
 			respond.WriteError(w, http.StatusForbidden, err.Error())
+			return
+		case errors.Is(err, room.ErrMemberNotFound):
+			respond.WriteError(w, http.StatusNotFound, err.Error())
 			return
 		}
 		respond.WriteError(w, http.StatusInternalServerError, "failed to update member role")
@@ -255,6 +262,10 @@ func (h *RoomHandler) KickMember(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		if errors.Is(err, room.ErrPermissionDenied) || errors.Is(err, room.ErrCannotAlterOwner) {
 			respond.WriteError(w, http.StatusForbidden, err.Error())
+			return
+		}
+		if errors.Is(err, room.ErrMemberNotFound) {
+			respond.WriteError(w, http.StatusNotFound, err.Error())
 			return
 		}
 		respond.WriteError(w, http.StatusInternalServerError, "failed to kick room member")
@@ -285,7 +296,7 @@ func (h *RoomHandler) InviteUser(w http.ResponseWriter, r *http.Request) {
 
 	roomID := r.PathValue("id")
 	var req inviteUserRequest
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil || req.Username == "" {
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxJSONBody)).Decode(&req); err != nil || req.Username == "" {
 		respond.WriteError(w, http.StatusBadRequest, "valid username is required")
 		return
 	}

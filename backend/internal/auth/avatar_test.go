@@ -170,3 +170,34 @@ func TestAvatarUploadForUnknownUserLeavesNoFile(t *testing.T) {
 		t.Errorf("expected the orphaned upload to be deleted, have %v", f.files.files)
 	}
 }
+
+// A link can name any URL, including another user's upload. Replacing or
+// clearing such a link must not delete a file this user never uploaded.
+func TestAvatarLinkToSomeoneElsesUploadIsNeverDeleted(t *testing.T) {
+	f := newAvatarFixture(t)
+	victimKey := "avatars/user-2-0a1b2c3d.jpg"
+	f.files.files[victimKey] = []byte("victim")
+	f.files.files["hls/asset-1/master.m3u8"] = []byte("#EXTM3U")
+
+	for _, link := range []string{
+		testStreamBase + "/" + victimKey,
+		testStreamBase + "/avatars/user-1-0a1b2c3d.jpg/../../hls/asset-1/master.m3u8",
+		testStreamBase + "/avatars/../hls/asset-1/master.m3u8",
+		testStreamBase + "/avatars/user-1-nothex00.jpg",
+		testStreamBase + "/avatars/user-1-0a1b2c3d.html",
+	} {
+		if err := f.svc.SetLink(context.Background(), f.user.ID, "sess-1", link); err != nil {
+			t.Fatalf("set link %q failed: %v", link, err)
+		}
+		if err := f.svc.Remove(context.Background(), f.user.ID, "sess-1"); err != nil {
+			t.Fatalf("remove failed: %v", err)
+		}
+	}
+
+	if len(f.files.deleted) != 0 {
+		t.Fatalf("deleted %v; a linked avatar must never delete a stored file", f.files.deleted)
+	}
+	if _, ok := f.files.files[victimKey]; !ok {
+		t.Fatal("another user's avatar was deleted")
+	}
+}

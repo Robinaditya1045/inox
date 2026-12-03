@@ -3,7 +3,6 @@ package handler
 import (
 	"encoding/json"
 	"errors"
-	"fmt"
 	"io"
 	"log/slog"
 	"net/http"
@@ -48,18 +47,21 @@ type loginRequest struct {
 // Signup handles user registration and sets an HttpOnly session cookie upon success.
 func (h *AuthHandler) Signup(w http.ResponseWriter, r *http.Request) {
 	var req signupRequest
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxJSONBody)).Decode(&req); err != nil {
 		respond.WriteError(w, http.StatusBadRequest, "invalid request json payload")
 		return
 	}
 
 	session, err := h.authService.Signup(r.Context(), req.Username, req.Email, req.Password)
 	if err != nil {
-		if errors.Is(err, auth.ErrInvalidInput) || errors.Is(err, auth.ErrEmailAlreadyTaken) || strings.Contains(err.Error(), "already") {
+		if errors.Is(err, auth.ErrInvalidInput) || errors.Is(err, auth.ErrInputTooLong) || errors.Is(err, auth.ErrEmailAlreadyTaken) || strings.Contains(err.Error(), "already") {
 			respond.WriteError(w, http.StatusBadRequest, err.Error())
 			return
 		}
-		respond.WriteError(w, http.StatusInternalServerError, fmt.Sprintf("failed to create user account: %v", err))
+		// Database and hashing errors stay in the log; they describe the server,
+		// not anything the caller can fix.
+		slog.Error("signup failed", "error", err)
+		respond.WriteError(w, http.StatusInternalServerError, "failed to create user account")
 		return
 	}
 
@@ -70,7 +72,7 @@ func (h *AuthHandler) Signup(w http.ResponseWriter, r *http.Request) {
 // Login verifies user credentials and sets an HttpOnly session cookie.
 func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 	var req loginRequest
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxJSONBody)).Decode(&req); err != nil {
 		respond.WriteError(w, http.StatusBadRequest, "invalid request json payload")
 		return
 	}
@@ -81,7 +83,8 @@ func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 			respond.WriteError(w, http.StatusUnauthorized, err.Error())
 			return
 		}
-		respond.WriteError(w, http.StatusInternalServerError, fmt.Sprintf("login failed due to server error: %v", err))
+		slog.Error("login failed", "error", err)
+		respond.WriteError(w, http.StatusInternalServerError, "login failed due to server error")
 		return
 	}
 
@@ -180,7 +183,7 @@ func (h *AuthHandler) UpdateAvatar(w http.ResponseWriter, r *http.Request) {
 	var req struct {
 		AvatarURL string `json:"avatar_url"`
 	}
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxJSONBody)).Decode(&req); err != nil {
 		respond.WriteError(w, http.StatusBadRequest, "invalid request json payload")
 		return
 	}
@@ -286,7 +289,7 @@ func (h *AuthHandler) ForgotPassword(w http.ResponseWriter, r *http.Request) {
 	var req struct {
 		Email string `json:"email"`
 	}
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxJSONBody)).Decode(&req); err != nil {
 		respond.WriteError(w, http.StatusBadRequest, "invalid request json payload")
 		return
 	}
@@ -297,12 +300,17 @@ func (h *AuthHandler) ForgotPassword(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// In a real application, send this token via email.
-	// For this demo, we return it in the API response.
-	respond.WriteJSON(w, http.StatusOK, map[string]string{
+	resp := map[string]string{
 		"message": "If an account exists, a reset token has been generated.",
-		"token":   token, // Development only
-	})
+	}
+	// There is no mail delivery yet, so outside production the token comes back
+	// in the response for the viewer to show. Never in production: whoever asked
+	// could then reset the password of any address they know, admins included,
+	// and an empty token would also reveal which addresses have accounts.
+	if !h.isProd {
+		resp["token"] = token
+	}
+	respond.WriteJSON(w, http.StatusOK, resp)
 }
 
 // ResetPassword handles completing the password reset flow.
@@ -311,7 +319,7 @@ func (h *AuthHandler) ResetPassword(w http.ResponseWriter, r *http.Request) {
 		Token    string `json:"token"`
 		Password string `json:"password"`
 	}
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxJSONBody)).Decode(&req); err != nil {
 		respond.WriteError(w, http.StatusBadRequest, "invalid request json payload")
 		return
 	}

@@ -120,7 +120,12 @@ func (a *App) Run() error {
 	)
 	if err != nil {
 		a.Logger.Error("failed to connect to MinIO object storage; falling back to local filesystem", "error", err)
-		storageSvc, _ = storage.NewLocalStorage(a.Config.StorageDir, a.Config.MediaStreamBaseURL)
+		localSvc, _ := storage.NewLocalStorage(a.Config.StorageDir, a.Config.MediaStreamBaseURL)
+		if localSvc != nil {
+			// Local storage takes uploads through this server, on URLs it signs.
+			localSvc.SetUploadSecret(a.Config.SessionSecret)
+		}
+		storageSvc = localSvc
 	} else {
 		a.Logger.Info("connected to MinIO object storage successfully", "endpoint", a.Config.MinioEndpoint, "bucket", a.Config.MinioBucketName)
 		storageSvc = minioSvc

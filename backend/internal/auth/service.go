@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/inox/inox/backend/internal/domain"
 )
@@ -15,6 +16,13 @@ import (
 var (
 	ErrInvalidCredentials  = errors.New("invalid email or password")
 	ErrInvalidInput        = errors.New("username, email, and password (min 8 chars) are required")
+	ErrInputTooLong        = errors.New("username must be at most 50 characters and email at most 255")
+)
+
+// Limits of the users.username and users.email columns.
+const (
+	maxUsernameLength = 50
+	maxEmailLength    = 255
 )
 
 // AuthService defines the business logic contract for authentication workflows.
@@ -49,6 +57,11 @@ func (s *authService) Signup(ctx context.Context, username, email, password stri
 
 	if username == "" || email == "" || len(password) < 8 {
 		return nil, ErrInvalidInput
+	}
+	// The users columns are VARCHAR(50) and VARCHAR(255); past them Postgres
+	// refuses the insert, which would otherwise surface as a server error.
+	if utf8.RuneCountInString(username) > maxUsernameLength || utf8.RuneCountInString(email) > maxEmailLength {
+		return nil, ErrInputTooLong
 	}
 
 	// 1. Compute Argon2id password hash

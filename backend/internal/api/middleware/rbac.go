@@ -2,6 +2,7 @@ package middleware
 
 import (
 	"context"
+	"crypto/subtle"
 	"errors"
 	"net"
 	"net/http"
@@ -115,8 +116,10 @@ func RequireMetricsAccess(authService auth.AuthService) func(http.Handler) http.
 			// 2. Check METRICS_AUTH_TOKEN if configured
 			token := os.Getenv("METRICS_AUTH_TOKEN")
 			if token != "" {
-				authHeader := r.Header.Get("Authorization")
-				if strings.HasPrefix(authHeader, "Bearer ") && strings.TrimPrefix(authHeader, "Bearer ") == token {
+				// Constant-time, so response timing reveals nothing about how much of a
+				// guessed token was right.
+				presented, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
+				if ok && subtle.ConstantTimeCompare([]byte(presented), []byte(token)) == 1 {
 					next.ServeHTTP(w, r)
 					return
 				}

@@ -3,6 +3,7 @@ package auth_test
 import (
 	"context"
 	"errors"
+	"strings"
 	"testing"
 	"time"
 
@@ -163,5 +164,23 @@ func TestSignupAndLoginWorkflow(t *testing.T) {
 	_, err = service.ValidateSession(ctx, loginSession.ID)
 	if !errors.Is(err, auth.ErrSessionNotFound) {
 		t.Errorf("expected ErrSessionNotFound after logout, got %v", err)
+	}
+}
+
+// Over-long fields used to reach Postgres, whose refusal surfaced as a 500
+// carrying the database's own error text.
+func TestSignupRejectsFieldsLongerThanTheirColumns(t *testing.T) {
+	svc := auth.NewAuthService(newMockUserRepository(), newMockSessionStore())
+	ctx := context.Background()
+
+	if _, err := svc.Signup(ctx, strings.Repeat("u", 51), "a@example.com", "password123"); !errors.Is(err, auth.ErrInputTooLong) {
+		t.Errorf("51-character username: err = %v, want ErrInputTooLong", err)
+	}
+	if _, err := svc.Signup(ctx, "robin", strings.Repeat("e", 250)+"@x.com", "password123"); !errors.Is(err, auth.ErrInputTooLong) {
+		t.Errorf("256-character email: err = %v, want ErrInputTooLong", err)
+	}
+	// Multi-byte names are measured in characters, as VARCHAR(50) counts them.
+	if _, err := svc.Signup(ctx, strings.Repeat("é", 50), "b@example.com", "password123"); err != nil {
+		t.Errorf("50-character multi-byte username rejected: %v", err)
 	}
 }

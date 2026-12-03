@@ -8,6 +8,7 @@ import (
 	"log/slog"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"github.com/inox/inox/backend/internal/domain"
 	"github.com/inox/inox/backend/internal/storage"
@@ -25,6 +26,7 @@ type Service interface {
 	ListMedia(ctx context.Context, limit, offset int) ([]*domain.MediaAsset, error)
 	DeleteMedia(ctx context.Context, id string) error
 	GetStreamFile(ctx context.Context, key string) (io.ReadCloser, string, error)
+	VerifyDirectUpload(key string, maxSize, expires int64, signature string) error
 	SaveDirectLocalFile(ctx context.Context, key string, reader io.Reader, size int64, contentType string) (string, error)
 	ReconcileOrphanedAssets(ctx context.Context)
 	UploadThumbnail(ctx context.Context, assetID string, reader io.Reader, size int64, contentType string) (*domain.MediaAsset, error)
@@ -40,6 +42,10 @@ type Service interface {
 
 // ErrUnsupportedThumbnail rejects a poster upload that is not a web image format.
 var ErrUnsupportedThumbnail = errors.New("thumbnail must be a JPEG, PNG or WebP image")
+
+// ErrDirectUploadUnavailable means the storage backend takes uploads itself (MinIO
+// presigned URLs point at MinIO), so this server accepts none.
+var ErrDirectUploadUnavailable = errors.New("direct uploads are not accepted by this server")
 
 // thumbnailExtensions maps the image types a browser can show in the library to
 // the extension the stored object gets.
@@ -228,8 +234,20 @@ func (s *mediaService) DeleteMedia(ctx context.Context, id string) error {
 	if err := s.repo.DeleteAsset(ctx, id); err != nil {
 		return err
 	}
-	// Attempt to delete stored object from MinIO / local storage
-	_ = s.storage.DeleteFile(ctx, filepath.Base(asset.SourceURL))
+	// Uploads keep their original under raw/. External links and live channels
+	// point elsewhere and leave nothing of ours to delete. (filepath.Base used to be
+	// taken here, which named a root-level key that never exists, so every upload's
+	// original outlived its asset.)
+	if key := extractStorageKey(asset.SourceURL); strings.HasPrefix(key, "raw/") {
+		_ = s.storage.DeleteFile(ctx, key)
+	}
+	// Posters stored here, uploaded or captured, are named thumbs/<asset id>-...;
+	// a linked poster is someone else's file.
+	if idx := strings.Index(asset.ThumbnailURL, "thumbs/"+asset.ID+"-"); idx != -1 {
+		_ = s.storage.DeleteFile(ctx, asset.ThumbnailURL[idx:])
+	}
+	// TODO: hls/<id>/ renditions are left behind; storage.Service has no way to
+	// list or delete a prefix yet.
 	for _, c := range captions {
 		_ = s.storage.DeleteFile(ctx, c.StorageKey)
 	}
@@ -241,7 +259,18 @@ func (s *mediaService) GetStreamFile(ctx context.Context, key string) (io.ReadCl
 	return s.storage.GetFile(ctx, key)
 }
 
-// SaveDirectLocalFile saves a file streamed directly via PUT in local/offline storage mode.
+// VerifyDirectUpload checks a direct-upload request against the signed URL that
+// CreatePresignedUpload handed out. Only local storage issues such URLs.
+func (s *mediaService) VerifyDirectUpload(key string, maxSize, expires int64, signature string) error {
+	verifier, ok := s.storage.(storage.DirectUploadVerifier)
+	if !ok {
+		return ErrDirectUploadUnavailable
+	}
+	return verifier.VerifyDirectUpload(key, maxSize, expires, signature, time.Now())
+}
+
+// SaveDirectLocalFile saves a file streamed directly via PUT in local/offline storage
+// mode. Callers must have checked the upload with VerifyDirectUpload first.
 func (s *mediaService) SaveDirectLocalFile(ctx context.Context, key string, reader io.Reader, size int64, contentType string) (string, error) {
 	return s.storage.SaveFile(ctx, key, reader, size, contentType)
 }

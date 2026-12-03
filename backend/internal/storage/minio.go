@@ -112,6 +112,9 @@ func (s *MinioStorage) ensureBucket(ctx context.Context) error {
 
 // SaveFile streams an object directly to the MinIO bucket via AWS Signature V4 PUT request.
 func (s *MinioStorage) SaveFile(ctx context.Context, key string, reader io.Reader, size int64, contentType string) (string, error) {
+	if _, err := validKey(key); err != nil {
+		return "", err
+	}
 	if contentType == "" {
 		contentType = "application/octet-stream"
 	}
@@ -146,6 +149,9 @@ func (s *MinioStorage) SaveFile(ctx context.Context, key string, reader io.Reade
 
 // GetFile opens a stream to read an object directly from MinIO.
 func (s *MinioStorage) GetFile(ctx context.Context, key string) (io.ReadCloser, string, error) {
+	if _, err := validKey(key); err != nil {
+		return nil, "", err
+	}
 	cleanKey := strings.TrimPrefix(key, "/")
 	if strings.HasPrefix(cleanKey, s.bucket+"/") {
 		cleanKey = strings.TrimPrefix(cleanKey, s.bucket+"/")
@@ -191,6 +197,9 @@ func (s *MinioStorage) GetStreamURL(ctx context.Context, key string) (string, er
 
 // DeleteFile removes an object from MinIO.
 func (s *MinioStorage) DeleteFile(ctx context.Context, key string) error {
+	if _, err := validKey(key); err != nil {
+		return err
+	}
 	cleanKey := strings.TrimPrefix(key, "/")
 	urlStr := fmt.Sprintf("%s://%s/%s/%s", s.getScheme(), s.endpoint, s.bucket, cleanKey)
 
