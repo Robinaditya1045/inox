@@ -1,7 +1,7 @@
 # ==========================================
 # Stage 1: Build the statically linked binaries
 # ==========================================
-FROM golang:1.25-alpine AS builder
+FROM golang:1.27-alpine AS builder
 
 # Install SSL ca-certificates so our app can securely connect to external APIs/databases later.
 RUN apk update && apk add --no-cache ca-certificates tzdata
