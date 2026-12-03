@@ -229,11 +229,11 @@ func (s *MinioStorage) GeneratePresignedURL(ctx context.Context, key string, con
 	credentialScope := fmt.Sprintf("%s/%s/%s/aws4_request", dateStr, region, service)
 
 	queryParams := map[string]string{
-		"X-Amz-Algorithm":      "AWS4-HMAC-SHA256",
-		"X-Amz-Credential":     fmt.Sprintf("%s/%s", s.accessKey, credentialScope),
-		"X-Amz-Date":           amzDate,
-		"X-Amz-Expires":        "3600",
-		"X-Amz-SignedHeaders":  "host",
+		"X-Amz-Algorithm":     "AWS4-HMAC-SHA256",
+		"X-Amz-Credential":    fmt.Sprintf("%s/%s", s.accessKey, credentialScope),
+		"X-Amz-Date":          amzDate,
+		"X-Amz-Expires":       "3600",
+		"X-Amz-SignedHeaders": "host",
 	}
 
 	var keys []string

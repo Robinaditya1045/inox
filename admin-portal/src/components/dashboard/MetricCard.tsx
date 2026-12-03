@@ -35,9 +35,7 @@ export const MetricCard = React.memo(function MetricCard({
     <Card className="border-zinc-800 bg-gradient-to-br from-[#111111] to-[#16161a] hover:border-zinc-700 hover:-translate-y-0.5 transition-[border-color,box-shadow,transform] duration-200 ease-snappy shadow-lg">
       <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
         <div className="flex items-center space-x-2">
-          <CardTitle className="text-xs font-semibold uppercase tracking-wider text-zinc-400">
-            {title}
-          </CardTitle>
+          <CardTitle className="text-xs font-semibold uppercase tracking-wider text-zinc-400">{title}</CardTitle>
           <Badge variant={category === "RED" ? "warning" : "cyan"} className="text-[10px] px-1.5 py-0">
             {categoryLabel || category}
           </Badge>

@@ -12,7 +12,13 @@ export function PreviewDialog({ asset, onClose }: { asset: MediaAsset | null; on
       <DialogContent className="sm:max-w-4xl p-0 gap-0 overflow-hidden">
         {asset && (
           <>
-            <VideoPlayer src={url} poster={asset.thumbnail_url || undefined} controls autoPlay className="aspect-video w-full" />
+            <VideoPlayer
+              src={url}
+              poster={asset.thumbnail_url || undefined}
+              controls
+              autoPlay
+              className="aspect-video w-full"
+            />
             <div className="flex items-start justify-between gap-4 p-5">
               <div className="min-w-0 pr-8">
                 <DialogTitle className="truncate text-base">{asset.title}</DialogTitle>

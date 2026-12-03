@@ -1,0 +1,8 @@
+# Build output and dependencies, which Prettier would otherwise reach when run
+# from the repository root (each app's own .gitignore is not consulted there).
+**/node_modules
+**/dist
+**/dist-ssr
+**/package-lock.json
+backend/
+deploy/oracle/admin-dist/

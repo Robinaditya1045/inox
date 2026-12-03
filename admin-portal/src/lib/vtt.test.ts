@@ -47,7 +47,9 @@ describe("parseCaptions", () => {
   })
 
   it("reads SubRip, dropping its X1/Y1 coordinates", () => {
-    const doc = parseCaptions("1\n00:00:01,500 --> 00:00:03,000 X1:10 Y1:20\nHello\n\n2\n00:00:04,000 --> 00:00:05,000\nBye\n")
+    const doc = parseCaptions(
+      "1\n00:00:01,500 --> 00:00:03,000 X1:10 Y1:20\nHello\n\n2\n00:00:04,000 --> 00:00:05,000\nBye\n",
+    )
     expect(doc.header).toBe("WEBVTT")
     expect(doc.cues.map(({ start, end, text, settings }) => ({ start, end, text, settings }))).toEqual([
       { start: 1.5, end: 3, text: "Hello", settings: "" },
@@ -66,9 +68,7 @@ describe("parseCaptions", () => {
   })
 
   it("names the timing line when a timestamp is invalid", () => {
-    expect(() => parseCaptions("WEBVTT\n\nid\n00:00:61.000 --> 00:01:02.000\ntext\n")).toThrowError(
-      /^Line 4: /,
-    )
+    expect(() => parseCaptions("WEBVTT\n\nid\n00:00:61.000 --> 00:01:02.000\ntext\n")).toThrowError(/^Line 4: /)
   })
 })
 
@@ -125,7 +125,13 @@ describe("cue time fields", () => {
 
 describe("validateCues", () => {
   it("reports what would stop a track saving, one issue per cue", () => {
-    const cues = [cue(5, 4, "backwards"), cue(1, 2, "   "), cue(130, 131, "too late"), cue(0, 1, "fine"), cue(0.5, 1.5, "overlap ok")]
+    const cues = [
+      cue(5, 4, "backwards"),
+      cue(1, 2, "   "),
+      cue(130, 131, "too late"),
+      cue(0, 1, "fine"),
+      cue(0.5, 1.5, "overlap ok"),
+    ]
     expect(validateCues(cues, 120)).toEqual([
       { key: "k5", message: "Ends before it starts" },
       { key: "k1", message: "Caption text is empty" },

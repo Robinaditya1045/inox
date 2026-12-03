@@ -37,12 +37,12 @@ type RoomInspector interface {
 
 // TelemetryHub coordinates real-time streaming of system telemetry snapshots to connected admin dashboard clients.
 type TelemetryHub struct {
-	clients   map[*websocket.Conn]bool
-	register  chan *websocket.Conn
+	clients    map[*websocket.Conn]bool
+	register   chan *websocket.Conn
 	unregister chan *websocket.Conn
-	inspector RoomInspector
-	stop      chan struct{}
-	mu        sync.RWMutex
+	inspector  RoomInspector
+	stop       chan struct{}
+	mu         sync.RWMutex
 }
 
 // NewTelemetryHub initializes a new telemetry broadcaster.

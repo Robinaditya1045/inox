@@ -44,7 +44,7 @@ func RequestLogger(next http.Handler) http.Handler {
 		next.ServeHTTP(rw, r)
 
 		duration := time.Since(start)
-		
+
 		if rw.status >= 500 {
 			ctxLogger.Error("request failed", slog.Int("status", rw.status), slog.Duration("duration", duration))
 		} else {

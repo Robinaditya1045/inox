@@ -4,7 +4,23 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { Users, Play, Pause, RefreshCw, Radio, Wifi, Video, Mic, MicOff, VideoOff, UserX, Trash2, CheckCircle2, AlertTriangle, ShieldAlert } from "lucide-react"
+import {
+  Users,
+  Play,
+  Pause,
+  RefreshCw,
+  Radio,
+  Wifi,
+  Video,
+  Mic,
+  MicOff,
+  VideoOff,
+  UserX,
+  Trash2,
+  CheckCircle2,
+  AlertTriangle,
+  ShieldAlert,
+} from "lucide-react"
 
 interface RoomSessionInspectorProps {
   room: RoomInspectorDetail | null
@@ -70,7 +86,7 @@ export function RoomSessionInspector({
   const formatTime = (sec: number) => {
     const mins = Math.floor(sec / 60)
     const secs = Math.floor(sec % 60)
-    return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`
+    return `${mins.toString().padStart(2, "0")}:${secs.toString().padStart(2, "0")}`
   }
 
   return (
@@ -82,15 +98,13 @@ export function RoomSessionInspector({
               <Users className="h-5 w-5 mr-2 text-cyan-400" /> Watch Party Session Inspector
             </DialogTitle>
             <div className="flex items-center space-x-2">
-              <Badge variant={room.qoe_score > 90 ? "success" : room.qoe_score > 75 ? "warning" : "destructive"} className="font-mono text-xs">
+              <Badge
+                variant={room.qoe_score > 90 ? "success" : room.qoe_score > 75 ? "warning" : "destructive"}
+                className="font-mono text-xs"
+              >
                 QoE SCORE: {room.qoe_score}%
               </Badge>
-              <Button
-                variant="destructive"
-                size="sm"
-                onClick={handleTerminate}
-                className="h-7 text-xs font-mono"
-              >
+              <Button variant="destructive" size="sm" onClick={handleTerminate} className="h-7 text-xs font-mono">
                 <Trash2 className="h-3 w-3 mr-1" /> Terminate Room
               </Button>
             </div>
@@ -105,7 +119,9 @@ export function RoomSessionInspector({
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-2">
               <Radio className="h-4 w-4 text-emerald-400 animate-pulse" />
-              <span className="text-sm font-bold text-white font-mono">Authoritative Playback Sync (SYNC_PLAYBACK)</span>
+              <span className="text-sm font-bold text-white font-mono">
+                Authoritative Playback Sync (SYNC_PLAYBACK)
+              </span>
             </div>
             <span className="text-xs font-mono text-zinc-400">
               Media: {room.media_url ? room.media_url.split("/").pop() : "No asset loaded"}
@@ -113,7 +129,8 @@ export function RoomSessionInspector({
           </div>
 
           <p className="text-xs text-zinc-400">
-            Broadcast an authoritative server timestamp and state to force all connected Watch Party players to reconcile sync drift.
+            Broadcast an authoritative server timestamp and state to force all connected Watch Party players to
+            reconcile sync drift.
           </p>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3 pt-1">
@@ -123,7 +140,11 @@ export function RoomSessionInspector({
                 onClick={() => setSyncPlaying(!syncPlaying)}
                 className={`px-3 py-1.5 rounded text-xs font-mono font-bold flex items-center transition-colors ${syncPlaying ? "bg-emerald-500 text-black" : "bg-zinc-800 text-zinc-300"}`}
               >
-                {syncPlaying ? <Play className="h-3.5 w-3.5 mr-1 fill-current" /> : <Pause className="h-3.5 w-3.5 mr-1 fill-current" />}
+                {syncPlaying ? (
+                  <Play className="h-3.5 w-3.5 mr-1 fill-current" />
+                ) : (
+                  <Pause className="h-3.5 w-3.5 mr-1 fill-current" />
+                )}
                 {syncPlaying ? "PLAYING" : "PAUSED"}
               </button>
               <span className="text-xs font-mono text-zinc-400">State Override</span>
@@ -132,7 +153,9 @@ export function RoomSessionInspector({
             <div className="flex flex-col justify-center bg-black/60 p-2.5 rounded-lg border border-zinc-800">
               <div className="flex justify-between text-xs font-mono mb-1">
                 <span className="text-zinc-500">Timestamp:</span>
-                <span className="text-cyan-400 font-bold">{formatTime(syncTime)} ({syncTime.toFixed(1)}s)</span>
+                <span className="text-cyan-400 font-bold">
+                  {formatTime(syncTime)} ({syncTime.toFixed(1)}s)
+                </span>
               </div>
               <input
                 type="range"
@@ -140,7 +163,7 @@ export function RoomSessionInspector({
                 max={syncSliderMax}
                 step={1}
                 value={syncTime}
-                onChange={e => setSyncTime(Number(e.target.value))}
+                onChange={(e) => setSyncTime(Number(e.target.value))}
                 className="w-full h-1 bg-zinc-700 rounded-lg appearance-none cursor-pointer accent-cyan-500"
               />
             </div>
@@ -165,9 +188,7 @@ export function RoomSessionInspector({
             <span className="text-xs font-mono font-bold text-zinc-400 uppercase tracking-wider">
               Connected Participants & SFU RTP Tracks ({room.participants.length})
             </span>
-            <span className="text-xs font-mono text-zinc-500">
-              Pion WebRTC SFU • RTP Fan-out
-            </span>
+            <span className="text-xs font-mono text-zinc-500">Pion WebRTC SFU • RTP Fan-out</span>
           </div>
 
           <div className="rounded-xl border border-zinc-800 bg-[#111111] overflow-hidden">
@@ -189,7 +210,7 @@ export function RoomSessionInspector({
                     </TableCell>
                   </TableRow>
                 ) : (
-                  room.participants.map(p => (
+                  room.participants.map((p) => (
                     <TableRow key={p.user_id} className="hover:bg-zinc-900/40 border-zinc-800">
                       <TableCell className="py-2.5">
                         <div>
@@ -199,7 +220,9 @@ export function RoomSessionInspector({
                           <div className="font-semibold text-xs text-white flex items-center">
                             {p.username}
                             {p.role === "owner" && (
-                              <Badge variant="cyan" className="ml-2 px-1.5 py-0 text-[9px]">HOST</Badge>
+                              <Badge variant="cyan" className="ml-2 px-1.5 py-0 text-[9px]">
+                                HOST
+                              </Badge>
                             )}
                           </div>
                           <p className="text-[10px] font-mono text-zinc-500">ID: {p.user_id}</p>
@@ -208,8 +231,18 @@ export function RoomSessionInspector({
 
                       <TableCell>
                         <div className="flex items-center text-xs font-mono">
-                          <Wifi className={`h-3 w-3 mr-1.5 ${p.rtt_ms < 50 ? "text-emerald-400" : p.rtt_ms < 150 ? "text-amber-400" : "text-rose-400"}`} />
-                          <span className={p.rtt_ms < 50 ? "text-emerald-400 font-bold" : p.rtt_ms < 150 ? "text-amber-400" : "text-rose-400 font-bold"}>
+                          <Wifi
+                            className={`h-3 w-3 mr-1.5 ${p.rtt_ms < 50 ? "text-emerald-400" : p.rtt_ms < 150 ? "text-amber-400" : "text-rose-400"}`}
+                          />
+                          <span
+                            className={
+                              p.rtt_ms < 50
+                                ? "text-emerald-400 font-bold"
+                                : p.rtt_ms < 150
+                                  ? "text-amber-400"
+                                  : "text-rose-400 font-bold"
+                            }
+                          >
                             {p.rtt_ms} ms
                           </span>
                         </div>
@@ -218,8 +251,16 @@ export function RoomSessionInspector({
                       <TableCell>
                         <div className="flex items-center space-x-2">
                           <span className="flex items-center text-[11px] font-mono bg-black/60 px-2 py-0.5 rounded border border-zinc-800">
-                            {p.video_track === "active" ? <Video className="h-3 w-3 text-emerald-400 mr-1" /> : <VideoOff className="h-3 w-3 text-rose-400 mr-1" />}
-                            {p.audio_track === "active" ? <Mic className="h-3 w-3 text-emerald-400 mr-1" /> : <MicOff className="h-3 w-3 text-amber-400 mr-1" />}
+                            {p.video_track === "active" ? (
+                              <Video className="h-3 w-3 text-emerald-400 mr-1" />
+                            ) : (
+                              <VideoOff className="h-3 w-3 text-rose-400 mr-1" />
+                            )}
+                            {p.audio_track === "active" ? (
+                              <Mic className="h-3 w-3 text-emerald-400 mr-1" />
+                            ) : (
+                              <MicOff className="h-3 w-3 text-amber-400 mr-1" />
+                            )}
                             <span className="text-zinc-300 ml-0.5">{p.codec}</span>
                           </span>
                         </div>
@@ -233,11 +274,13 @@ export function RoomSessionInspector({
                             </span>
                           ) : Math.abs(p.sync_drift_ms) <= 200 ? (
                             <span className="text-amber-400 flex items-center">
-                              <AlertTriangle className="h-3 w-3 mr-1" /> {p.sync_drift_ms > 0 ? `+${p.sync_drift_ms}` : p.sync_drift_ms}ms
+                              <AlertTriangle className="h-3 w-3 mr-1" />{" "}
+                              {p.sync_drift_ms > 0 ? `+${p.sync_drift_ms}` : p.sync_drift_ms}ms
                             </span>
                           ) : (
                             <span className="text-rose-400 font-bold flex items-center">
-                              <ShieldAlert className="h-3 w-3 mr-1" /> {p.sync_drift_ms > 0 ? `+${p.sync_drift_ms}` : p.sync_drift_ms}ms
+                              <ShieldAlert className="h-3 w-3 mr-1" />{" "}
+                              {p.sync_drift_ms > 0 ? `+${p.sync_drift_ms}` : p.sync_drift_ms}ms
                             </span>
                           )}
                         </div>

@@ -21,7 +21,10 @@ export function StatusBadge({ asset }: { asset: MediaAsset }) {
           </span>
           {pct !== null && (
             <span className="h-1 w-24 overflow-hidden rounded-full bg-zinc-800" aria-hidden="true">
-              <span className="block h-full rounded-full bg-amber-400 transition-[width] duration-500 ease-snappy" style={{ width: `${pct}%` }} />
+              <span
+                className="block h-full rounded-full bg-amber-400 transition-[width] duration-500 ease-snappy"
+                style={{ width: `${pct}%` }}
+              />
             </span>
           )}
         </span>

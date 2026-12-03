@@ -1,34 +1,23 @@
-import { Badge } from "@/components/ui/badge";
-import type { ResolveDiagnostics, ResolveOutcome } from "@/types/live";
+import { Badge } from "@/components/ui/badge"
+import type { ResolveDiagnostics, ResolveOutcome } from "@/types/live"
 
-type BadgeVariant =
-  | "default"
-  | "outline"
-  | "success"
-  | "warning"
-  | "destructive"
-  | "cyan"
-  | "purple";
+type BadgeVariant = "default" | "outline" | "success" | "warning" | "destructive" | "cyan" | "purple"
 
-const OUTCOME: Record<
-  ResolveOutcome,
-  { label: string; variant: BadgeVariant }
-> = {
+const OUTCOME: Record<ResolveOutcome, { label: string; variant: BadgeVariant }> = {
   STREAM_FOUND: { label: "STREAM FOUND", variant: "success" },
   DRM_PROTECTED: { label: "DRM PROTECTED", variant: "purple" },
   SERVER_REPLAY_FAILED: { label: "BROWSER-ONLY", variant: "cyan" },
   NO_STREAM_FOUND: { label: "NO STREAM FOUND", variant: "warning" },
   RESOLUTION_TIMEOUT: { label: "TIMED OUT", variant: "warning" },
   RESOLUTION_FAILED: { label: "FAILED", variant: "destructive" },
-};
+}
 
 /** Plain-language versions of the backend's reason codes. */
 const REASON: Record<string, string> = {
   manifest_protected: "the manifest declares DRM",
   renditions_protected: "some renditions need DRM",
   eme_session: "the player set up DRM playback",
-  only_clear_stream_ended:
-    "the only unprotected stream was an advert or preview",
+  only_clear_stream_ended: "the only unprotected stream was an advert or preview",
   clear_stream_alongside_drm: "DRM is also in use on the page",
   drm_suspected: "the player asked for DRM",
   no_manifest_requested: "the player requested no stream",
@@ -50,13 +39,12 @@ const REASON: Record<string, string> = {
   host_not_allowed: "a host outside LIVE_SOURCE_ALLOWED_HOSTS",
   upstream_refused: "the upstream refused the server",
   bot_protected: "a bot-protection check guards the stream",
-  browser_bound:
-    "the stream is tied to the browser session and can't be restreamed",
+  browser_bound: "the stream is tied to the browser session and can't be restreamed",
   manifest_load_failed: "the manifest failed to load in the browser",
   browser_unavailable: "the headless browser is unavailable",
   invalid_config: "a configuration mistake",
   resolver_error: "the resolver failed",
-};
+}
 
 const VERDICT_STYLE: Record<string, string> = {
   chosen: "text-emerald-400",
@@ -66,19 +54,13 @@ const VERDICT_STYLE: Record<string, string> = {
   not_allowed: "text-rose-400",
   browser_only: "text-cyan-400",
   not_loaded: "text-amber-400",
-};
+}
 
-export function OutcomeBadge({
-  outcome,
-  reason,
-}: {
-  outcome: ResolveOutcome;
-  reason?: string;
-}) {
+export function OutcomeBadge({ outcome, reason }: { outcome: ResolveOutcome; reason?: string }) {
   const { label, variant } = OUTCOME[outcome] ?? {
     label: outcome,
     variant: "outline" as const,
-  };
+  }
   return (
     <span className="inline-flex flex-wrap items-center gap-1.5">
       <Badge variant={variant} className="text-[10px]">
@@ -90,7 +72,7 @@ export function OutcomeBadge({
         </span>
       )}
     </span>
-  );
+  )
 }
 
 /**
@@ -98,39 +80,31 @@ export function OutcomeBadge({
  * Everything here is safe to show by construction: the backend stores hosts, counts
  * and DRM system names, never URLs, tokens or licence data.
  */
-export function ResolveDiagnosticsView({
-  diagnostics: d,
-}: {
-  diagnostics: ResolveDiagnostics;
-}) {
-  const facts: string[] = [];
-  if (d.resolver) facts.push(`${d.resolver} resolver`);
-  if (d.elapsed_ms) facts.push(`${(d.elapsed_ms / 1000).toFixed(1)}s`);
+export function ResolveDiagnosticsView({ diagnostics: d }: { diagnostics: ResolveDiagnostics }) {
+  const facts: string[] = []
+  if (d.resolver) facts.push(`${d.resolver} resolver`)
+  if (d.elapsed_ms) facts.push(`${(d.elapsed_ms / 1000).toFixed(1)}s`)
   if (d.page) {
-    const p = d.page;
-    if (p.host) facts.push(p.status ? `${p.host} → HTTP ${p.status}` : p.host);
-    facts.push(p.loaded ? "page loaded" : "page still loading");
-    facts.push(`${p.frames} cross-origin frame${p.frames === 1 ? "" : "s"}`);
-    if (p.nudges)
-      facts.push(`${p.nudges} play attempt${p.nudges === 1 ? "" : "s"}`);
-    if (p.popups_closed) facts.push(`${p.popups_closed} popup(s) closed`);
-    if (p.cookies)
-      facts.push(
-        `${p.cookies} session cookie${p.cookies === 1 ? "" : "s"} carried over`,
-      );
+    const p = d.page
+    if (p.host) facts.push(p.status ? `${p.host} → HTTP ${p.status}` : p.host)
+    facts.push(p.loaded ? "page loaded" : "page still loading")
+    facts.push(`${p.frames} cross-origin frame${p.frames === 1 ? "" : "s"}`)
+    if (p.nudges) facts.push(`${p.nudges} play attempt${p.nudges === 1 ? "" : "s"}`)
+    if (p.popups_closed) facts.push(`${p.popups_closed} popup(s) closed`)
+    if (p.cookies) facts.push(`${p.cookies} session cookie${p.cookies === 1 ? "" : "s"} carried over`)
     if (p.cookies_withheld)
       facts.push(
         p.cookies_withheld_names?.length
           ? `${p.cookies_withheld} bot-protection cookie(s) withheld (${p.cookies_withheld_names.join(", ")})`
           : `${p.cookies_withheld} bot-protection cookie(s) withheld`,
-      );
+      )
   }
 
   const trails: { label: string; hosts?: string[] }[] = [
     { label: "Redirected through", hosts: d.page?.redirects },
     { label: "Frames", hosts: d.page?.frame_hosts },
     { label: "Cookie domains", hosts: d.page?.cookie_domains },
-  ];
+  ]
 
   return (
     <div className="space-y-2 font-mono text-[11px] text-zinc-400">
@@ -140,8 +114,7 @@ export function ResolveDiagnosticsView({
         ({ label, hosts }) =>
           !!hosts?.length && (
             <p key={label}>
-              <span className="text-zinc-500">{label}:</span>{" "}
-              {hosts.join(" · ")}
+              <span className="text-zinc-500">{label}:</span> {hosts.join(" · ")}
             </p>
           ),
       )}
@@ -149,36 +122,26 @@ export function ResolveDiagnosticsView({
       {d.drm && (
         <div className="space-y-1 rounded-md border border-purple-500/20 bg-purple-500/5 p-2">
           <p className="text-purple-300">
-            {d.drm.confirmed
-              ? "DRM confirmed"
-              : "DRM suspected — the page only asked what the browser supports"}
+            {d.drm.confirmed ? "DRM confirmed" : "DRM suspected — the page only asked what the browser supports"}
             {d.drm.systems?.length ? `: ${d.drm.systems.join(", ")}` : ""}
             {d.drm.schemes?.length ? ` (${d.drm.schemes.join(", ")})` : ""}
           </p>
           {!!d.drm.renditions && (
             <p>
-              {d.drm.protected_renditions ?? 0} of {d.drm.renditions} renditions
-              protected
+              {d.drm.protected_renditions ?? 0} of {d.drm.renditions} renditions protected
             </p>
           )}
           {!!d.drm.key_systems?.length && (
             <p>
               EME key systems requested: {d.drm.key_systems.join(", ")}
-              {d.drm.active_key_systems?.length
-                ? ` · in use: ${d.drm.active_key_systems.join(", ")}`
-                : ""}
+              {d.drm.active_key_systems?.length ? ` · in use: ${d.drm.active_key_systems.join(", ")}` : ""}
             </p>
           )}
-          {!!d.drm.license_hosts?.length && (
-            <p>Licence servers: {d.drm.license_hosts.join(", ")}</p>
-          )}
+          {!!d.drm.license_hosts?.length && <p>Licence servers: {d.drm.license_hosts.join(", ")}</p>}
           {!!d.drm.signals?.length && (
             <div className="flex flex-wrap gap-1">
               {d.drm.signals.map((s) => (
-                <span
-                  key={s}
-                  className="rounded border border-zinc-700 px-1 py-px text-[10px] text-zinc-400"
-                >
+                <span key={s} className="rounded border border-zinc-700 px-1 py-px text-[10px] text-zinc-400">
                   {s}
                 </span>
               ))}
@@ -196,9 +159,7 @@ export function ResolveDiagnosticsView({
               {m.kind && ` ${m.kind}`}
               {m.protocol && (m.live ? " · live" : " · ended")}
               {" · "}
-              <span className={VERDICT_STYLE[m.verdict] ?? "text-zinc-400"}>
-                {m.verdict.replace(/_/g, " ")}
-              </span>
+              <span className={VERDICT_STYLE[m.verdict] ?? "text-zinc-400"}>{m.verdict.replace(/_/g, " ")}</span>
               {m.drm?.length ? ` (${m.drm.join(", ")})` : ""}
               {!!m.browser_cookies &&
                 ` · browser sent ${m.browser_cookies} cookie${m.browser_cookies === 1 ? "" : "s"}`}
@@ -208,5 +169,5 @@ export function ResolveDiagnosticsView({
         </ul>
       )}
     </div>
-  );
+  )
 }

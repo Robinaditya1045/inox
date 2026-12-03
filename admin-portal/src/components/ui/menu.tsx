@@ -79,7 +79,9 @@ export function Menu({ trigger, items, align = "end", label, minWidth = 200 }: M
   }, [open, pos])
 
   const onKeyDown = (e: React.KeyboardEvent) => {
-    const nodes = Array.from(menuRef.current?.querySelectorAll<HTMLButtonElement>("[role=menuitem]:not(:disabled)") ?? [])
+    const nodes = Array.from(
+      menuRef.current?.querySelectorAll<HTMLButtonElement>("[role=menuitem]:not(:disabled)") ?? [],
+    )
     const i = nodes.indexOf(document.activeElement as HTMLButtonElement)
     if (e.key === "ArrowDown") {
       e.preventDefault()
@@ -118,7 +120,8 @@ export function Menu({ trigger, items, align = "end", label, minWidth = 200 }: M
         "aria-haspopup": "menu",
         "aria-expanded": open,
       })}
-      {open && pos &&
+      {open &&
+        pos &&
         createPortal(
           <div
             ref={menuRef}

@@ -191,10 +191,18 @@ export function ContentPage() {
         <button
           type="button"
           onClick={() => setParam("sort", sort === desc ? asc : desc, "date-desc")}
-          className={cx("inline-flex items-center gap-1 rounded hover:text-white cursor-pointer", active && "text-zinc-200")}
+          className={cx(
+            "inline-flex items-center gap-1 rounded hover:text-white cursor-pointer",
+            active && "text-zinc-200",
+          )}
         >
           {label}
-          {active && (sort === asc ? <ArrowUp className="h-3.5 w-3.5" aria-hidden="true" /> : <ArrowDown className="h-3.5 w-3.5" aria-hidden="true" />)}
+          {active &&
+            (sort === asc ? (
+              <ArrowUp className="h-3.5 w-3.5" aria-hidden="true" />
+            ) : (
+              <ArrowDown className="h-3.5 w-3.5" aria-hidden="true" />
+            ))}
         </button>
       </th>
     )
@@ -221,7 +229,10 @@ export function ContentPage() {
       />
 
       {isDemoMode && (
-        <div role="status" className="mt-5 flex flex-wrap items-center gap-3 rounded-lg border border-amber-500/25 bg-amber-500/5 px-4 py-3 text-sm text-amber-200">
+        <div
+          role="status"
+          className="mt-5 flex flex-wrap items-center gap-3 rounded-lg border border-amber-500/25 bg-amber-500/5 px-4 py-3 text-sm text-amber-200"
+        >
           <TriangleAlert className="h-4 w-4 shrink-0 text-amber-400" aria-hidden="true" />
           <span className="flex-1">{error ?? "Showing the demo catalog."} Changes made here are not saved.</span>
           <Button variant="outline" size="sm" onClick={() => refresh()}>
@@ -267,10 +278,20 @@ export function ContentPage() {
           <div className="flex w-full items-center gap-3 rounded-lg bg-zinc-800/70 px-3 py-1.5 animate-enter">
             <span className="text-sm font-medium text-white">{visibleSelected.length} selected</span>
             <span className="h-5 w-px bg-zinc-700" aria-hidden="true" />
-            <Button variant="ghost" size="sm" onClick={() => setPendingDelete(visibleSelected)} className="text-rose-300 hover:text-rose-200">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setPendingDelete(visibleSelected)}
+              className="text-rose-300 hover:text-rose-200"
+            >
               <Trash2 className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" /> Delete forever
             </Button>
-            <IconButton label="Clear selection" size="sm" wrapperClassName="ml-auto" onClick={() => setSelected(new Set())}>
+            <IconButton
+              label="Clear selection"
+              size="sm"
+              wrapperClassName="ml-auto"
+              onClick={() => setSelected(new Set())}
+            >
               <X className="h-4 w-4" />
             </IconButton>
           </div>
@@ -338,9 +359,17 @@ export function ContentPage() {
                 />
               </th>
               {sortHeader(tab === "live" ? "Channel" : "Video", "title-asc", "title-desc", "min-w-[380px] pr-4")}
-              <th scope="col" className="w-40 pr-4">Status</th>
-              {tab === "videos" && <th scope="col" className="w-40 pr-4">Captions</th>}
-              <th scope="col" className="w-44 pr-4">Source</th>
+              <th scope="col" className="w-40 pr-4">
+                Status
+              </th>
+              {tab === "videos" && (
+                <th scope="col" className="w-40 pr-4">
+                  Captions
+                </th>
+              )}
+              <th scope="col" className="w-44 pr-4">
+                Source
+              </th>
               {sortHeader("Date", "date-asc", "date-desc", "w-36 pr-4")}
             </tr>
           </thead>
@@ -348,7 +377,9 @@ export function ContentPage() {
             {isLoading ? (
               Array.from({ length: 5 }, (_, i) => (
                 <tr key={i} className="border-b border-zinc-800/70" aria-hidden="true">
-                  <td className="py-3 pl-1"><div className="h-4 w-4 rounded bg-zinc-800" /></td>
+                  <td className="py-3 pl-1">
+                    <div className="h-4 w-4 rounded bg-zinc-800" />
+                  </td>
                   <td className="py-3 pr-4">
                     <div className="flex items-center gap-4">
                       <div className="aspect-video w-[120px] animate-pulse rounded-md bg-zinc-800/80" />
@@ -358,7 +389,9 @@ export function ContentPage() {
                       </div>
                     </div>
                   </td>
-                  <td colSpan={4}><div className="h-3 w-3/4 animate-pulse rounded bg-zinc-800/60" /></td>
+                  <td colSpan={4}>
+                    <div className="h-3 w-3/4 animate-pulse rounded bg-zinc-800/60" />
+                  </td>
                 </tr>
               ))
             ) : pageRows.length === 0 ? (
@@ -421,10 +454,20 @@ export function ContentPage() {
             {currentPage * rowsPerPage + 1}–{Math.min(rows.length, (currentPage + 1) * rowsPerPage)} of {rows.length}
           </span>
           <div className="flex items-center gap-1">
-            <IconButton label="Previous page" size="sm" disabled={currentPage === 0} onClick={() => setPage(currentPage - 1)}>
+            <IconButton
+              label="Previous page"
+              size="sm"
+              disabled={currentPage === 0}
+              onClick={() => setPage(currentPage - 1)}
+            >
               <ChevronLeft className="h-4 w-4" />
             </IconButton>
-            <IconButton label="Next page" size="sm" disabled={currentPage >= pageCount - 1} onClick={() => setPage(currentPage + 1)}>
+            <IconButton
+              label="Next page"
+              size="sm"
+              disabled={currentPage >= pageCount - 1}
+              onClick={() => setPage(currentPage + 1)}
+            >
               <ChevronRight className="h-4 w-4" />
             </IconButton>
           </div>
@@ -436,7 +479,11 @@ export function ContentPage() {
       <ConfirmDialog
         open={!!pendingDelete}
         destructive
-        title={pendingDelete && pendingDelete.length > 1 ? `Permanently delete ${pendingDelete.length} videos?` : "Permanently delete this video?"}
+        title={
+          pendingDelete && pendingDelete.length > 1
+            ? `Permanently delete ${pendingDelete.length} videos?`
+            : "Permanently delete this video?"
+        }
         description={
           pendingDelete && pendingDelete.length === 1
             ? `"${pendingDelete[0].title}" will be removed from the library along with its captions. Rooms playing it will stop being able to load it.`
@@ -468,7 +515,12 @@ function ContentRow({ asset, showCaptions, selected, onToggle, onPreview, onCopy
   const captions = asset.captions ?? []
 
   return (
-    <tr className={cx("group border-b border-zinc-800/70 transition-colors", selected ? "bg-emerald-500/[0.04]" : "hover:bg-zinc-900/70")}>
+    <tr
+      className={cx(
+        "group border-b border-zinc-800/70 transition-colors",
+        selected ? "bg-emerald-500/[0.04]" : "hover:bg-zinc-900/70",
+      )}
+    >
       <td className="py-3 pl-1 align-top">
         <input
           type="checkbox"
@@ -484,7 +536,10 @@ function ContentRow({ asset, showCaptions, selected, onToggle, onPreview, onCopy
             <Thumb asset={asset} />
           </Link>
           <div className="min-w-0 flex-1">
-            <Link to={details} className="line-clamp-1 text-sm font-medium text-zinc-100 hover:underline focus-visible:underline focus-visible:outline-none">
+            <Link
+              to={details}
+              className="line-clamp-1 text-sm font-medium text-zinc-100 hover:underline focus-visible:underline focus-visible:outline-none"
+            >
               {asset.title}
             </Link>
             <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-zinc-500 group-hover:hidden group-focus-within:hidden [@media(hover:none)]:hidden">
@@ -507,7 +562,11 @@ function ContentRow({ asset, showCaptions, selected, onToggle, onPreview, onCopy
                 items={[
                   { label: "Copy video link", icon: Link2, onSelect: () => onCopy(playbackUrl(asset), "Video link") },
                   { label: "Copy asset ID", icon: Copy, onSelect: () => onCopy(asset.id, "Asset ID") },
-                  { label: "Open stream in new tab", icon: ExternalLink, onSelect: () => window.open(playbackUrl(asset), "_blank", "noopener") },
+                  {
+                    label: "Open stream in new tab",
+                    icon: ExternalLink,
+                    onSelect: () => window.open(playbackUrl(asset), "_blank", "noopener"),
+                  },
                   { label: "Delete forever", icon: Trash2, destructive: true, separated: true, onSelect: onDelete },
                 ]}
                 trigger={(props) => (
@@ -590,7 +649,9 @@ function EmptyContent({
       </div>
       <p className="mt-4 text-sm font-medium text-zinc-200">{live ? "No live channels yet" : "No content available"}</p>
       <p className="mt-1 max-w-sm text-sm text-zinc-500">
-        {live ? "Add a live channel and it will show up here for editing." : "Upload a video or import one by link, and rooms will be able to play it."}
+        {live
+          ? "Add a live channel and it will show up here for editing."
+          : "Upload a video or import one by link, and rooms will be able to play it."}
       </p>
       <Button variant="emerald" size="sm" onClick={live ? onLive : onUpload} className="mt-4">
         {live ? "Add live channel" : "Upload video"}

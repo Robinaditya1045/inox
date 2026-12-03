@@ -17,7 +17,10 @@ export function DashboardPage() {
   const { openUpload } = useStudioActions()
 
   const videos = React.useMemo(
-    () => assets.filter((a) => a.kind !== "live").sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()),
+    () =>
+      assets
+        .filter((a) => a.kind !== "live")
+        .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()),
     [assets],
   )
   const stats = React.useMemo(() => {
@@ -70,9 +73,28 @@ export function DashboardPage() {
             <Stat label="Live channels" value={stats.live} />
           </div>
           <ul className="mt-5 space-y-2.5 text-sm">
-            <StatusLine to="/content?status=ready" icon={CircleCheck} tone="text-emerald-400" label="Ready to play" value={stats.ready} />
-            <StatusLine to="/content?status=processing" icon={Loader2} tone="text-amber-400" label="Processing" value={stats.processing} spin={stats.processing > 0} />
-            <StatusLine to="/content?status=failed" icon={CircleAlert} tone="text-rose-400" label="Failed to process" value={stats.failed} />
+            <StatusLine
+              to="/content?status=ready"
+              icon={CircleCheck}
+              tone="text-emerald-400"
+              label="Ready to play"
+              value={stats.ready}
+            />
+            <StatusLine
+              to="/content?status=processing"
+              icon={Loader2}
+              tone="text-amber-400"
+              label="Processing"
+              value={stats.processing}
+              spin={stats.processing > 0}
+            />
+            <StatusLine
+              to="/content?status=failed"
+              icon={CircleAlert}
+              tone="text-rose-400"
+              label="Failed to process"
+              value={stats.failed}
+            />
           </ul>
           <div className="mt-5">
             <div className="flex justify-between text-xs text-zinc-400">
@@ -100,7 +122,13 @@ export function DashboardPage() {
           ) : (
             <ul className="divide-y divide-zinc-800">
               {stats.failed > 0 && (
-                <Attention to="/content?status=failed" icon={CircleAlert} tone="text-rose-400" title={`${stats.failed} failed to process`} body="Re-upload them, or delete them so rooms can't pick them." />
+                <Attention
+                  to="/content?status=failed"
+                  icon={CircleAlert}
+                  tone="text-rose-400"
+                  title={`${stats.failed} failed to process`}
+                  body="Re-upload them, or delete them so rooms can't pick them."
+                />
               )}
               {videos.length - stats.captioned > 0 && (
                 <Attention
@@ -112,7 +140,13 @@ export function DashboardPage() {
                 />
               )}
               {stats.noThumb > 0 && (
-                <Attention to="/content?status=ready" icon={ImageOff} tone="text-amber-400" title={`${stats.noThumb} without a thumbnail`} body="They show the default poster until one is captured or uploaded." />
+                <Attention
+                  to="/content?status=ready"
+                  icon={ImageOff}
+                  tone="text-amber-400"
+                  title={`${stats.noThumb} without a thumbnail`}
+                  body="They show the default poster until one is captured or uploaded."
+                />
               )}
             </ul>
           )}
@@ -124,7 +158,10 @@ export function DashboardPage() {
           <ul className="-mx-2 divide-y divide-zinc-800/70">
             {videos.slice(0, 5).map((a) => (
               <li key={a.id}>
-                <Link to={`/content/${a.id}/details`} className="flex items-center gap-4 rounded-lg px-2 py-2.5 hover:bg-zinc-900">
+                <Link
+                  to={`/content/${a.id}/details`}
+                  className="flex items-center gap-4 rounded-lg px-2 py-2.5 hover:bg-zinc-900"
+                >
                   <Thumb asset={a} className="w-24" />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm text-zinc-100">{a.title}</span>
@@ -134,7 +171,9 @@ export function DashboardPage() {
                     <StatusBadge asset={a} />
                   </span>
                   <span className="hidden w-20 text-right text-xs text-zinc-500 md:block">
-                    {(a.captions?.length ?? 0) > 0 ? `${a.captions!.length} caption track${a.captions!.length === 1 ? "" : "s"}` : "No captions"}
+                    {(a.captions?.length ?? 0) > 0
+                      ? `${a.captions!.length} caption track${a.captions!.length === 1 ? "" : "s"}`
+                      : "No captions"}
                   </span>
                 </Link>
               </li>
@@ -149,7 +188,17 @@ export function DashboardPage() {
   )
 }
 
-function Card({ title, action, children, className }: { title: string; action?: React.ReactNode; children: React.ReactNode; className?: string }) {
+function Card({
+  title,
+  action,
+  children,
+  className,
+}: {
+  title: string
+  action?: React.ReactNode
+  children: React.ReactNode
+  className?: string
+}) {
   return (
     <section className={cx("rounded-xl border border-zinc-800 bg-surface p-5", className)}>
       <div className="mb-4 flex items-center justify-between gap-3">
@@ -204,7 +253,19 @@ function StatusLine({
   )
 }
 
-function Attention({ to, icon: Icon, tone, title, body }: { to: string; icon: typeof CircleCheck; tone: string; title: string; body: string }) {
+function Attention({
+  to,
+  icon: Icon,
+  tone,
+  title,
+  body,
+}: {
+  to: string
+  icon: typeof CircleCheck
+  tone: string
+  title: string
+  body: string
+}) {
   return (
     <li>
       <Link to={to} className="-mx-2 flex gap-3 rounded-lg px-2 py-3 hover:bg-zinc-900">
@@ -225,7 +286,10 @@ function LatestUpload({ asset }: { asset: MediaAsset }) {
       <Link to={`/content/${asset.id}/details`} className="block">
         <Thumb asset={asset} className="w-full rounded-lg" />
       </Link>
-      <Link to={`/content/${asset.id}/details`} className="mt-3 line-clamp-2 block text-sm font-medium text-zinc-100 hover:underline">
+      <Link
+        to={`/content/${asset.id}/details`}
+        className="mt-3 line-clamp-2 block text-sm font-medium text-zinc-100 hover:underline"
+      >
         {asset.title}
       </Link>
       <dl className="mt-3 space-y-2 text-sm">

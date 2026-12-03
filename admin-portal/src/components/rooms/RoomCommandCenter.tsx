@@ -16,7 +16,18 @@ interface RoomCommandCenterProps {
 }
 
 export function RoomCommandCenter({ liveRooms }: RoomCommandCenterProps) {
-  const { rooms, isLoading, isDemoMode, error, logs, forceSyncPlayback, kickParticipant, terminateRoom, refresh, toggleDemoMode } = useRoomInspector(liveRooms)
+  const {
+    rooms,
+    isLoading,
+    isDemoMode,
+    error,
+    logs,
+    forceSyncPlayback,
+    kickParticipant,
+    terminateRoom,
+    refresh,
+    toggleDemoMode,
+  } = useRoomInspector(liveRooms)
   const [selectedRoom, setSelectedRoom] = React.useState<RoomInspectorDetail | null>(null)
 
   const totalPeers = React.useMemo(() => rooms.reduce((acc, r) => acc + r.participant_count, 0), [rooms])
@@ -26,7 +37,7 @@ export function RoomCommandCenter({ liveRooms }: RoomCommandCenterProps) {
     const sum = rooms.reduce((acc, r) => acc + r.qoe_score, 0)
     return Math.round(sum / rooms.length)
   }, [rooms])
-  const syncedRooms = React.useMemo(() => rooms.filter(r => r.sync_status === "synchronized").length, [rooms])
+  const syncedRooms = React.useMemo(() => rooms.filter((r) => r.sync_status === "synchronized").length, [rooms])
 
   return (
     <div className="space-y-6 animate-enter">
@@ -38,15 +49,14 @@ export function RoomCommandCenter({ liveRooms }: RoomCommandCenterProps) {
           </div>
           <div>
             <div className="flex items-center space-x-2">
-              <h2 className="font-bold text-white text-base tracking-tight">
-                Room & Session Inspector
-              </h2>
+              <h2 className="font-bold text-white text-base tracking-tight">Room & Session Inspector</h2>
               <Badge variant={isDemoMode ? "warning" : "success"} className="text-[10px]">
                 {isDemoMode ? "DEMO TELEMETRY" : "WEBSOCKET HUB"}
               </Badge>
             </div>
             <p className="text-xs font-mono text-zinc-400 mt-0.5">
-              Monitor real-time Watch Party sessions, inspect WebRTC SFU audio/video tracks, and enforce authoritative playback sync.
+              Monitor real-time Watch Party sessions, inspect WebRTC SFU audio/video tracks, and enforce authoritative
+              playback sync.
             </p>
           </div>
         </div>
@@ -70,12 +80,7 @@ export function RoomCommandCenter({ liveRooms }: RoomCommandCenterProps) {
             {isDemoMode ? "Switch to Live Rooms" : "Switch to Demo Rooms"}
           </Button>
 
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => refresh()}
-            className="text-xs font-mono"
-          >
+          <Button variant="outline" size="sm" onClick={() => refresh()} className="text-xs font-mono">
             <RefreshCw className="h-3.5 w-3.5 mr-1.5" /> Refresh Telemetry
           </Button>
         </div>
@@ -150,9 +155,7 @@ export function RoomCommandCenter({ liveRooms }: RoomCommandCenterProps) {
           <h3 className="text-sm font-bold text-white font-mono flex items-center">
             <ShieldCheck className="h-4 w-4 mr-2 text-emerald-400" /> Administrative Intervention Audit Log
           </h3>
-          <span className="text-xs font-mono text-zinc-500">
-            Real-time governance & RBAC enforcement
-          </span>
+          <span className="text-xs font-mono text-zinc-500">Real-time governance & RBAC enforcement</span>
         </div>
 
         <div className="rounded-xl border border-zinc-800 bg-[#111111] overflow-hidden">
@@ -173,7 +176,7 @@ export function RoomCommandCenter({ liveRooms }: RoomCommandCenterProps) {
                   </TableCell>
                 </TableRow>
               ) : (
-                logs.map(log => (
+                logs.map((log) => (
                   <TableRow key={log.id} className="hover:bg-zinc-900/40 border-zinc-800">
                     <TableCell className="text-xs font-mono text-zinc-400 py-2.5">
                       <div className="flex items-center">
@@ -181,20 +184,18 @@ export function RoomCommandCenter({ liveRooms }: RoomCommandCenterProps) {
                         {log.timestamp}
                       </div>
                     </TableCell>
-                    <TableCell className="text-xs font-mono text-cyan-400 font-medium">
-                      {log.room_id}
-                    </TableCell>
+                    <TableCell className="text-xs font-mono text-cyan-400 font-medium">{log.room_id}</TableCell>
                     <TableCell>
                       <Badge
-                        variant={log.action === "FORCE_SYNC" ? "cyan" : log.action === "KICK_PEER" ? "warning" : "destructive"}
+                        variant={
+                          log.action === "FORCE_SYNC" ? "cyan" : log.action === "KICK_PEER" ? "warning" : "destructive"
+                        }
                         className="font-mono text-[10px] px-2 py-0.5"
                       >
                         {log.action}
                       </Badge>
                     </TableCell>
-                    <TableCell className="text-xs font-mono text-zinc-300">
-                      {log.details}
-                    </TableCell>
+                    <TableCell className="text-xs font-mono text-zinc-300">{log.details}</TableCell>
                   </TableRow>
                 ))
               )}
@@ -205,7 +206,7 @@ export function RoomCommandCenter({ liveRooms }: RoomCommandCenterProps) {
 
       {/* Room Session Inspector Dialog */}
       <RoomSessionInspector
-        room={selectedRoom ? (rooms.find(r => r.room_id === selectedRoom.room_id) || selectedRoom) : null}
+        room={selectedRoom ? rooms.find((r) => r.room_id === selectedRoom.room_id) || selectedRoom : null}
         isOpen={!!selectedRoom}
         onClose={() => setSelectedRoom(null)}
         onForceSync={forceSyncPlayback}

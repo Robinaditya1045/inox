@@ -109,7 +109,10 @@ export function parseCaptions(input: string): CaptionDocument {
       throw new CaptionParseError(g.line + timingAt, `"${g.lines[timingAt].trim()}" is not a valid timing line`)
     }
     // SubRip's X1/Y1 coordinates are not WebVTT settings.
-    const settings = fields.slice(1).filter((f) => f.includes(":") && !/^[XY]\d:/i.test(f)).join(" ")
+    const settings = fields
+      .slice(1)
+      .filter((f) => f.includes(":") && !/^[XY]\d:/i.test(f))
+      .join(" ")
     doc.cues.push({
       key: newCueKey(),
       start,

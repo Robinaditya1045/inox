@@ -17,8 +17,8 @@ func NewRedisClient(ctx context.Context, redisURL string) (*redis.Client, error)
 	}
 
 	// 2. Configure production connection pool settings
-	opts.PoolSize = 50        // Maximum number of concurrent socket connections
-	opts.MinIdleConns = 10    // Keep 10 warm sockets ready for immediate traffic spikes
+	opts.PoolSize = 50     // Maximum number of concurrent socket connections
+	opts.MinIdleConns = 10 // Keep 10 warm sockets ready for immediate traffic spikes
 	opts.ConnMaxLifetime = 1 * time.Hour
 
 	// 3. Initialize the Redis client instance

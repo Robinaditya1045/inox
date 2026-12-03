@@ -88,7 +88,11 @@ export function telemetryWsUrl(explicitUrl?: string): string {
   if (!base) {
     const httpUrl = apiUrl("/admin/telemetry/ws")
     base = httpUrl.replace(/^http:/, "ws:").replace(/^https:/, "wss:")
-  } else if (!import.meta.env.PROD && window.location.hostname !== "localhost" && window.location.hostname !== "127.0.0.1") {
+  } else if (
+    !import.meta.env.PROD &&
+    window.location.hostname !== "localhost" &&
+    window.location.hostname !== "127.0.0.1"
+  ) {
     base = base.replace("localhost", window.location.hostname).replace("127.0.0.1", window.location.hostname)
   }
 
@@ -107,7 +111,9 @@ export function telemetryWsUrl(explicitUrl?: string): string {
 export function telemetryDisplayUrl(): string {
   const base = import.meta.env.VITE_TELEMETRY_WS_URL
   if (base) return base
-  return apiUrl("/admin/telemetry/ws").replace(/^http:/, "ws:").replace(/^https:/, "wss:")
+  return apiUrl("/admin/telemetry/ws")
+    .replace(/^http:/, "ws:")
+    .replace(/^https:/, "wss:")
 }
 
 export class ApiError extends Error {
@@ -190,7 +196,9 @@ export function uploadWithProgress<T>(
 
     xhr.onload = () => {
       if (xhr.status < 200 || xhr.status >= 300) {
-        reject(new ApiError(xhr.status, xhr.responseText || xhr.statusText || `Upload failed with status ${xhr.status}`))
+        reject(
+          new ApiError(xhr.status, xhr.responseText || xhr.statusText || `Upload failed with status ${xhr.status}`),
+        )
         return
       }
       try {

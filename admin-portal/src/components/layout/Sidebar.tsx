@@ -46,7 +46,10 @@ export function Sidebar({ collapsed, onNavigate, connection }: SidebarProps) {
   const assetId = videoMatch?.params.assetId
 
   return (
-    <nav aria-label={assetId ? "Video" : "Studio"} className="flex h-full flex-col overflow-y-auto overflow-x-hidden [scrollbar-width:thin]">
+    <nav
+      aria-label={assetId ? "Video" : "Studio"}
+      className="flex h-full flex-col overflow-y-auto overflow-x-hidden [scrollbar-width:thin]"
+    >
       {assetId ? (
         <VideoNav assetId={assetId} collapsed={collapsed} onNavigate={onNavigate} />
       ) : (
@@ -94,11 +97,17 @@ function SidebarLink({ item, collapsed, onNavigate }: { item: NavItem; collapsed
       {({ isActive }) => (
         <>
           {isActive && !collapsed && (
-            <span aria-hidden="true" className="absolute left-0 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-r-full bg-emerald-400" />
+            <span
+              aria-hidden="true"
+              className="absolute left-0 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-r-full bg-emerald-400"
+            />
           )}
           <Icon
             aria-hidden="true"
-            className={cx("h-5 w-5 shrink-0 transition-colors", isActive ? "text-emerald-400" : "text-zinc-500 group-hover:text-zinc-300")}
+            className={cx(
+              "h-5 w-5 shrink-0 transition-colors",
+              isActive ? "text-emerald-400" : "text-zinc-500 group-hover:text-zinc-300",
+            )}
           />
           <span className={cx("truncate", collapsed && "max-w-full")}>{item.label}</span>
         </>
@@ -133,7 +142,15 @@ function WorkspaceCard({ connection }: { connection: SidebarProps["connection"] 
   )
 }
 
-function VideoNav({ assetId, collapsed, onNavigate }: { assetId: string; collapsed: boolean; onNavigate?: () => void }) {
+function VideoNav({
+  assetId,
+  collapsed,
+  onNavigate,
+}: {
+  assetId: string
+  collapsed: boolean
+  onNavigate?: () => void
+}) {
   const { assets } = useCatalog()
   const asset = assets.find((a) => a.id === assetId)
   const base = `/content/${assetId}`

@@ -65,7 +65,7 @@ export function useTelemetryStream(url?: string): UseTelemetryStreamResult {
           participant_count: 12,
           is_playing: true,
           media_url: "https://cdn.inox.stream/hls/cyberpunk_trailer/master.m3u8",
-          media_time_seconds: ((now / 1000) % 600),
+          media_time_seconds: (now / 1000) % 600,
           sfu_peers_count: 12,
           qoe_score: 98,
         },
@@ -74,7 +74,7 @@ export function useTelemetryStream(url?: string): UseTelemetryStreamResult {
           participant_count: 8,
           is_playing: true,
           media_url: "https://cdn.inox.stream/hls/matrix_remaster/master.m3u8",
-          media_time_seconds: ((now / 1000) % 3600),
+          media_time_seconds: (now / 1000) % 3600,
           sfu_peers_count: 8,
           qoe_score: 100,
         },
@@ -86,8 +86,8 @@ export function useTelemetryStream(url?: string): UseTelemetryStreamResult {
           media_time_seconds: 1420.5,
           sfu_peers_count: 4,
           qoe_score: 95,
-        }
-      ]
+        },
+      ],
     }
   }, [])
 
@@ -105,12 +105,13 @@ export function useTelemetryStream(url?: string): UseTelemetryStreamResult {
       hasNewPayloadRef.current = false
 
       setCurrent(payload)
-      setHistory(prevHistory => {
+      setHistory((prevHistory) => {
         const date = new Date(payload.timestamp)
-        const timeLabel = `${date.getHours().toString().padStart(2, '0')}:${date.getMinutes().toString().padStart(2, '0')}:${date.getSeconds().toString().padStart(2, '0')}`
+        const timeLabel = `${date.getHours().toString().padStart(2, "0")}:${date.getMinutes().toString().padStart(2, "0")}:${date.getSeconds().toString().padStart(2, "0")}`
         const heapMb = Number((payload.heap_alloc_bytes / (1024 * 1024)).toFixed(1))
         const totalQueries = payload.metrics.redis_cache_hits + payload.metrics.redis_cache_misses
-        const cacheHitRate = totalQueries > 0 ? Number(((payload.metrics.redis_cache_hits / totalQueries) * 100).toFixed(1)) : 100
+        const cacheHitRate =
+          totalQueries > 0 ? Number(((payload.metrics.redis_cache_hits / totalQueries) * 100).toFixed(1)) : 100
 
         const newPoint: TelemetryHistoryPoint = {
           timeLabel,
@@ -263,7 +264,7 @@ export function useTelemetryStream(url?: string): UseTelemetryStreamResult {
   const toggleDemoMode = React.useCallback(() => {
     // State updaters must stay pure — React may invoke them twice in StrictMode,
     // so the reset side effects live here rather than inside setIsDemoMode.
-    setIsDemoMode(prev => !prev)
+    setIsDemoMode((prev) => !prev)
     retryCountRef.current = 0
     receivedLiveDataRef.current = false
     setError(null)

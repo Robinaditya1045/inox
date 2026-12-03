@@ -112,7 +112,7 @@ func main() {
 		log.Info("connected to MinIO object storage successfully")
 		storageSvc = minioSvc
 	}
-	
+
 	processor := media.NewProcessor(mediaRepo, storageSvc)
 
 	srv := asynq.NewServer(

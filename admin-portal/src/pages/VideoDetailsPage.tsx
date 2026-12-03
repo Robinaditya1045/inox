@@ -60,14 +60,21 @@ function DetailsForm({ asset }: { asset: MediaAsset }) {
   const titleChanged = title.trim() !== asset.title
   const descriptionChanged = description.trim() !== (asset.description ?? "").trim()
   const dirty = titleChanged || descriptionChanged || pendingThumb !== null
-  const titleError = title.trim() === "" ? "Your video needs a title" : title.length > TITLE_MAX ? `Keep the title under ${TITLE_MAX} characters` : null
-  const descriptionError = description.length > DESCRIPTION_MAX ? `Keep the description under ${DESCRIPTION_MAX} characters` : null
+  const titleError =
+    title.trim() === ""
+      ? "Your video needs a title"
+      : title.length > TITLE_MAX
+        ? `Keep the title under ${TITLE_MAX} characters`
+        : null
+  const descriptionError =
+    description.length > DESCRIPTION_MAX ? `Keep the description under ${DESCRIPTION_MAX} characters` : null
 
   // Leaving with unsaved edits asks first — inside the app, and on reload/close.
   // Deleting the video navigates away on purpose, and has nothing left to save.
   const leavingRef = React.useRef(false)
   const blocker = useBlocker(
-    ({ currentLocation, nextLocation }) => dirty && !saving && !leavingRef.current && currentLocation.pathname !== nextLocation.pathname,
+    ({ currentLocation, nextLocation }) =>
+      dirty && !saving && !leavingRef.current && currentLocation.pathname !== nextLocation.pathname,
   )
   React.useEffect(() => {
     if (!dirty) return
@@ -100,7 +107,12 @@ function DetailsForm({ asset }: { asset: MediaAsset }) {
       setTitle(saved.title)
       setDescription(saved.description ?? "")
       setPendingThumb(null)
-      toast(pendingThumb?.kind === "auto" ? "Saved. The new thumbnail appears once a frame has been captured." : "Changes saved", { tone: "success" })
+      toast(
+        pendingThumb?.kind === "auto"
+          ? "Saved. The new thumbnail appears once a frame has been captured."
+          : "Changes saved",
+        { tone: "success" },
+      )
     } catch (err) {
       toast(`Couldn't save: ${errorMessage(err)}`, { tone: "error" })
     } finally {
@@ -123,15 +135,30 @@ function DetailsForm({ asset }: { asset: MediaAsset }) {
         <Button variant="ghost" onClick={undo} disabled={!dirty || saving}>
           Undo changes
         </Button>
-        <Button variant="default" onClick={save} disabled={!dirty || saving || !!titleError || !!descriptionError} className="min-w-20">
+        <Button
+          variant="default"
+          onClick={save}
+          disabled={!dirty || saving || !!titleError || !!descriptionError}
+          className="min-w-20"
+        >
           {saving ? <Loader2 className="h-4 w-4 animate-spin" aria-label="Saving" /> : "Save"}
         </Button>
         <Menu
           label="More actions"
           items={[
             { label: "Copy video link", icon: Copy, onSelect: () => copy(url, "Video link") },
-            { label: "Open stream in new tab", icon: ExternalLink, onSelect: () => window.open(url, "_blank", "noopener") },
-            { label: "Delete forever", icon: Trash2, destructive: true, separated: true, onSelect: () => setConfirmDelete(true) },
+            {
+              label: "Open stream in new tab",
+              icon: ExternalLink,
+              onSelect: () => window.open(url, "_blank", "noopener"),
+            },
+            {
+              label: "Delete forever",
+              icon: Trash2,
+              destructive: true,
+              separated: true,
+              onSelect: () => setConfirmDelete(true),
+            },
           ]}
           trigger={(props) => (
             <IconButton {...props} label="More actions">
@@ -178,7 +205,10 @@ function DetailsForm({ asset }: { asset: MediaAsset }) {
                 Captions
               </h2>
               {asset.kind !== "live" && (
-                <Link to={`/content/${asset.id}/captions`} className="text-sm font-medium text-emerald-400 hover:text-emerald-300">
+                <Link
+                  to={`/content/${asset.id}/captions`}
+                  className="text-sm font-medium text-emerald-400 hover:text-emerald-300"
+                >
                   Manage captions
                 </Link>
               )}
@@ -188,7 +218,9 @@ function DetailsForm({ asset }: { asset: MediaAsset }) {
             ) : captions.length === 0 ? (
               <div className="mt-3 flex flex-wrap items-center gap-4 rounded-lg border border-dashed border-zinc-700 px-4 py-4">
                 <Captions className="h-5 w-5 text-zinc-500" aria-hidden="true" />
-                <p className="flex-1 text-sm text-zinc-400">No captions yet. Add them so everyone in the room can follow along.</p>
+                <p className="flex-1 text-sm text-zinc-400">
+                  No captions yet. Add them so everyone in the room can follow along.
+                </p>
                 <Button variant="outline" size="sm" onClick={() => navigate(`/content/${asset.id}/captions?add=1`)}>
                   <Plus className="mr-1 h-3.5 w-3.5" aria-hidden="true" /> Add captions
                 </Button>
@@ -197,7 +229,9 @@ function DetailsForm({ asset }: { asset: MediaAsset }) {
               <ul className="mt-3 divide-y divide-zinc-800 rounded-lg border border-zinc-800">
                 {captions.map((c) => (
                   <li key={c.id} className="flex items-center gap-3 px-4 py-3 text-sm">
-                    <span className="rounded border border-zinc-700 px-1.5 py-px font-mono text-[11px] uppercase text-zinc-300">{c.language}</span>
+                    <span className="rounded border border-zinc-700 px-1.5 py-px font-mono text-[11px] uppercase text-zinc-300">
+                      {c.language}
+                    </span>
                     <span className="flex-1 truncate text-zinc-200">{c.label}</span>
                     {c.is_default && (
                       <span className="inline-flex items-center gap-1 text-xs text-emerald-300">
@@ -216,14 +250,27 @@ function DetailsForm({ asset }: { asset: MediaAsset }) {
         <aside className="lg:sticky lg:top-20 lg:self-start">
           <div className="overflow-hidden rounded-xl border border-zinc-800 bg-surface">
             {url ? (
-              <VideoPlayer src={url} poster={asset.thumbnail_url || undefined} controls preload="metadata" className="aspect-video w-full" />
+              <VideoPlayer
+                src={url}
+                poster={asset.thumbnail_url || undefined}
+                controls
+                preload="metadata"
+                className="aspect-video w-full"
+              />
             ) : (
-              <div className="flex aspect-video items-center justify-center bg-black text-sm text-zinc-500">No playable source yet</div>
+              <div className="flex aspect-video items-center justify-center bg-black text-sm text-zinc-500">
+                No playable source yet
+              </div>
             )}
             <dl className="space-y-4 p-4 text-sm">
               <Fact label="Video link">
                 <div className="flex items-center gap-1">
-                  <a href={url} target="_blank" rel="noreferrer" className="min-w-0 flex-1 truncate text-sky-400 hover:underline">
+                  <a
+                    href={url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="min-w-0 flex-1 truncate text-sky-400 hover:underline"
+                  >
                     {url || "—"}
                   </a>
                   {url && (
@@ -235,7 +282,11 @@ function DetailsForm({ asset }: { asset: MediaAsset }) {
               </Fact>
               <Fact label={origin.origin === "upload" ? "Source file" : "Source"}>
                 <span className="block truncate text-zinc-200" title={asset.source_url}>
-                  {origin.origin === "upload" ? fileNameOf(asset.source_url) : origin.origin === "live" ? "Live channel" : hostOf(asset.source_url) || asset.source_url}
+                  {origin.origin === "upload"
+                    ? fileNameOf(asset.source_url)
+                    : origin.origin === "live"
+                      ? "Live channel"
+                      : hostOf(asset.source_url) || asset.source_url}
                 </span>
               </Fact>
               <div className="grid grid-cols-2 gap-4">
@@ -243,7 +294,9 @@ function DetailsForm({ asset }: { asset: MediaAsset }) {
                   <StatusBadge asset={asset} />
                 </Fact>
                 <Fact label="Duration">
-                  <span className="text-zinc-200">{asset.kind === "live" ? "Live" : formatDuration(asset.duration_seconds) || "Unknown"}</span>
+                  <span className="text-zinc-200">
+                    {asset.kind === "live" ? "Live" : formatDuration(asset.duration_seconds) || "Unknown"}
+                  </span>
                 </Fact>
               </div>
               <Fact label="Quality">
@@ -260,7 +313,11 @@ function DetailsForm({ asset }: { asset: MediaAsset }) {
                 ) : (
                   <span className="flex flex-wrap gap-1.5">
                     {renditions.map((r) => (
-                      <span key={r.id} className="rounded bg-zinc-800 px-1.5 py-0.5 font-mono text-[11px] text-zinc-200" title={`${r.bitrate_kbps} kbps`}>
+                      <span
+                        key={r.id}
+                        className="rounded bg-zinc-800 px-1.5 py-0.5 font-mono text-[11px] text-zinc-200"
+                        title={`${r.bitrate_kbps} kbps`}
+                      >
                         {r.resolution} · {Math.round(r.bitrate_kbps / 100) / 10} Mbps
                       </span>
                     ))}
@@ -350,7 +407,9 @@ function OutlinedField({ id, label, value, onChange, max, rows, error, placehold
       <div
         className={cx(
           "rounded-lg border bg-black/20 px-3 pb-2 pt-2 transition-colors",
-          error ? "border-rose-500/70 focus-within:border-rose-400" : "border-zinc-700 hover:border-zinc-600 focus-within:border-zinc-300",
+          error
+            ? "border-rose-500/70 focus-within:border-rose-400"
+            : "border-zinc-700 hover:border-zinc-600 focus-within:border-zinc-300",
         )}
       >
         <label htmlFor={id} className={cx("block text-xs font-medium", error ? "text-rose-300" : "text-zinc-400")}>
@@ -366,7 +425,10 @@ function OutlinedField({ id, label, value, onChange, max, rows, error, placehold
           aria-describedby={`${id}-count${error ? ` ${id}-error` : ""}`}
           className="mt-1 block w-full resize-y bg-transparent text-sm leading-relaxed text-zinc-100 placeholder:text-zinc-600 focus:outline-none"
         />
-        <p id={`${id}-count`} className={cx("text-right text-xs tabular-nums", value.length > max ? "text-rose-300" : "text-zinc-500")}>
+        <p
+          id={`${id}-count`}
+          className={cx("text-right text-xs tabular-nums", value.length > max ? "text-rose-300" : "text-zinc-500")}
+        >
           {value.length}/{max}
         </p>
       </div>

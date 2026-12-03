@@ -1,11 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import {
-  ChevronDown,
-  ListVideo,
-  SkipBack,
-  SkipForward,
-  X,
-} from "lucide-react";
+import { ChevronDown, ListVideo, SkipBack, SkipForward, X } from "lucide-react";
 import { usePlayerSync } from "../../hooks/usePlayerSync";
 import { usePermissions } from "../../hooks/usePermissions";
 import { IconButton } from "../common/IconButton";

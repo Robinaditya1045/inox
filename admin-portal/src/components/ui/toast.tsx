@@ -16,21 +16,27 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   const nextId = React.useRef(1)
 
   const dismiss = React.useCallback((id: number) => {
-    setItems(prev => prev.filter(t => t.id !== id))
+    setItems((prev) => prev.filter((t) => t.id !== id))
     const timer = timers.current.get(id)
     if (timer) clearTimeout(timer)
     timers.current.delete(id)
   }, [])
 
-  const api = React.useMemo<ToastApi>(() => ({
-    toast: (message: string, options: ToastOptions = {}) => {
-      const tone = options.tone ?? "default"
-      const id = nextId.current++
-      // Three at most: a burst of confirmations should not stack up the screen.
-      setItems(prev => [...prev.slice(-2), { id, message, tone }])
-      timers.current.set(id, setTimeout(() => dismiss(id), options.duration ?? (tone === "error" ? 6000 : 3500)))
-    },
-  }), [dismiss])
+  const api = React.useMemo<ToastApi>(
+    () => ({
+      toast: (message: string, options: ToastOptions = {}) => {
+        const tone = options.tone ?? "default"
+        const id = nextId.current++
+        // Three at most: a burst of confirmations should not stack up the screen.
+        setItems((prev) => [...prev.slice(-2), { id, message, tone }])
+        timers.current.set(
+          id,
+          setTimeout(() => dismiss(id), options.duration ?? (tone === "error" ? 6000 : 3500)),
+        )
+      },
+    }),
+    [dismiss],
+  )
 
   React.useEffect(() => {
     const pending = timers.current
@@ -44,7 +50,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
         aria-live="polite"
         className="pointer-events-none fixed bottom-4 left-4 right-4 sm:right-auto z-[70] flex flex-col gap-2 sm:max-w-sm"
       >
-        {items.map(t => (
+        {items.map((t) => (
           <div
             key={t.id}
             role={t.tone === "error" ? "alert" : "status"}
@@ -55,7 +61,9 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
                 : "border-zinc-700 bg-zinc-900 text-zinc-100",
             )}
           >
-            {t.tone === "success" && <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" aria-hidden="true" />}
+            {t.tone === "success" && (
+              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" aria-hidden="true" />
+            )}
             {t.tone === "error" && <CircleAlert className="mt-0.5 h-4 w-4 shrink-0 text-rose-400" aria-hidden="true" />}
             <span className="flex-1 leading-snug">{t.message}</span>
             <button

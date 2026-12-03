@@ -14,9 +14,9 @@ import (
 )
 
 var (
-	ErrInvalidCredentials  = errors.New("invalid email or password")
-	ErrInvalidInput        = errors.New("username, email, and password (min 8 chars) are required")
-	ErrInputTooLong        = errors.New("username must be at most 50 characters and email at most 255")
+	ErrInvalidCredentials = errors.New("invalid email or password")
+	ErrInvalidInput       = errors.New("username, email, and password (min 8 chars) are required")
+	ErrInputTooLong       = errors.New("username must be at most 50 characters and email at most 255")
 )
 
 // Limits of the users.username and users.email columns.
@@ -215,7 +215,7 @@ func (s *authService) ResetPasswordWithToken(ctx context.Context, token, newPass
 	if len(newPassword) < 8 {
 		return ErrInvalidInput
 	}
-	
+
 	hash := sha256.Sum256([]byte(token))
 	tokenHash := hex.EncodeToString(hash[:])
 
@@ -234,6 +234,6 @@ func (s *authService) ResetPasswordWithToken(ctx context.Context, token, newPass
 	}
 
 	_ = s.userRepo.DeletePasswordResetToken(ctx, tokenHash)
-	
+
 	return nil
 }
