@@ -227,16 +227,8 @@ func (h *Hub) dispatchLocal(event *Event) {
 				})
 			}
 			if len(roomClients) == 0 {
-				if state, ok := h.playbackStates[event.RoomID]; ok && state.LeaderID != "" {
-					h.dropLeaderClaim(event.RoomID, state.LeaderID)
-				}
-				delete(h.rooms, event.RoomID)
-				delete(h.playbackStates, event.RoomID)
-				delete(h.voiceInvites, event.RoomID)
-				observability.Global().DecActiveRooms()
-				if h.sfuManager != nil {
-					h.sfuManager.RemoveRoom(event.RoomID)
-				}
+				h.parkPlaybackState(event.RoomID)
+				h.retireRoom(event.RoomID)
 			} else {
 				h.releaseLiveLeadership(evicted)
 			}
