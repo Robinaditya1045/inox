@@ -10,9 +10,7 @@ import { cx } from "@/lib/utils"
 
 /** A thumbnail change staged in the details form, applied on Save. */
 export type PendingThumbnail =
-  | { kind: "image"; blob: Blob; previewUrl: string }
-  | { kind: "link"; url: string }
-  | { kind: "auto" }
+  { kind: "image"; blob: Blob; previewUrl: string } | { kind: "link"; url: string } | { kind: "auto" }
 
 interface ThumbnailSectionProps {
   asset: MediaAsset
@@ -56,7 +54,13 @@ export function ThumbnailSection({ asset, pending, onChange }: ThumbnailSectionP
   }
 
   const previewSrc =
-    pending?.kind === "image" ? pending.previewUrl : pending?.kind === "link" ? pending.url : pending?.kind === "auto" ? "" : undefined
+    pending?.kind === "image"
+      ? pending.previewUrl
+      : pending?.kind === "link"
+        ? pending.url
+        : pending?.kind === "auto"
+          ? ""
+          : undefined
 
   const currentCaption =
     pending?.kind === "auto"
@@ -73,10 +77,17 @@ export function ThumbnailSection({ asset, pending, onChange }: ThumbnailSectionP
         Thumbnail
       </h2>
       <p className="mt-1 text-sm text-zinc-400">
-        Pick an image that shows what's in the video. It appears on library cards, in playlists, and in rooms before playback starts.
+        Pick an image that shows what's in the video. It appears on library cards, in playlists, and in rooms before
+        playback starts.
       </p>
 
-      <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp,image/*" className="hidden" onChange={onFile} />
+      <input
+        ref={fileRef}
+        type="file"
+        accept="image/jpeg,image/png,image/webp,image/*"
+        className="hidden"
+        onChange={onFile}
+      />
 
       <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
         <div className={cx("relative rounded-lg p-0.5 ring-2", pending ? "ring-emerald-400" : "ring-zinc-600")}>

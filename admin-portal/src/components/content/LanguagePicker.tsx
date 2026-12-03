@@ -101,7 +101,10 @@ export function LanguagePicker({ id, value, onChange, taken = [] }: LanguagePick
                 choose(l.tag)
               }}
               onMouseEnter={() => setActive(i)}
-              className={cx("flex cursor-pointer items-center gap-2 px-3 py-2 text-sm", i === active ? "bg-zinc-800 text-white" : "text-zinc-300")}
+              className={cx(
+                "flex cursor-pointer items-center gap-2 px-3 py-2 text-sm",
+                i === active ? "bg-zinc-800 text-white" : "text-zinc-300",
+              )}
             >
               <span className="flex-1">{l.name}</span>
               {taken.includes(l.tag) && <span className="text-[11px] text-amber-300">has captions</span>}

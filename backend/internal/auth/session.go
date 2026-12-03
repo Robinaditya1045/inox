@@ -18,7 +18,7 @@ var (
 )
 
 const (
-	sessionKeyPrefix = "session:"
+	sessionKeyPrefix       = "session:"
 	DefaultSessionDuration = 7 * 24 * time.Hour // 7 days
 )
 

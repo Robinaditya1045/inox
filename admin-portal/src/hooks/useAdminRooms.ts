@@ -1,22 +1,21 @@
-import * as React from "react";
-import { ApiError, apiJson } from "@/lib/api";
-import type { AdminRoom } from "@/types/rooms";
+import * as React from "react"
+import { ApiError, apiJson } from "@/lib/api"
+import type { AdminRoom } from "@/types/rooms"
 
 export interface UseAdminRoomsResult {
-  rooms: AdminRoom[];
-  isLoading: boolean;
-  isDemoMode: boolean;
-  error: string | null;
-  refresh: () => Promise<void>;
+  rooms: AdminRoom[]
+  isLoading: boolean
+  isDemoMode: boolean
+  error: string | null
+  refresh: () => Promise<void>
   /** Deletes the rooms and returns the IDs the server actually deleted. */
-  deleteRooms: (ids: string[]) => Promise<string[]>;
+  deleteRooms: (ids: string[]) => Promise<string[]>
 }
 
 /** Who is in a room now changes quickly; the list is re-read this often while open. */
-const POLL_MS = 15_000;
+const POLL_MS = 15_000
 
-const hoursAgo = (h: number) =>
-  new Date(Date.now() - h * 3_600_000).toISOString();
+const hoursAgo = (h: number) => new Date(Date.now() - h * 3_600_000).toISOString()
 
 const MOCK_ROOMS: AdminRoom[] = [
   {
@@ -107,7 +106,7 @@ const MOCK_ROOMS: AdminRoom[] = [
       },
     ],
   },
-];
+]
 
 /**
  * Every room on the server, public and private, for the admin room manager.
@@ -118,73 +117,73 @@ const MOCK_ROOMS: AdminRoom[] = [
  * deletable when nothing could be.
  */
 export function useAdminRooms(): UseAdminRoomsResult {
-  const [rooms, setRooms] = React.useState<AdminRoom[]>([]);
-  const [isLoading, setIsLoading] = React.useState(true);
-  const [isDemoMode, setIsDemoMode] = React.useState(false);
-  const [error, setError] = React.useState<string | null>(null);
-  const demoRef = React.useRef(false);
+  const [rooms, setRooms] = React.useState<AdminRoom[]>([])
+  const [isLoading, setIsLoading] = React.useState(true)
+  const [isDemoMode, setIsDemoMode] = React.useState(false)
+  const [error, setError] = React.useState<string | null>(null)
+  const demoRef = React.useRef(false)
 
   const load = React.useCallback(async (silent: boolean) => {
-    if (demoRef.current) return;
-    if (!silent) setIsLoading(true);
+    if (demoRef.current) return
+    if (!silent) setIsLoading(true)
     try {
-      const data = await apiJson<AdminRoom[] | null>("/admin/rooms");
-      setRooms(Array.isArray(data) ? data : []);
-      setError(null);
+      const data = await apiJson<AdminRoom[] | null>("/admin/rooms")
+      setRooms(Array.isArray(data) ? data : [])
+      setError(null)
     } catch (err) {
-      if (silent) return;
+      if (silent) return
       if (err instanceof ApiError) {
-        setRooms([]);
+        setRooms([])
         setError(
           err.status === 401 || err.status === 403
             ? "This session is not an administrator, so rooms can't be listed. Sign in with an address in ADMIN_EMAILS."
             : `Could not load rooms (${err.status}).`,
-        );
+        )
       } else {
-        demoRef.current = true;
-        setIsDemoMode(true);
-        setRooms(MOCK_ROOMS);
-        setError("Backend unreachable. Showing sample rooms.");
+        demoRef.current = true
+        setIsDemoMode(true)
+        setRooms(MOCK_ROOMS)
+        setError("Backend unreachable. Showing sample rooms.")
       }
     } finally {
-      if (!silent) setIsLoading(false);
+      if (!silent) setIsLoading(false)
     }
-  }, []);
+  }, [])
 
   React.useEffect(() => {
-    load(false);
+    load(false)
     const timer = setInterval(() => {
-      if (document.visibilityState === "visible") load(true);
-    }, POLL_MS);
-    return () => clearInterval(timer);
-  }, [load]);
+      if (document.visibilityState === "visible") load(true)
+    }, POLL_MS)
+    return () => clearInterval(timer)
+  }, [load])
 
   const refresh = React.useCallback(async () => {
     if (demoRef.current) {
       // Retry the real backend; stay on the samples if it is still away.
-      demoRef.current = false;
-      setIsDemoMode(false);
+      demoRef.current = false
+      setIsDemoMode(false)
     }
-    await load(false);
-  }, [load]);
+    await load(false)
+  }, [load])
 
   const deleteRooms = React.useCallback(async (ids: string[]) => {
-    if (ids.length === 0) return [];
-    let deleted: string[];
+    if (ids.length === 0) return []
+    let deleted: string[]
     if (demoRef.current) {
-      deleted = ids;
+      deleted = ids
     } else {
       const res = await apiJson<{ deleted: string[] }>("/admin/rooms/delete", {
         method: "POST",
         body: JSON.stringify({ room_ids: ids }),
-      });
-      deleted = res.deleted ?? [];
+      })
+      deleted = res.deleted ?? []
     }
     // Rooms that were already gone are dropped too: the list was stale.
-    const gone = new Set(ids);
-    setRooms((prev) => prev.filter((r) => !gone.has(r.id)));
-    return deleted;
-  }, []);
+    const gone = new Set(ids)
+    setRooms((prev) => prev.filter((r) => !gone.has(r.id)))
+    return deleted
+  }, [])
 
-  return { rooms, isLoading, isDemoMode, error, refresh, deleteRooms };
+  return { rooms, isLoading, isDemoMode, error, refresh, deleteRooms }
 }

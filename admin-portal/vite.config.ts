@@ -1,7 +1,8 @@
-import { defineConfig } from 'vite'
-import react from '@vitejs/plugin-react'
-import tailwindcss from '@tailwindcss/vite'
-import { fileURLToPath, URL } from 'node:url'
+/// <reference types="vitest/config" />
+import { defineConfig } from "vite"
+import react from "@vitejs/plugin-react"
+import tailwindcss from "@tailwindcss/vite"
+import { fileURLToPath, URL } from "node:url"
 
 // https://vite.dev/config/
 export default defineConfig({
@@ -9,7 +10,7 @@ export default defineConfig({
   // the dev server), but the Oracle deployment mounts it under /admin/ on the
   // same host as the API so the session cookie applies without a handover.
   // Asset URLs are baked in at build time, so that prefix has to be set here.
-  base: process.env.ADMIN_BASE_PATH ?? '/',
+  base: process.env.ADMIN_BASE_PATH ?? "/",
 
   // The whole portal is authored in Tailwind class syntax, but Tailwind was
   // never installed — src/index.css hand-defined ~107 of the ~390 classes in
@@ -18,29 +19,39 @@ export default defineConfig({
   plugins: [tailwindcss(), react()],
   resolve: {
     alias: {
-      '@': fileURLToPath(new URL('./src', import.meta.url))
+      "@": fileURLToPath(new URL("./src", import.meta.url)),
     },
   },
   server: {
     port: 3000,
-    host: '0.0.0.0',
+    host: "0.0.0.0",
     allowedHosts: true,
     proxy: {
-      '/api': {
-        target: 'http://localhost:8080',
+      "/api": {
+        target: "http://localhost:8080",
         changeOrigin: true,
         ws: true,
-        configure: (proxy, _options) => {
-          proxy.on('error', (err, _req, _res) => {
+        configure: (proxy) => {
+          proxy.on("error", (err) => {
             // Suppress ECONNRESET / ECONNREFUSED terminal spam when backend reconnects or restarts
-            if (err.message && (err.message.includes('ECONNRESET') || err.message.includes('ECONNREFUSED') || err.message.includes('EPIPE'))) {
+            if (
+              err.message &&
+              (err.message.includes("ECONNRESET") ||
+                err.message.includes("ECONNREFUSED") ||
+                err.message.includes("EPIPE"))
+            ) {
               return
             }
             console.warn(`[vite proxy error] ${err.message}`)
           })
-          proxy.on('proxyReqWs', (_proxyReq, _req, socket, _options, _head) => {
-            socket.on('error', (err) => {
-              if (err.message && (err.message.includes('ECONNRESET') || err.message.includes('ECONNREFUSED') || err.message.includes('EPIPE'))) {
+          proxy.on("proxyReqWs", (_proxyReq, _req, socket) => {
+            socket.on("error", (err) => {
+              if (
+                err.message &&
+                (err.message.includes("ECONNRESET") ||
+                  err.message.includes("ECONNREFUSED") ||
+                  err.message.includes("EPIPE"))
+              ) {
                 return
               }
               console.warn(`[vite ws proxy socket error] ${err.message}`)
@@ -48,28 +59,34 @@ export default defineConfig({
           })
         },
       },
-      '/metrics': {
-        target: 'http://localhost:8080',
+      "/metrics": {
+        target: "http://localhost:8080",
         changeOrigin: true,
-        configure: (proxy, _options) => {
-          proxy.on('error', (err, _req, _res) => {
-            if (err.message && (err.message.includes('ECONNRESET') || err.message.includes('ECONNREFUSED'))) {
+        configure: (proxy) => {
+          proxy.on("error", (err) => {
+            if (err.message && (err.message.includes("ECONNRESET") || err.message.includes("ECONNREFUSED"))) {
               return
             }
           })
         },
       },
-      '/media': {
-        target: 'http://localhost:8080',
+      "/media": {
+        target: "http://localhost:8080",
         changeOrigin: true,
-        configure: (proxy, _options) => {
-          proxy.on('error', (err, _req, _res) => {
-            if (err.message && (err.message.includes('ECONNRESET') || err.message.includes('ECONNREFUSED'))) {
+        configure: (proxy) => {
+          proxy.on("error", (err) => {
+            if (err.message && (err.message.includes("ECONNRESET") || err.message.includes("ECONNREFUSED"))) {
               return
             }
           })
         },
-      }
-    }
-  }
+      },
+    },
+  },
+  test: {
+    // Pure logic runs in Node; a file that needs the DOM opts in with a
+    // `// @vitest-environment jsdom` comment.
+    environment: "node",
+    include: ["src/**/*.test.{ts,tsx}"],
+  },
 })

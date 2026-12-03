@@ -11,7 +11,7 @@ export function Label({ className, ref, ...props }: LabelProps) {
       ref={ref}
       className={cn(
         "text-sm font-medium leading-none text-zinc-300 peer-disabled:cursor-not-allowed peer-disabled:opacity-70 select-none",
-        className
+        className,
       )}
       {...props}
     />

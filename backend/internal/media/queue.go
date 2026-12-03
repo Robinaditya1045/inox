@@ -55,7 +55,7 @@ func (q *asynqQueueClient) EnqueueTranscodeMedia(ctx context.Context, assetID, k
 	}
 
 	task := asynq.NewTask(TaskTypeTranscodeMedia, payload, asynq.MaxRetry(3), asynq.Timeout(2*time.Hour))
-	
+
 	info, err := q.client.EnqueueContext(ctx, task)
 	if err != nil {
 		return fmt.Errorf("failed to enqueue transcode task: %w", err)

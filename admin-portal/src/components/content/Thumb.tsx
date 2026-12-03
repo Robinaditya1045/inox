@@ -23,12 +23,21 @@ export function Thumb({ asset, src, className, showDuration = true }: ThumbProps
   const busy = asset.status === "processing" || asset.status === "pending"
 
   return (
-    <div className={cx("relative aspect-video shrink-0 overflow-hidden rounded-md bg-zinc-900 ring-1 ring-inset ring-white/5", className)}>
+    <div
+      className={cx(
+        "relative aspect-video shrink-0 overflow-hidden rounded-md bg-zinc-900 ring-1 ring-inset ring-white/5",
+        className,
+      )}
+    >
       {showImage ? (
         <img src={url} alt="" loading="lazy" onError={() => setFailedUrl(url)} className="h-full w-full object-cover" />
       ) : (
         <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-zinc-800 to-zinc-900 text-zinc-600">
-          {asset.kind === "live" ? <Radio className="h-1/3 w-1/3 max-h-7 max-w-7" aria-hidden="true" /> : <Film className="h-1/3 w-1/3 max-h-7 max-w-7" aria-hidden="true" />}
+          {asset.kind === "live" ? (
+            <Radio className="h-1/3 w-1/3 max-h-7 max-w-7" aria-hidden="true" />
+          ) : (
+            <Film className="h-1/3 w-1/3 max-h-7 max-w-7" aria-hidden="true" />
+          )}
         </div>
       )}
       {busy && (
@@ -37,10 +46,15 @@ export function Thumb({ asset, src, className, showDuration = true }: ThumbProps
         </div>
       )}
       {asset.kind === "live" ? (
-        <span className="absolute bottom-1 right-1 rounded bg-rose-600 px-1 py-px text-[10px] font-bold tracking-wide text-white">LIVE</span>
+        <span className="absolute bottom-1 right-1 rounded bg-rose-600 px-1 py-px text-[10px] font-bold tracking-wide text-white">
+          LIVE
+        </span>
       ) : (
-        showDuration && duration && (
-          <span className="absolute bottom-1 right-1 rounded bg-black/80 px-1 py-px font-mono text-[11px] font-medium text-white">{duration}</span>
+        showDuration &&
+        duration && (
+          <span className="absolute bottom-1 right-1 rounded bg-black/80 px-1 py-px font-mono text-[11px] font-medium text-white">
+            {duration}
+          </span>
         )
       )}
     </div>

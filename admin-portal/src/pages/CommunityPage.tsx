@@ -1,66 +1,42 @@
-import * as React from "react";
-import {
-  EyeOff,
-  Megaphone,
-  MoreVertical,
-  Pencil,
-  Pin,
-  PinOff,
-  Plus,
-  RefreshCw,
-  Send,
-  Trash2,
-} from "lucide-react";
-import { PageBody, PageHeader } from "@/components/layout/PageHeader";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { IconButton } from "@/components/ui/icon-button";
-import { Menu, type MenuItem } from "@/components/ui/menu";
-import { CATEGORIES } from "@/components/community/categories";
-import { PostEditorDialog } from "@/components/community/PostEditorDialog";
-import { inputOf, useCommunityPosts } from "@/hooks/useCommunityPosts";
-import { useToast } from "@/hooks/useToast";
-import { errorMessage } from "@/lib/api";
-import { formatDateTime, formatRelative } from "@/lib/format";
-import { cx } from "@/lib/utils";
-import type { CommunityPost, CommunityPostInput } from "@/types/community";
+import * as React from "react"
+import { EyeOff, Megaphone, MoreVertical, Pencil, Pin, PinOff, Plus, RefreshCw, Send, Trash2 } from "lucide-react"
+import { PageBody, PageHeader } from "@/components/layout/PageHeader"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import { ConfirmDialog } from "@/components/ui/confirm-dialog"
+import { IconButton } from "@/components/ui/icon-button"
+import { Menu, type MenuItem } from "@/components/ui/menu"
+import { CATEGORIES } from "@/components/community/categories"
+import { PostEditorDialog } from "@/components/community/PostEditorDialog"
+import { inputOf, useCommunityPosts } from "@/hooks/useCommunityPosts"
+import { useToast } from "@/hooks/useToast"
+import { errorMessage } from "@/lib/api"
+import { formatDateTime, formatRelative } from "@/lib/format"
+import { cx } from "@/lib/utils"
+import type { CommunityPost, CommunityPostInput } from "@/types/community"
 
-type Filter = "all" | "published" | "drafts";
+type Filter = "all" | "published" | "drafts"
 
 /** Posts for the viewer's Community page: new features, fixes and news. */
 export function CommunityPage() {
-  const {
-    posts,
-    isLoading,
-    isDemoMode,
-    error,
-    refresh,
-    create,
-    update,
-    remove,
-  } = useCommunityPosts();
-  const { toast } = useToast();
-  const [filter, setFilter] = React.useState<Filter>("all");
+  const { posts, isLoading, isDemoMode, error, refresh, create, update, remove } = useCommunityPosts()
+  const { toast } = useToast()
+  const [filter, setFilter] = React.useState<Filter>("all")
   const [editor, setEditor] = React.useState<{
-    open: boolean;
-    post: CommunityPost | null;
-  }>({ open: false, post: null });
-  const [deleting, setDeleting] = React.useState<CommunityPost | null>(null);
+    open: boolean
+    post: CommunityPost | null
+  }>({ open: false, post: null })
+  const [deleting, setDeleting] = React.useState<CommunityPost | null>(null)
 
-  const drafts = posts.filter((p) => !p.published_at).length;
+  const drafts = posts.filter((p) => !p.published_at).length
   const shown = posts.filter((p) =>
-    filter === "all"
-      ? true
-      : filter === "drafts"
-        ? !p.published_at
-        : !!p.published_at,
-  );
+    filter === "all" ? true : filter === "drafts" ? !p.published_at : !!p.published_at,
+  )
 
   const save = async (input: CommunityPostInput) => {
-    const editing = editor.post;
-    if (editing) await update(editing.id, input);
-    else await create(input);
+    const editing = editor.post
+    if (editing) await update(editing.id, input)
+    else await create(input)
     toast(
       input.published
         ? editing?.published_at
@@ -70,25 +46,21 @@ export function CommunityPage() {
           ? "Moved to drafts"
           : "Draft saved",
       { tone: "success" },
-    );
-  };
+    )
+  }
 
   /** One-click changes from a row's menu: pin, publish, unpublish. */
-  const quick = async (
-    post: CommunityPost,
-    change: Partial<CommunityPostInput>,
-    done: string,
-  ) => {
+  const quick = async (post: CommunityPost, change: Partial<CommunityPostInput>, done: string) => {
     try {
-      await update(post.id, { ...inputOf(post), ...change });
-      toast(done, { tone: "success" });
+      await update(post.id, { ...inputOf(post), ...change })
+      toast(done, { tone: "success" })
     } catch (err) {
-      toast(errorMessage(err, "Couldn't update the post"), { tone: "error" });
+      toast(errorMessage(err, "Couldn't update the post"), { tone: "error" })
     }
-  };
+  }
 
   const menuFor = (post: CommunityPost): MenuItem[] => {
-    const published = !!post.published_at;
+    const published = !!post.published_at
     return [
       {
         label: "Edit",
@@ -99,8 +71,7 @@ export function CommunityPage() {
         ? {
             label: "Move to drafts",
             icon: EyeOff,
-            onSelect: () =>
-              quick(post, { published: false }, "Moved to drafts"),
+            onSelect: () => quick(post, { published: false }, "Moved to drafts"),
             hint: "Hides it from viewers",
           }
         : {
@@ -126,8 +97,8 @@ export function CommunityPage() {
         separated: true,
         onSelect: () => setDeleting(post),
       },
-    ];
-  };
+    ]
+  }
 
   return (
     <PageBody className="max-w-5xl">
@@ -137,15 +108,8 @@ export function CommunityPage() {
         className="mb-6"
         actions={
           <>
-            <IconButton
-              label="Refresh"
-              tooltip="bottom"
-              onClick={() => refresh()}
-              disabled={isLoading}
-            >
-              <RefreshCw
-                className={cx("h-4 w-4", isLoading && "animate-spin")}
-              />
+            <IconButton label="Refresh" tooltip="bottom" onClick={() => refresh()} disabled={isLoading}>
+              <RefreshCw className={cx("h-4 w-4", isLoading && "animate-spin")} />
             </IconButton>
             <Button
               variant="emerald"
@@ -199,34 +163,20 @@ export function CommunityPage() {
       </div>
 
       {isLoading && posts.length === 0 ? (
-        <ul
-          aria-busy="true"
-          aria-label="Loading posts"
-          className="flex flex-col gap-3"
-        >
+        <ul aria-busy="true" aria-label="Loading posts" className="flex flex-col gap-3">
           {[0, 1, 2].map((i) => (
-            <li
-              key={i}
-              className="h-28 animate-pulse rounded-xl border border-zinc-800 bg-zinc-900/40"
-            />
+            <li key={i} className="h-28 animate-pulse rounded-xl border border-zinc-800 bg-zinc-900/40" />
           ))}
         </ul>
       ) : shown.length === 0 ? (
         !error || isDemoMode ? (
           <div className="flex flex-col items-center rounded-xl border border-dashed border-zinc-800 px-6 py-14 text-center">
             <Megaphone className="h-8 w-8 text-zinc-600" aria-hidden="true" />
-            <p className="mt-3 font-medium text-zinc-200">
-              {filter === "drafts" ? "No drafts" : "Nothing posted yet"}
-            </p>
+            <p className="mt-3 font-medium text-zinc-200">{filter === "drafts" ? "No drafts" : "Nothing posted yet"}</p>
             <p className="mt-1 max-w-sm text-sm text-zinc-500">
-              Tell viewers what's new: a feature you shipped, a fix, or news
-              about the platform.
+              Tell viewers what's new: a feature you shipped, a fix, or news about the platform.
             </p>
-            <Button
-              variant="outline-emerald"
-              className="mt-5"
-              onClick={() => setEditor({ open: true, post: null })}
-            >
+            <Button variant="outline-emerald" className="mt-5" onClick={() => setEditor({ open: true, post: null })}>
               <Plus className="mr-1.5 h-4 w-4" />
               Write the first post
             </Button>
@@ -235,12 +185,7 @@ export function CommunityPage() {
       ) : (
         <ul className="flex flex-col gap-3">
           {shown.map((post) => (
-            <PostRow
-              key={post.id}
-              post={post}
-              menu={menuFor(post)}
-              onEdit={() => setEditor({ open: true, post })}
-            />
+            <PostRow key={post.id} post={post} menu={menuFor(post)} onEdit={() => setEditor({ open: true, post })} />
           ))}
         </ul>
       )}
@@ -257,47 +202,38 @@ export function CommunityPage() {
         title="Delete this post?"
         description={
           <>
-            <span className="font-medium text-zinc-200">{deleting?.title}</span>{" "}
-            will be removed from the Community page for everyone. This can't be
-            undone.
+            <span className="font-medium text-zinc-200">{deleting?.title}</span> will be removed from the Community page
+            for everyone. This can't be undone.
           </>
         }
         confirmLabel="Delete post"
         destructive
         onConfirm={async () => {
-          if (!deleting) return;
+          if (!deleting) return
           try {
-            await remove(deleting.id);
-            toast("Post deleted", { tone: "success" });
+            await remove(deleting.id)
+            toast("Post deleted", { tone: "success" })
           } catch (err) {
             toast(errorMessage(err, "Couldn't delete the post"), {
               tone: "error",
-            });
+            })
           }
         }}
         onClose={() => setDeleting(null)}
       />
     </PageBody>
-  );
+  )
 }
 
-function PostRow({
-  post,
-  menu,
-  onEdit,
-}: {
-  post: CommunityPost;
-  menu: MenuItem[];
-  onEdit: () => void;
-}) {
-  const category = CATEGORIES[post.category] ?? CATEGORIES.announcement;
-  const Icon = category.icon;
-  const published = !!post.published_at;
+function PostRow({ post, menu, onEdit }: { post: CommunityPost; menu: MenuItem[]; onEdit: () => void }) {
+  const category = CATEGORIES[post.category] ?? CATEGORIES.announcement
+  const Icon = category.icon
+  const published = !!post.published_at
   // The body's first line is enough to tell posts apart in the list.
   const excerpt = post.body
     .replace(/^\s*[-*]\s+/gm, "")
     .replace(/\s+/g, " ")
-    .trim();
+    .trim()
 
   return (
     <li className="group flex animate-enter gap-3 rounded-xl border border-zinc-800 bg-zinc-900/40 p-4 transition-colors hover:border-zinc-700 sm:p-5">
@@ -325,17 +261,11 @@ function PostRow({
         <p className="mt-1 line-clamp-2 text-sm text-zinc-400">{excerpt}</p>
         <p className="mt-2 text-xs text-zinc-500">
           {published ? (
-            <time
-              dateTime={post.published_at ?? undefined}
-              title={formatDateTime(post.published_at ?? undefined)}
-            >
+            <time dateTime={post.published_at ?? undefined} title={formatDateTime(post.published_at ?? undefined)}>
               Published {formatRelative(post.published_at ?? undefined)}
             </time>
           ) : (
-            <time
-              dateTime={post.updated_at}
-              title={formatDateTime(post.updated_at)}
-            >
+            <time dateTime={post.updated_at} title={formatDateTime(post.updated_at)}>
               Edited {formatRelative(post.updated_at)}
             </time>
           )}
@@ -347,17 +277,12 @@ function PostRow({
           label={`Actions for ${post.title}`}
           items={menu}
           trigger={(props) => (
-            <IconButton
-              {...props}
-              label="Post actions"
-              size="sm"
-              tooltip="none"
-            >
+            <IconButton {...props} label="Post actions" size="sm" tooltip="none">
               <MoreVertical className="h-4 w-4" />
             </IconButton>
           )}
         />
       </div>
     </li>
-  );
+  )
 }

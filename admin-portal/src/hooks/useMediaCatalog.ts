@@ -18,8 +18,20 @@ export interface UseMediaCatalogResult {
   isDemoMode: boolean
   error: string | null
   /** `profiles` picks the qualities to transcode to; empty means all of them. */
-  uploadMedia: (file: File, title: string, description: string, profiles: TranscodeProfile[], onProgress?: (percent: number) => void) => Promise<MediaAsset>
-  uploadDirectS3: (file: File, title: string, description: string, profiles: TranscodeProfile[], onProgress?: (percent: number) => void) => Promise<MediaAsset>
+  uploadMedia: (
+    file: File,
+    title: string,
+    description: string,
+    profiles: TranscodeProfile[],
+    onProgress?: (percent: number) => void,
+  ) => Promise<MediaAsset>
+  uploadDirectS3: (
+    file: File,
+    title: string,
+    description: string,
+    profiles: TranscodeProfile[],
+    onProgress?: (percent: number) => void,
+  ) => Promise<MediaAsset>
   registerExternal: (req: RegisterMediaRequest) => Promise<MediaAsset>
   deleteMedia: (id: string) => Promise<void>
   /** Replaces the poster with an image; the portal always sends a cropped JPEG. */
@@ -82,10 +94,31 @@ const MOCK_ASSETS: MediaAsset[] = [
       },
     ],
     renditions: [
-      { id: "rend-1080p", media_asset_id: "asset-cybp-01", resolution: "1080p", bitrate_kbps: 4500, playlist_url: "https://cdn.inox.stream/hls/cyberpunk_trailer/stream_1080p.m3u8", created_at: new Date().toISOString() },
-      { id: "rend-720p", media_asset_id: "asset-cybp-01", resolution: "720p", bitrate_kbps: 2500, playlist_url: "https://cdn.inox.stream/hls/cyberpunk_trailer/stream_720p.m3u8", created_at: new Date().toISOString() },
-      { id: "rend-480p", media_asset_id: "asset-cybp-01", resolution: "480p", bitrate_kbps: 1000, playlist_url: "https://cdn.inox.stream/hls/cyberpunk_trailer/stream_480p.m3u8", created_at: new Date().toISOString() },
-    ]
+      {
+        id: "rend-1080p",
+        media_asset_id: "asset-cybp-01",
+        resolution: "1080p",
+        bitrate_kbps: 4500,
+        playlist_url: "https://cdn.inox.stream/hls/cyberpunk_trailer/stream_1080p.m3u8",
+        created_at: new Date().toISOString(),
+      },
+      {
+        id: "rend-720p",
+        media_asset_id: "asset-cybp-01",
+        resolution: "720p",
+        bitrate_kbps: 2500,
+        playlist_url: "https://cdn.inox.stream/hls/cyberpunk_trailer/stream_720p.m3u8",
+        created_at: new Date().toISOString(),
+      },
+      {
+        id: "rend-480p",
+        media_asset_id: "asset-cybp-01",
+        resolution: "480p",
+        bitrate_kbps: 1000,
+        playlist_url: "https://cdn.inox.stream/hls/cyberpunk_trailer/stream_480p.m3u8",
+        created_at: new Date().toISOString(),
+      },
+    ],
   },
   {
     id: "asset-mtrx-02",
@@ -100,9 +133,23 @@ const MOCK_ASSETS: MediaAsset[] = [
     created_at: new Date(Date.now() - 3600000 * 48).toISOString(),
     updated_at: new Date(Date.now() - 3600000 * 47).toISOString(),
     renditions: [
-      { id: "rend-m-1080p", media_asset_id: "asset-mtrx-02", resolution: "1080p", bitrate_kbps: 4500, playlist_url: "https://cdn.inox.stream/hls/matrix_lobby/stream_1080p.m3u8", created_at: new Date().toISOString() },
-      { id: "rend-m-720p", media_asset_id: "asset-mtrx-02", resolution: "720p", bitrate_kbps: 2500, playlist_url: "https://cdn.inox.stream/hls/matrix_lobby/stream_720p.m3u8", created_at: new Date().toISOString() },
-    ]
+      {
+        id: "rend-m-1080p",
+        media_asset_id: "asset-mtrx-02",
+        resolution: "1080p",
+        bitrate_kbps: 4500,
+        playlist_url: "https://cdn.inox.stream/hls/matrix_lobby/stream_1080p.m3u8",
+        created_at: new Date().toISOString(),
+      },
+      {
+        id: "rend-m-720p",
+        media_asset_id: "asset-mtrx-02",
+        resolution: "720p",
+        bitrate_kbps: 2500,
+        playlist_url: "https://cdn.inox.stream/hls/matrix_lobby/stream_720p.m3u8",
+        created_at: new Date().toISOString(),
+      },
+    ],
   },
   {
     id: "asset-intr-03",
@@ -117,8 +164,15 @@ const MOCK_ASSETS: MediaAsset[] = [
     created_at: new Date(Date.now() - 3600000 * 72).toISOString(),
     updated_at: new Date(Date.now() - 3600000 * 71).toISOString(),
     renditions: [
-      { id: "rend-i-1080p", media_asset_id: "asset-intr-03", resolution: "1080p", bitrate_kbps: 5000, playlist_url: "https://cdn.inox.stream/hls/interstellar/stream_1080p.m3u8", created_at: new Date().toISOString() },
-    ]
+      {
+        id: "rend-i-1080p",
+        media_asset_id: "asset-intr-03",
+        resolution: "1080p",
+        bitrate_kbps: 5000,
+        playlist_url: "https://cdn.inox.stream/hls/interstellar/stream_1080p.m3u8",
+        created_at: new Date().toISOString(),
+      },
+    ],
   },
   {
     id: "asset-proc-04",
@@ -132,7 +186,7 @@ const MOCK_ASSETS: MediaAsset[] = [
     created_by: "admin-robin",
     created_at: new Date(Date.now() - 60000 * 15).toISOString(),
     updated_at: new Date(Date.now() - 60000 * 5).toISOString(),
-    progress: 45
+    progress: 45,
   },
   {
     id: "asset-fail-05",
@@ -146,7 +200,7 @@ const MOCK_ASSETS: MediaAsset[] = [
     created_by: "system-test",
     created_at: new Date(Date.now() - 3600000 * 96).toISOString(),
     updated_at: new Date(Date.now() - 3600000 * 96).toISOString(),
-  }
+  },
 ]
 
 export function useMediaCatalog(): UseMediaCatalogResult {
@@ -211,7 +265,7 @@ export function useMediaCatalog(): UseMediaCatalogResult {
   // Background auto-polling with ref check to avoid re-render storms and dependency loops
   React.useEffect(() => {
     const interval = setInterval(() => {
-      const hasProcessing = assetsRef.current.some(a => a.status === "processing" || a.status === "pending")
+      const hasProcessing = assetsRef.current.some((a) => a.status === "processing" || a.status === "pending")
       if (hasProcessing && !isDemoModeRef.current) {
         fetchAssets(true)
       }
@@ -220,175 +274,193 @@ export function useMediaCatalog(): UseMediaCatalogResult {
     return () => clearInterval(interval)
   }, [fetchAssets])
 
-  const uploadMedia = React.useCallback(async (
-    file: File,
-    title: string,
-    description: string,
-    profiles: TranscodeProfile[],
-    onProgress?: (percent: number) => void
-  ): Promise<MediaAsset> => {
-    if (isDemoModeRef.current) {
-      for (let p = 10; p <= 100; p += 20) {
-        if (onProgress) onProgress(p)
-        await new Promise(r => setTimeout(r, 150))
+  const uploadMedia = React.useCallback(
+    async (
+      file: File,
+      title: string,
+      description: string,
+      profiles: TranscodeProfile[],
+      onProgress?: (percent: number) => void,
+    ): Promise<MediaAsset> => {
+      if (isDemoModeRef.current) {
+        for (let p = 10; p <= 100; p += 20) {
+          if (onProgress) onProgress(p)
+          await new Promise((r) => setTimeout(r, 150))
+        }
+
+        const newAsset: MediaAsset = {
+          id: `asset-sim-${Date.now().toString().slice(-4)}`,
+          title: title || file.name,
+          description: description || "Uploaded via Inox Admin Portal multipart uploader.",
+          source_url: `https://cdn.inox.stream/uploads/${file.name}`,
+          status: "processing",
+          duration_seconds: 180,
+          thumbnail_url: "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&w=600&q=80",
+          hls_master_url: "",
+          created_by: "admin-local",
+          created_at: new Date().toISOString(),
+          updated_at: new Date().toISOString(),
+          progress: 15,
+          transcode_profiles: profiles.length ? profiles : undefined,
+        }
+
+        setAssets((prev) => [newAsset, ...prev])
+        return newAsset
       }
 
-      const newAsset: MediaAsset = {
-        id: `asset-sim-${Date.now().toString().slice(-4)}`,
-        title: title || file.name,
-        description: description || "Uploaded via Inox Admin Portal multipart uploader.",
-        source_url: `https://cdn.inox.stream/uploads/${file.name}`,
-        status: "processing",
-        duration_seconds: 180,
-        thumbnail_url: "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&w=600&q=80",
-        hls_master_url: "",
-        created_by: "admin-local",
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
-        progress: 15,
-        transcode_profiles: profiles.length ? profiles : undefined,
+      const formData = new FormData()
+      formData.append("file", file)
+      formData.append("title", title)
+      formData.append("description", description)
+      for (const p of profiles) formData.append("transcode_profiles", p)
+
+      // Uploaded via XHR rather than fetch(): fetch cannot report upload progress,
+      // so the modal's progress bar used to sit at 5% for the whole transfer and
+      // then jump straight to "complete".
+      const asset = await uploadWithProgress<MediaAsset>("/admin/media/upload", formData, onProgress)
+      await fetchAssets(true)
+      return asset
+    },
+    [fetchAssets],
+  )
+
+  const uploadDirectS3 = React.useCallback(
+    async (
+      file: File,
+      title: string,
+      description: string,
+      profiles: TranscodeProfile[],
+      onProgress?: (percent: number) => void,
+    ): Promise<MediaAsset> => {
+      const maxSize = 3 * 1024 * 1024 * 1024 // 3GB
+      if (file.size > maxSize) {
+        throw new Error(`File size (${(file.size / (1024 * 1024)).toFixed(2)} MB) exceeds the 3GB direct upload limit.`)
       }
 
-      setAssets(prev => [newAsset, ...prev])
-      return newAsset
-    }
+      if (isDemoModeRef.current) {
+        for (let p = 5; p <= 100; p += 15) {
+          if (onProgress) onProgress(Math.min(100, p))
+          await new Promise((r) => setTimeout(r, 200))
+        }
 
-    const formData = new FormData()
-    formData.append("file", file)
-    formData.append("title", title)
-    formData.append("description", description)
-    for (const p of profiles) formData.append("transcode_profiles", p)
+        const newAsset: MediaAsset = {
+          id: `asset-s3-${Date.now().toString().slice(-4)}`,
+          title: title || file.name,
+          description: description || "Direct pre-signed object storage upload (Up to 3GB).",
+          source_url: `https://minio.inox.stream/videos-raw/${file.name}`,
+          status: "processing",
+          duration_seconds: 360,
+          thumbnail_url: "https://images.unsplash.com/photo-1536440136628-849c177e76a1?auto=format&fit=crop&w=600&q=80",
+          hls_master_url: "",
+          created_by: "admin-s3-direct",
+          created_at: new Date().toISOString(),
+          updated_at: new Date().toISOString(),
+          progress: 20,
+          transcode_profiles: profiles.length ? profiles : undefined,
+        }
 
-    // Uploaded via XHR rather than fetch(): fetch cannot report upload progress,
-    // so the modal's progress bar used to sit at 5% for the whole transfer and
-    // then jump straight to "complete".
-    const asset = await uploadWithProgress<MediaAsset>("/admin/media/upload", formData, onProgress)
-    await fetchAssets(true)
-    return asset
-  }, [fetchAssets])
-
-  const uploadDirectS3 = React.useCallback(async (
-    file: File,
-    title: string,
-    description: string,
-    profiles: TranscodeProfile[],
-    onProgress?: (percent: number) => void
-  ): Promise<MediaAsset> => {
-    const maxSize = 3 * 1024 * 1024 * 1024 // 3GB
-    if (file.size > maxSize) {
-      throw new Error(`File size (${(file.size / (1024 * 1024)).toFixed(2)} MB) exceeds the 3GB direct upload limit.`)
-    }
-
-    if (isDemoModeRef.current) {
-      for (let p = 5; p <= 100; p += 15) {
-        if (onProgress) onProgress(Math.min(100, p))
-        await new Promise(r => setTimeout(r, 200))
+        setAssets((prev) => [newAsset, ...prev])
+        return newAsset
       }
 
-      const newAsset: MediaAsset = {
-        id: `asset-s3-${Date.now().toString().slice(-4)}`,
-        title: title || file.name,
-        description: description || "Direct pre-signed object storage upload (Up to 3GB).",
-        source_url: `https://minio.inox.stream/videos-raw/${file.name}`,
-        status: "processing",
-        duration_seconds: 360,
-        thumbnail_url: "https://images.unsplash.com/photo-1536440136628-849c177e76a1?auto=format&fit=crop&w=600&q=80",
-        hls_master_url: "",
-        created_by: "admin-s3-direct",
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
-        progress: 20,
-        transcode_profiles: profiles.length ? profiles : undefined,
-      }
+      const { asset, upload_url, key } = await apiJson<PresignedUploadResponse>("/admin/media/presigned-url", {
+        method: "POST",
+        body: JSON.stringify({
+          title: title || file.name,
+          description: description || "Direct S3/MinIO upload",
+          filename: file.name,
+          content_type: file.type || "video/mp4",
+          size: file.size,
+          transcode_profiles: profiles,
+        }),
+      })
 
-      setAssets(prev => [newAsset, ...prev])
-      return newAsset
-    }
+      await new Promise<void>((resolve, reject) => {
+        const xhr = new XMLHttpRequest()
+        xhr.open("PUT", upload_url, true)
+        xhr.setRequestHeader("Content-Type", file.type || "video/mp4")
 
-    const { asset, upload_url, key } = await apiJson<PresignedUploadResponse>("/admin/media/presigned-url", {
-      method: "POST",
-      body: JSON.stringify({
-        title: title || file.name,
-        description: description || "Direct S3/MinIO upload",
-        filename: file.name,
-        content_type: file.type || "video/mp4",
-        size: file.size,
-        transcode_profiles: profiles,
-      }),
-    })
-
-    await new Promise<void>((resolve, reject) => {
-      const xhr = new XMLHttpRequest()
-      xhr.open("PUT", upload_url, true)
-      xhr.setRequestHeader("Content-Type", file.type || "video/mp4")
-
-      if (xhr.upload && onProgress) {
-        xhr.upload.onprogress = (e) => {
-          if (e.lengthComputable) {
-            const percent = Math.round((e.loaded / e.total) * 100)
-            onProgress(percent)
+        if (xhr.upload && onProgress) {
+          xhr.upload.onprogress = (e) => {
+            if (e.lengthComputable) {
+              const percent = Math.round((e.loaded / e.total) * 100)
+              onProgress(percent)
+            }
           }
         }
-      }
 
-      xhr.onload = () => {
-        if (xhr.status >= 200 && xhr.status < 300) {
-          resolve()
-        } else {
-          reject(new Error(`Storage PUT failed with status ${xhr.status}`))
+        xhr.onload = () => {
+          if (xhr.status >= 200 && xhr.status < 300) {
+            resolve()
+          } else {
+            reject(new Error(`Storage PUT failed with status ${xhr.status}`))
+          }
         }
+
+        xhr.onerror = () => reject(new Error("Network error during direct storage upload"))
+        xhr.send(file)
+      })
+
+      const completedAsset = await apiJson<MediaAsset>("/admin/media/complete-upload", {
+        method: "POST",
+        body: JSON.stringify({
+          asset_id: asset.id,
+          key: key,
+        }),
+      })
+
+      await fetchAssets(true)
+      return completedAsset
+    },
+    [fetchAssets],
+  )
+
+  const registerExternal = React.useCallback(
+    async (req: RegisterMediaRequest): Promise<MediaAsset> => {
+      if (isDemoModeRef.current) {
+        const newAsset: MediaAsset = {
+          id: `asset-ext-${Date.now().toString().slice(-4)}`,
+          title: req.title,
+          description: req.description || "Registered external HLS manifest.",
+          source_url: req.source_url,
+          status: "ready",
+          duration_seconds: 240,
+          thumbnail_url:
+            req.thumbnail_url ||
+            "https://images.unsplash.com/photo-1579783902614-a3fb3927b675?auto=format&fit=crop&w=600&q=80",
+          hls_master_url: req.source_url,
+          created_by: "admin-local",
+          created_at: new Date().toISOString(),
+          updated_at: new Date().toISOString(),
+          renditions: [
+            {
+              id: `rend-${Date.now()}`,
+              media_asset_id: `asset-ext`,
+              resolution: "1080p (External)",
+              bitrate_kbps: 4500,
+              playlist_url: req.source_url,
+              created_at: new Date().toISOString(),
+            },
+          ],
+        }
+        setAssets((prev) => [newAsset, ...prev])
+        return newAsset
       }
 
-      xhr.onerror = () => reject(new Error("Network error during direct storage upload"))
-      xhr.send(file)
-    })
+      const asset = await apiJson<MediaAsset>("/admin/media/register", {
+        method: "POST",
+        body: JSON.stringify(req),
+      })
 
-    const completedAsset = await apiJson<MediaAsset>("/admin/media/complete-upload", {
-      method: "POST",
-      body: JSON.stringify({
-        asset_id: asset.id,
-        key: key,
-      }),
-    })
-
-    await fetchAssets(true)
-    return completedAsset
-  }, [fetchAssets])
-
-  const registerExternal = React.useCallback(async (req: RegisterMediaRequest): Promise<MediaAsset> => {
-    if (isDemoModeRef.current) {
-      const newAsset: MediaAsset = {
-        id: `asset-ext-${Date.now().toString().slice(-4)}`,
-        title: req.title,
-        description: req.description || "Registered external HLS manifest.",
-        source_url: req.source_url,
-        status: "ready",
-        duration_seconds: 240,
-        thumbnail_url: req.thumbnail_url || "https://images.unsplash.com/photo-1579783902614-a3fb3927b675?auto=format&fit=crop&w=600&q=80",
-        hls_master_url: req.source_url,
-        created_by: "admin-local",
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
-        renditions: [
-          { id: `rend-${Date.now()}`, media_asset_id: `asset-ext`, resolution: "1080p (External)", bitrate_kbps: 4500, playlist_url: req.source_url, created_at: new Date().toISOString() }
-        ]
-      }
-      setAssets(prev => [newAsset, ...prev])
-      return newAsset
-    }
-
-    const asset = await apiJson<MediaAsset>("/admin/media/register", {
-      method: "POST",
-      body: JSON.stringify(req),
-    })
-
-    await fetchAssets(true)
-    return asset
-  }, [fetchAssets])
+      await fetchAssets(true)
+      return asset
+    },
+    [fetchAssets],
+  )
 
   const deleteMedia = React.useCallback(async (id: string): Promise<void> => {
     if (isDemoModeRef.current) {
-      setAssets(prev => prev.filter(a => a.id !== id))
+      setAssets((prev) => prev.filter((a) => a.id !== id))
       return
     }
 
@@ -399,16 +471,16 @@ export function useMediaCatalog(): UseMediaCatalogResult {
       throw new Error(detail || `Delete failed: ${res.statusText}`)
     }
 
-    setAssets(prev => prev.filter(a => a.id !== id))
+    setAssets((prev) => prev.filter((a) => a.id !== id))
   }, [])
 
   const replaceAsset = React.useCallback((updated: MediaAsset) => {
-    setAssets(prev => prev.map(a => (a.id === updated.id ? { ...a, ...updated, captions: updated.captions } : a)))
+    setAssets((prev) => prev.map((a) => (a.id === updated.id ? { ...a, ...updated, captions: updated.captions } : a)))
   }, [])
 
   const fetchAsset = React.useCallback(async (id: string): Promise<MediaAsset | null> => {
     if (isDemoModeRef.current) {
-      return assetsRef.current.find(a => a.id === id) ?? null
+      return assetsRef.current.find((a) => a.id === id) ?? null
     }
     try {
       return await apiJson<MediaAsset>(`/media/${encodeURIComponent(id)}`)
@@ -420,164 +492,185 @@ export function useMediaCatalog(): UseMediaCatalogResult {
 
   // Caption changes can move the default flag between tracks, so the asset is
   // re-read rather than patched locally.
-  const reloadAsset = React.useCallback(async (id: string) => {
-    const fresh = await fetchAsset(id)
-    if (fresh) replaceAsset(fresh)
-  }, [fetchAsset, replaceAsset])
+  const reloadAsset = React.useCallback(
+    async (id: string) => {
+      const fresh = await fetchAsset(id)
+      if (fresh) replaceAsset(fresh)
+    },
+    [fetchAsset, replaceAsset],
+  )
 
   // Replaces an asset's poster with an uploaded image. Without one, the worker
   // captures a frame from the video itself.
-  const uploadThumbnail = React.useCallback(async (id: string, image: Blob): Promise<MediaAsset> => {
-    if (isDemoModeRef.current) {
-      const url = URL.createObjectURL(image)
-      const current = assetsRef.current.find(a => a.id === id)!
-      const updated = { ...current, thumbnail_url: url, updated_at: new Date().toISOString() }
-      replaceAsset(updated)
-      return updated
-    }
-
-    const formData = new FormData()
-    formData.append("file", image, image instanceof File ? image.name : "thumbnail.jpg")
-    const updated = await uploadWithProgress<MediaAsset>(`/admin/media/${id}/thumbnail`, formData)
-    // The upload response does not carry caption tracks; keep the ones we have.
-    const current = assetsRef.current.find(a => a.id === id)
-    const merged = { ...updated, captions: updated.captions ?? current?.captions }
-    replaceAsset(merged)
-    return merged
-  }, [replaceAsset])
-
-  const updateDetails = React.useCallback(async (id: string, update: MediaDetailsUpdate): Promise<MediaAsset> => {
-    if (isDemoModeRef.current) {
-      const current = assetsRef.current.find(a => a.id === id)!
-      const updated = { ...current, ...update, updated_at: new Date().toISOString() }
-      replaceAsset(updated)
-      return updated
-    }
-    const updated = await apiJson<MediaAsset>(`/admin/media/${id}`, {
-      method: "PATCH",
-      body: JSON.stringify(update),
-    })
-    replaceAsset(updated)
-    return updated
-  }, [replaceAsset])
-
-  const resetThumbnail = React.useCallback(async (id: string): Promise<MediaAsset> => {
-    if (isDemoModeRef.current) {
-      const current = assetsRef.current.find(a => a.id === id)!
-      const updated = { ...current, thumbnail_url: "", updated_at: new Date().toISOString() }
-      replaceAsset(updated)
-      return updated
-    }
-    const updated = await apiJson<MediaAsset>(`/admin/media/${id}/thumbnail`, { method: "DELETE" })
-    replaceAsset(updated)
-    return updated
-  }, [replaceAsset])
-
-  const createCaption = React.useCallback(async (id: string, input: CaptionInput): Promise<MediaCaption> => {
-    if (isDemoModeRef.current) {
-      const text = input.file ? await input.file.text() : input.content ?? ""
-      const doc = parseCaptions(text)
-      const now = new Date().toISOString()
-      const current = assetsRef.current.find(a => a.id === id)!
-      const existing = current.captions?.find(c => c.language === input.language)
-      const caption: MediaCaption = {
-        id: existing?.id ?? `cap-demo-${Date.now()}`,
-        media_asset_id: id,
-        language: input.language,
-        label: input.label?.trim() || input.language,
-        url: vttDataUrl(serializeCaptions(doc)),
-        cue_count: doc.cues.length,
-        is_default: input.is_default ?? existing?.is_default ?? false,
-        created_at: existing?.created_at ?? now,
-        updated_at: now,
+  const uploadThumbnail = React.useCallback(
+    async (id: string, image: Blob): Promise<MediaAsset> => {
+      if (isDemoModeRef.current) {
+        const url = URL.createObjectURL(image)
+        const current = assetsRef.current.find((a) => a.id === id)!
+        const updated = { ...current, thumbnail_url: url, updated_at: new Date().toISOString() }
+        replaceAsset(updated)
+        return updated
       }
-      const others = (current.captions ?? [])
-        .filter(c => c.language !== input.language)
-        .map(c => (caption.is_default ? { ...c, is_default: false } : c))
-      replaceAsset({ ...current, captions: [...others, caption] })
-      return caption
-    }
 
-    let caption: MediaCaption
-    if (input.file) {
-      const form = new FormData()
-      form.append("language", input.language)
-      if (input.label) form.append("label", input.label)
-      if (input.is_default !== undefined) form.append("is_default", String(input.is_default))
-      form.append("file", input.file)
-      caption = await uploadWithProgress<MediaCaption>(`/admin/media/${id}/captions`, form)
-    } else {
-      caption = await apiJson<MediaCaption>(`/admin/media/${id}/captions`, {
-        method: "POST",
-        body: JSON.stringify({
-          language: input.language,
-          label: input.label,
-          content: input.content,
-          is_default: input.is_default,
-        }),
-      })
-    }
-    await reloadAsset(id)
-    return caption
-  }, [reloadAsset, replaceAsset])
+      const formData = new FormData()
+      formData.append("file", image, image instanceof File ? image.name : "thumbnail.jpg")
+      const updated = await uploadWithProgress<MediaAsset>(`/admin/media/${id}/thumbnail`, formData)
+      // The upload response does not carry caption tracks; keep the ones we have.
+      const current = assetsRef.current.find((a) => a.id === id)
+      const merged = { ...updated, captions: updated.captions ?? current?.captions }
+      replaceAsset(merged)
+      return merged
+    },
+    [replaceAsset],
+  )
 
-  const updateCaption = React.useCallback(async (id: string, captionId: string, update: CaptionUpdate): Promise<MediaCaption> => {
-    if (isDemoModeRef.current) {
-      const current = assetsRef.current.find(a => a.id === id)!
-      const existing = current.captions?.find(c => c.id === captionId)
-      if (!existing) throw new Error("caption track not found")
-      const text = update.file ? await update.file.text() : update.content
-      const doc = text !== undefined ? parseCaptions(text) : null
-      const caption: MediaCaption = {
-        ...existing,
-        language: update.language ?? existing.language,
-        label: update.label?.trim() || existing.label,
-        url: doc ? vttDataUrl(serializeCaptions(doc)) : existing.url,
-        cue_count: doc ? doc.cues.length : existing.cue_count,
-        is_default: update.is_default ?? existing.is_default,
-        updated_at: new Date().toISOString(),
+  const updateDetails = React.useCallback(
+    async (id: string, update: MediaDetailsUpdate): Promise<MediaAsset> => {
+      if (isDemoModeRef.current) {
+        const current = assetsRef.current.find((a) => a.id === id)!
+        const updated = { ...current, ...update, updated_at: new Date().toISOString() }
+        replaceAsset(updated)
+        return updated
       }
-      const captions = (current.captions ?? []).map(c =>
-        c.id === captionId ? caption : caption.is_default && update.is_default ? { ...c, is_default: false } : c,
-      )
-      replaceAsset({ ...current, captions })
-      return caption
-    }
-
-    let caption: MediaCaption
-    if (update.file) {
-      // PUT with a multipart body: uploadWithProgress only POSTs, so this goes
-      // through apiFetch and leaves Content-Type for the browser to set.
-      const form = new FormData()
-      if (update.language) form.append("language", update.language)
-      if (update.label !== undefined) form.append("label", update.label)
-      if (update.is_default !== undefined) form.append("is_default", String(update.is_default))
-      form.append("file", update.file)
-      const res = await apiFetch(`/admin/media/${id}/captions/${captionId}`, { method: "PUT", body: form })
-      if (!res.ok) throw new Error((await res.text().catch(() => "")) || `Update failed: ${res.statusText}`)
-      caption = (await res.json()) as MediaCaption
-    } else {
-      caption = await apiJson<MediaCaption>(`/admin/media/${id}/captions/${captionId}`, {
-        method: "PUT",
+      const updated = await apiJson<MediaAsset>(`/admin/media/${id}`, {
+        method: "PATCH",
         body: JSON.stringify(update),
       })
-    }
-    await reloadAsset(id)
-    return caption
-  }, [reloadAsset, replaceAsset])
+      replaceAsset(updated)
+      return updated
+    },
+    [replaceAsset],
+  )
 
-  const deleteCaption = React.useCallback(async (id: string, captionId: string): Promise<void> => {
-    if (isDemoModeRef.current) {
-      const current = assetsRef.current.find(a => a.id === id)!
-      replaceAsset({ ...current, captions: (current.captions ?? []).filter(c => c.id !== captionId) })
-      return
-    }
-    const res = await apiFetch(`/admin/media/${id}/captions/${captionId}`, { method: "DELETE" })
-    if (!res.ok && res.status !== 204) {
-      throw new Error((await res.text().catch(() => "")) || `Delete failed: ${res.statusText}`)
-    }
-    await reloadAsset(id)
-  }, [reloadAsset, replaceAsset])
+  const resetThumbnail = React.useCallback(
+    async (id: string): Promise<MediaAsset> => {
+      if (isDemoModeRef.current) {
+        const current = assetsRef.current.find((a) => a.id === id)!
+        const updated = { ...current, thumbnail_url: "", updated_at: new Date().toISOString() }
+        replaceAsset(updated)
+        return updated
+      }
+      const updated = await apiJson<MediaAsset>(`/admin/media/${id}/thumbnail`, { method: "DELETE" })
+      replaceAsset(updated)
+      return updated
+    },
+    [replaceAsset],
+  )
+
+  const createCaption = React.useCallback(
+    async (id: string, input: CaptionInput): Promise<MediaCaption> => {
+      if (isDemoModeRef.current) {
+        const text = input.file ? await input.file.text() : (input.content ?? "")
+        const doc = parseCaptions(text)
+        const now = new Date().toISOString()
+        const current = assetsRef.current.find((a) => a.id === id)!
+        const existing = current.captions?.find((c) => c.language === input.language)
+        const caption: MediaCaption = {
+          id: existing?.id ?? `cap-demo-${Date.now()}`,
+          media_asset_id: id,
+          language: input.language,
+          label: input.label?.trim() || input.language,
+          url: vttDataUrl(serializeCaptions(doc)),
+          cue_count: doc.cues.length,
+          is_default: input.is_default ?? existing?.is_default ?? false,
+          created_at: existing?.created_at ?? now,
+          updated_at: now,
+        }
+        const others = (current.captions ?? [])
+          .filter((c) => c.language !== input.language)
+          .map((c) => (caption.is_default ? { ...c, is_default: false } : c))
+        replaceAsset({ ...current, captions: [...others, caption] })
+        return caption
+      }
+
+      let caption: MediaCaption
+      if (input.file) {
+        const form = new FormData()
+        form.append("language", input.language)
+        if (input.label) form.append("label", input.label)
+        if (input.is_default !== undefined) form.append("is_default", String(input.is_default))
+        form.append("file", input.file)
+        caption = await uploadWithProgress<MediaCaption>(`/admin/media/${id}/captions`, form)
+      } else {
+        caption = await apiJson<MediaCaption>(`/admin/media/${id}/captions`, {
+          method: "POST",
+          body: JSON.stringify({
+            language: input.language,
+            label: input.label,
+            content: input.content,
+            is_default: input.is_default,
+          }),
+        })
+      }
+      await reloadAsset(id)
+      return caption
+    },
+    [reloadAsset, replaceAsset],
+  )
+
+  const updateCaption = React.useCallback(
+    async (id: string, captionId: string, update: CaptionUpdate): Promise<MediaCaption> => {
+      if (isDemoModeRef.current) {
+        const current = assetsRef.current.find((a) => a.id === id)!
+        const existing = current.captions?.find((c) => c.id === captionId)
+        if (!existing) throw new Error("caption track not found")
+        const text = update.file ? await update.file.text() : update.content
+        const doc = text !== undefined ? parseCaptions(text) : null
+        const caption: MediaCaption = {
+          ...existing,
+          language: update.language ?? existing.language,
+          label: update.label?.trim() || existing.label,
+          url: doc ? vttDataUrl(serializeCaptions(doc)) : existing.url,
+          cue_count: doc ? doc.cues.length : existing.cue_count,
+          is_default: update.is_default ?? existing.is_default,
+          updated_at: new Date().toISOString(),
+        }
+        const captions = (current.captions ?? []).map((c) =>
+          c.id === captionId ? caption : caption.is_default && update.is_default ? { ...c, is_default: false } : c,
+        )
+        replaceAsset({ ...current, captions })
+        return caption
+      }
+
+      let caption: MediaCaption
+      if (update.file) {
+        // PUT with a multipart body: uploadWithProgress only POSTs, so this goes
+        // through apiFetch and leaves Content-Type for the browser to set.
+        const form = new FormData()
+        if (update.language) form.append("language", update.language)
+        if (update.label !== undefined) form.append("label", update.label)
+        if (update.is_default !== undefined) form.append("is_default", String(update.is_default))
+        form.append("file", update.file)
+        const res = await apiFetch(`/admin/media/${id}/captions/${captionId}`, { method: "PUT", body: form })
+        if (!res.ok) throw new Error((await res.text().catch(() => "")) || `Update failed: ${res.statusText}`)
+        caption = (await res.json()) as MediaCaption
+      } else {
+        caption = await apiJson<MediaCaption>(`/admin/media/${id}/captions/${captionId}`, {
+          method: "PUT",
+          body: JSON.stringify(update),
+        })
+      }
+      await reloadAsset(id)
+      return caption
+    },
+    [reloadAsset, replaceAsset],
+  )
+
+  const deleteCaption = React.useCallback(
+    async (id: string, captionId: string): Promise<void> => {
+      if (isDemoModeRef.current) {
+        const current = assetsRef.current.find((a) => a.id === id)!
+        replaceAsset({ ...current, captions: (current.captions ?? []).filter((c) => c.id !== captionId) })
+        return
+      }
+      const res = await apiFetch(`/admin/media/${id}/captions/${captionId}`, { method: "DELETE" })
+      if (!res.ok && res.status !== 204) {
+        throw new Error((await res.text().catch(() => "")) || `Delete failed: ${res.statusText}`)
+      }
+      await reloadAsset(id)
+    },
+    [reloadAsset, replaceAsset],
+  )
 
   const toggleDemoMode = React.useCallback(() => {
     // Keep the updater pure and drive the reload from the resolved value, so

@@ -1,6 +1,13 @@
 import * as React from "react"
 import { Loader2, Move, ZoomIn, ZoomOut } from "lucide-react"
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
 
 interface ThumbnailCropDialogProps {
@@ -30,7 +37,12 @@ interface View {
  * renders the frame to a JPEG. The view is kept in image coordinates, so
  * resizing the dialog never shifts what is framed.
  */
-export function ThumbnailCropDialog({ source, title = "Adjust thumbnail", onCancel, onApply }: ThumbnailCropDialogProps) {
+export function ThumbnailCropDialog({
+  source,
+  title = "Adjust thumbnail",
+  onCancel,
+  onApply,
+}: ThumbnailCropDialogProps) {
   const viewportRef = React.useRef<HTMLDivElement>(null)
   const [img, setImg] = React.useState<{ el: HTMLImageElement; src: string } | null>(null)
   // Keyed by source, so opening another image starts without the last one's error.
@@ -54,7 +66,11 @@ export function ThumbnailCropDialog({ source, title = "Adjust thumbnail", onCanc
         setImg({ el, src: source })
         setView({ cx: el.naturalWidth / 2, cy: el.naturalHeight / 2, zoom: 1 })
       })
-      .catch(() => !cancelled && setFailure({ src: source, message: "This image could not be read. Try a JPEG, PNG or WebP file." }))
+      .catch(
+        () =>
+          !cancelled &&
+          setFailure({ src: source, message: "This image could not be read. Try a JPEG, PNG or WebP file." }),
+      )
     return () => {
       cancelled = true
     }
@@ -177,7 +193,9 @@ export function ThumbnailCropDialog({ source, title = "Adjust thumbnail", onCanc
       <DialogContent className="sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
-          <DialogDescription>Drag to reposition and zoom to crop. Thumbnails are 16:9, like the video player.</DialogDescription>
+          <DialogDescription>
+            Drag to reposition and zoom to crop. Thumbnails are 16:9, like the video player.
+          </DialogDescription>
         </DialogHeader>
 
         <div
@@ -198,7 +216,11 @@ export function ThumbnailCropDialog({ source, title = "Adjust thumbnail", onCanc
               alt=""
               draggable={false}
               className="pointer-events-none absolute left-0 top-0 max-w-none origin-top-left"
-              style={{ width: image.naturalWidth * scale, height: image.naturalHeight * scale, transform: `translate(${x}px, ${y}px)` }}
+              style={{
+                width: image.naturalWidth * scale,
+                height: image.naturalHeight * scale,
+                transform: `translate(${x}px, ${y}px)`,
+              }}
             />
           ) : (
             <div className="flex h-full items-center justify-center text-sm text-zinc-500">
@@ -219,7 +241,12 @@ export function ThumbnailCropDialog({ source, title = "Adjust thumbnail", onCanc
         </div>
 
         <div className="flex items-center gap-3">
-          <button type="button" onClick={() => setZoom(view.zoom / 1.2)} aria-label="Zoom out" className="rounded-md p-1.5 text-zinc-400 hover:bg-zinc-800 hover:text-white cursor-pointer">
+          <button
+            type="button"
+            onClick={() => setZoom(view.zoom / 1.2)}
+            aria-label="Zoom out"
+            className="rounded-md p-1.5 text-zinc-400 hover:bg-zinc-800 hover:text-white cursor-pointer"
+          >
             <ZoomOut className="h-4 w-4" />
           </button>
           <input
@@ -233,10 +260,17 @@ export function ThumbnailCropDialog({ source, title = "Adjust thumbnail", onCanc
             disabled={!image}
             className="h-1.5 flex-1 cursor-pointer accent-emerald-500"
           />
-          <button type="button" onClick={() => setZoom(view.zoom * 1.2)} aria-label="Zoom in" className="rounded-md p-1.5 text-zinc-400 hover:bg-zinc-800 hover:text-white cursor-pointer">
+          <button
+            type="button"
+            onClick={() => setZoom(view.zoom * 1.2)}
+            aria-label="Zoom in"
+            className="rounded-md p-1.5 text-zinc-400 hover:bg-zinc-800 hover:text-white cursor-pointer"
+          >
             <ZoomIn className="h-4 w-4" />
           </button>
-          <span className="w-12 text-right font-mono text-xs tabular-nums text-zinc-500">{displayed.zoom.toFixed(1)}×</span>
+          <span className="w-12 text-right font-mono text-xs tabular-nums text-zinc-500">
+            {displayed.zoom.toFixed(1)}×
+          </span>
         </div>
 
         {loadError && image && <p className="text-sm text-rose-400">{loadError}</p>}

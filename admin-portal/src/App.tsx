@@ -40,7 +40,10 @@ export function App() {
 /** The root route: the shell plus the upload dialog any page can open. */
 function Studio() {
   const [upload, setUpload] = React.useState<{ open: boolean; mode: "file" | "link" }>({ open: false, mode: "file" })
-  const actions = React.useMemo<StudioActions>(() => ({ openUpload: (mode = "file") => setUpload({ open: true, mode }) }), [])
+  const actions = React.useMemo<StudioActions>(
+    () => ({ openUpload: (mode = "file") => setUpload({ open: true, mode }) }),
+    [],
+  )
 
   return (
     <StudioActionsContext.Provider value={actions}>
@@ -58,7 +61,11 @@ function Studio() {
 function LivePage() {
   return (
     <PageBody wide>
-      <PageHeader title="Live channels" description="Channels that resolve to a live HLS stream rooms can tune into." className="mb-6" />
+      <PageHeader
+        title="Live channels"
+        description="Channels that resolve to a live HLS stream rooms can tune into."
+        className="mb-6"
+      />
       <LiveChannelCenter />
     </PageBody>
   )
@@ -72,7 +79,8 @@ function TracingPage() {
         <CardHeader>
           <CardTitle>Live Tracing & Debug Log Streamer</CardTitle>
           <CardDescription>
-            Real-time terminal log viewer filtered by Room ID, User ID, and Trace-ID across HTTP, WebSocket, and WebRTC signaling layers.
+            Real-time terminal log viewer filtered by Room ID, User ID, and Trace-ID across HTTP, WebSocket, and WebRTC
+            signaling layers.
           </CardDescription>
         </CardHeader>
         <CardContent className="py-12 text-center text-zinc-500 font-mono text-xs">

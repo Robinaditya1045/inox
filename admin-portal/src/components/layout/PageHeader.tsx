@@ -22,7 +22,15 @@ export function PageHeader({ title, description, actions, className }: PageHeade
 }
 
 /** The standard page gutter and width. */
-export function PageBody({ children, className, wide }: { children: React.ReactNode; className?: string; wide?: boolean }) {
+export function PageBody({
+  children,
+  className,
+  wide,
+}: {
+  children: React.ReactNode
+  className?: string
+  wide?: boolean
+}) {
   return (
     <div className={cx("mx-auto w-full px-4 py-6 sm:px-6 lg:px-8", wide ? "max-w-[1600px]" : "max-w-7xl", className)}>
       {children}

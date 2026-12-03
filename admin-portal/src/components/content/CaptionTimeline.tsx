@@ -36,7 +36,15 @@ const round = (t: number) => Math.round(t * 100) / 100
  * with each caption as a block. Drag a block to move it, or its edges to
  * retime it; click the strip to seek.
  */
-export function CaptionTimeline({ cues, duration, currentTime, selectedKey, onSeek, onSelect, onRetime }: CaptionTimelineProps) {
+export function CaptionTimeline({
+  cues,
+  duration,
+  currentTime,
+  selectedKey,
+  onSeek,
+  onSelect,
+  onRetime,
+}: CaptionTimelineProps) {
   const trackRef = React.useRef<HTMLDivElement>(null)
   const [drag, setDrag] = React.useState<Drag | null>(null)
 
@@ -103,7 +111,9 @@ export function CaptionTimeline({ cues, duration, currentTime, selectedKey, onSe
           {ticks.map((t) => (
             <div key={t} className="absolute top-0 h-full" style={{ left: `${toPct(t)}%` }}>
               <div className={cx("w-px bg-zinc-700", t % 5 === 0 ? "h-3" : "h-1.5")} />
-              {t % 5 === 0 && <span className="absolute left-1 top-1 font-mono text-[10px] text-zinc-500">{formatTick(t)}</span>}
+              {t % 5 === 0 && (
+                <span className="absolute left-1 top-1 font-mono text-[10px] text-zinc-500">{formatTick(t)}</span>
+              )}
             </div>
           ))}
         </div>
@@ -147,7 +157,11 @@ export function CaptionTimeline({ cues, duration, currentTime, selectedKey, onSe
 
         {/* Playhead */}
         {currentTime >= windowStart && currentTime <= windowEnd && (
-          <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 z-20 w-px bg-rose-500" style={{ left: `${toPct(currentTime)}%` }}>
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-y-0 z-20 w-px bg-rose-500"
+            style={{ left: `${toPct(currentTime)}%` }}
+          >
             <div className="absolute -left-[5px] top-0 h-0 w-0 border-x-[5px] border-t-[6px] border-x-transparent border-t-rose-500" />
           </div>
         )}

@@ -20,3 +20,8 @@ deploy/oracle/admin-dist/
 # Local agent tooling
 .agents/
 skills-lock.json
+
+# Root tooling (Prettier, Husky, lint-staged) and local media storage
+# (STORAGE_DIR's default when MinIO is unavailable)
+/node_modules/
+/backend/storage_data/

@@ -1,7 +1,14 @@
 import * as React from "react"
 import { FileUp, Keyboard, Loader2, TriangleAlert } from "lucide-react"
 import type { MediaAsset } from "@/types/media"
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
 import { LanguagePicker } from "@/components/content/LanguagePicker"
 import { useCatalog } from "@/lib/contexts"
@@ -109,7 +116,9 @@ export function AddCaptionsDialog({ asset, open, onClose, onTypeManually }: AddC
       <DialogContent className="sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>Add captions</DialogTitle>
-          <DialogDescription>Upload a caption file or type them yourself. Viewers pick a language from the CC menu in the player.</DialogDescription>
+          <DialogDescription>
+            Upload a caption file or type them yourself. Viewers pick a language from the CC menu in the player.
+          </DialogDescription>
         </DialogHeader>
 
         <form onSubmit={submit} className="space-y-5">
@@ -119,7 +128,12 @@ export function AddCaptionsDialog({ asset, open, onClose, onTypeManually }: AddC
                 Language
               </label>
               <div className="mt-1.5">
-                <LanguagePicker id="caption-language" value={language} onChange={chooseLanguage} taken={existing.map((c) => c.language)} />
+                <LanguagePicker
+                  id="caption-language"
+                  value={language}
+                  onChange={chooseLanguage}
+                  taken={existing.map((c) => c.language)}
+                />
               </div>
             </div>
             <label className="block">
@@ -181,7 +195,12 @@ export function AddCaptionsDialog({ asset, open, onClose, onTypeManually }: AddC
                 dragOver ? "border-emerald-400 bg-emerald-500/5" : "border-zinc-700 hover:border-zinc-500",
               )}
             >
-              <input type="file" accept=".vtt,.srt,text/vtt,application/x-subrip" className="sr-only" onChange={(e) => pickFile(e.target.files?.[0])} />
+              <input
+                type="file"
+                accept=".vtt,.srt,text/vtt,application/x-subrip"
+                className="sr-only"
+                onChange={(e) => pickFile(e.target.files?.[0])}
+              />
               <FileUp className="h-6 w-6 text-zinc-500" aria-hidden="true" />
               {file ? (
                 <span className="mt-2 text-sm font-medium text-emerald-300">{file.name}</span>
@@ -193,7 +212,12 @@ export function AddCaptionsDialog({ asset, open, onClose, onTypeManually }: AddC
           )}
 
           <label className="flex items-center gap-2.5 text-sm text-zinc-300 cursor-pointer">
-            <input type="checkbox" checked={isDefault} onChange={(e) => setIsDefault(e.target.checked)} className="h-4 w-4 accent-emerald-500 cursor-pointer" />
+            <input
+              type="checkbox"
+              checked={isDefault}
+              onChange={(e) => setIsDefault(e.target.checked)}
+              className="h-4 w-4 accent-emerald-500 cursor-pointer"
+            />
             Default track — shown when a viewer turns captions on without choosing a language
           </label>
 
@@ -239,7 +263,10 @@ function MethodCard({
       )}
     >
       <input type="radio" name="caption-method" checked={checked} onChange={onSelect} className="sr-only" />
-      <Icon className={cx("mt-0.5 h-5 w-5 shrink-0", checked ? "text-emerald-400" : "text-zinc-500")} aria-hidden="true" />
+      <Icon
+        className={cx("mt-0.5 h-5 w-5 shrink-0", checked ? "text-emerald-400" : "text-zinc-500")}
+        aria-hidden="true"
+      />
       <span>
         <span className="block text-sm font-medium text-zinc-100">{title}</span>
         <span className="mt-0.5 block text-xs leading-relaxed text-zinc-400">{body}</span>

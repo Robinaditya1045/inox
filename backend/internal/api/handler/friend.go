@@ -68,7 +68,7 @@ func (h *FriendHandler) SendRequest(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var body sendFriendRequestBody
-	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxJSONBody)).Decode(&body); err != nil {
 		respond.WriteError(w, http.StatusBadRequest, "invalid request body")
 		return
 	}

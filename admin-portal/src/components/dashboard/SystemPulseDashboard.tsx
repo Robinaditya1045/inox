@@ -38,8 +38,16 @@ export function SystemPulseDashboard({ telemetry }: SystemPulseDashboardProps) {
       {/* Top Status & Mode Control Bar */}
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 p-4 rounded-xl border border-zinc-800 bg-gradient-to-r from-zinc-900/80 to-zinc-950/80 backdrop-blur-md">
         <div className="flex min-w-0 items-center space-x-3">
-          <div className={`shrink-0 p-2 rounded-lg ${isConnected ? "bg-emerald-500/10 text-emerald-400" : isDemoMode ? "bg-amber-500/10 text-amber-400" : "bg-rose-500/10 text-rose-400"}`}>
-            {isConnected ? <Wifi className="h-5 w-5 animate-pulse" /> : isDemoMode ? <Zap className="h-5 w-5" /> : <ShieldAlert className="h-5 w-5" />}
+          <div
+            className={`shrink-0 p-2 rounded-lg ${isConnected ? "bg-emerald-500/10 text-emerald-400" : isDemoMode ? "bg-amber-500/10 text-amber-400" : "bg-rose-500/10 text-rose-400"}`}
+          >
+            {isConnected ? (
+              <Wifi className="h-5 w-5 animate-pulse" />
+            ) : isDemoMode ? (
+              <Zap className="h-5 w-5" />
+            ) : (
+              <ShieldAlert className="h-5 w-5" />
+            )}
           </div>
           <div className="min-w-0">
             <div className="flex items-center space-x-2">
@@ -66,7 +74,7 @@ export function SystemPulseDashboard({ telemetry }: SystemPulseDashboardProps) {
               <ShieldAlert className="h-3.5 w-3.5 mr-1" /> {error}
             </span>
           )}
-          
+
           <Button
             variant={isDemoMode ? "emerald" : "outline"}
             size="sm"
@@ -195,7 +203,9 @@ export function SystemPulseDashboard({ telemetry }: SystemPulseDashboardProps) {
             <div>
               <div className="flex justify-between text-xs font-mono mb-1">
                 <span className="text-zinc-400">Redis Cache Hit Rate</span>
-                <span className="text-emerald-400 font-bold">{cacheHitRate}% ({redisHits.toLocaleString()} hits)</span>
+                <span className="text-emerald-400 font-bold">
+                  {cacheHitRate}% ({redisHits.toLocaleString()} hits)
+                </span>
               </div>
               <Progress value={cacheHitRate} className="h-1.5" />
             </div>
@@ -226,9 +236,14 @@ export function SystemPulseDashboard({ telemetry }: SystemPulseDashboardProps) {
             <div className="space-y-2 max-h-[140px] overflow-y-auto pr-1">
               {current?.rooms && current.rooms.length > 0 ? (
                 current.rooms.map((room, idx) => (
-                  <div key={idx} className="flex items-center justify-between p-2 rounded-lg bg-zinc-900/60 border border-zinc-800/80 text-xs font-mono">
+                  <div
+                    key={idx}
+                    className="flex items-center justify-between p-2 rounded-lg bg-zinc-900/60 border border-zinc-800/80 text-xs font-mono"
+                  >
                     <div className="flex items-center space-x-2 truncate">
-                      <span className={`h-2 w-2 rounded-full ${room.is_playing ? "bg-emerald-500 animate-pulse" : "bg-zinc-600"}`} />
+                      <span
+                        className={`h-2 w-2 rounded-full ${room.is_playing ? "bg-emerald-500 animate-pulse" : "bg-zinc-600"}`}
+                      />
                       <span className="text-white font-medium truncate max-w-[140px]">{room.room_id}</span>
                     </div>
                     <div className="flex items-center space-x-3 text-zinc-400">

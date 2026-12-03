@@ -1,6 +1,17 @@
 import * as React from "react"
 import { createPortal } from "react-dom"
-import { ArrowLeftToLine, ArrowRightToLine, CircleAlert, FileText, ListVideo, Loader2, Plus, RotateCcw, Trash2, X } from "lucide-react"
+import {
+  ArrowLeftToLine,
+  ArrowRightToLine,
+  CircleAlert,
+  FileText,
+  ListVideo,
+  Loader2,
+  Plus,
+  RotateCcw,
+  Trash2,
+  X,
+} from "lucide-react"
 import type { MediaAsset, MediaCaption } from "@/types/media"
 import { VideoPlayer } from "@/components/content/VideoPlayer"
 import { CaptionTimeline } from "@/components/content/CaptionTimeline"
@@ -109,7 +120,9 @@ export function CaptionEditor({ asset, target, onClose }: CaptionEditorProps) {
       const v = videoRef.current
       if (v) {
         timeRef.current = v.currentTime
-        setTime((prev) => (Math.abs(prev - v.currentTime) >= 0.1 || (v.paused && prev !== v.currentTime) ? v.currentTime : prev))
+        setTime((prev) =>
+          Math.abs(prev - v.currentTime) >= 0.1 || (v.paused && prev !== v.currentTime) ? v.currentTime : prev,
+        )
         if (Number.isFinite(v.duration) && v.duration > 0 && v.duration !== durationRef.current) {
           durationRef.current = v.duration
           setDuration(v.duration)
@@ -148,7 +161,9 @@ export function CaptionEditor({ asset, target, onClose }: CaptionEditorProps) {
   React.useEffect(() => {
     const v = videoRef.current
     if (!activeKey || !v || v.paused) return
-    listRef.current?.querySelector(`[data-cue="${activeKey}"]`)?.scrollIntoView({ block: "nearest", behavior: "smooth" })
+    listRef.current
+      ?.querySelector(`[data-cue="${activeKey}"]`)
+      ?.scrollIntoView({ block: "nearest", behavior: "smooth" })
   }, [activeKey])
 
   const seek = React.useCallback((t: number) => {
@@ -184,7 +199,9 @@ export function CaptionEditor({ asset, target, onClose }: CaptionEditorProps) {
         if (next && next.start - start >= 0.5) end = Math.min(end, next.start)
         if (durationRef.current > 0) end = Math.min(end, durationRef.current)
         if (end <= start) end = start + 0.5
-        return [...cs, { key, start, end: Math.round(end * 100) / 100, text: "", settings: "" }].sort((a, b) => a.start - b.start)
+        return [...cs, { key, start, end: Math.round(end * 100) / 100, text: "", settings: "" }].sort(
+          (a, b) => a.start - b.start,
+        )
       })
       setSelectedKey(key)
       focusCue(key)
@@ -241,7 +258,9 @@ export function CaptionEditor({ asset, target, onClose }: CaptionEditorProps) {
       return
     }
     if (problems.length > 0) {
-      toast(`${problems.length} caption${problems.length === 1 ? " needs" : "s need"} fixing before saving.`, { tone: "error" })
+      toast(`${problems.length} caption${problems.length === 1 ? " needs" : "s need"} fixing before saving.`, {
+        tone: "error",
+      })
       if (mode === "cues") {
         setSelectedKey(problems[0].key)
         actions.focusCue(problems[0].key)
@@ -255,7 +274,12 @@ export function CaptionEditor({ asset, target, onClose }: CaptionEditorProps) {
       if (target.caption) {
         await updateCaption(asset.id, target.caption.id, { content })
       } else {
-        await createCaption(asset.id, { language: target.language, label: target.label, content, is_default: target.isDefault })
+        await createCaption(asset.id, {
+          language: target.language,
+          label: target.label,
+          content,
+          is_default: target.isDefault,
+        })
       }
       toast(`${target.label} captions saved`, { tone: "success" })
       onClose()
@@ -293,12 +317,19 @@ export function CaptionEditor({ asset, target, onClose }: CaptionEditorProps) {
         </IconButton>
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-medium text-white">
-            {target.label} <span className="ml-1 rounded border border-zinc-700 px-1.5 py-px font-mono text-[11px] uppercase text-zinc-400">{target.language}</span>
+            {target.label}{" "}
+            <span className="ml-1 rounded border border-zinc-700 px-1.5 py-px font-mono text-[11px] uppercase text-zinc-400">
+              {target.language}
+            </span>
           </p>
           <p className="truncate text-xs text-zinc-500">{asset.title}</p>
         </div>
 
-        <div role="tablist" aria-label="Editing mode" className="hidden rounded-lg border border-zinc-800 bg-zinc-900 p-0.5 sm:flex">
+        <div
+          role="tablist"
+          aria-label="Editing mode"
+          className="hidden rounded-lg border border-zinc-800 bg-zinc-900 p-0.5 sm:flex"
+        >
           {(
             [
               ["cues", "Timing", ListVideo],
@@ -322,7 +353,13 @@ export function CaptionEditor({ asset, target, onClose }: CaptionEditorProps) {
           ))}
         </div>
 
-        <Button variant="default" onClick={save} disabled={saving || loadState !== "ready" || (!dirty && !!target.caption)} className="min-w-20" title="Save (Ctrl+S)">
+        <Button
+          variant="default"
+          onClick={save}
+          disabled={saving || loadState !== "ready" || (!dirty && !!target.caption)}
+          className="min-w-20"
+          title="Save (Ctrl+S)"
+        >
           {saving ? <Loader2 className="h-4 w-4 animate-spin" aria-label="Saving" /> : "Save"}
         </Button>
       </header>
@@ -367,7 +404,9 @@ export function CaptionEditor({ asset, target, onClose }: CaptionEditorProps) {
                 {cues.length === 0 ? (
                   <div className="flex flex-1 flex-col items-center justify-center gap-2 px-8 text-center">
                     <p className="text-sm font-medium text-zinc-200">No captions yet</p>
-                    <p className="text-sm text-zinc-500">Play the video and press "+ Caption" where someone starts speaking, then type what they say.</p>
+                    <p className="text-sm text-zinc-500">
+                      Play the video and press "+ Caption" where someone starts speaking, then type what they say.
+                    </p>
                   </div>
                 ) : (
                   <ol ref={listRef} className="flex-1 space-y-2 overflow-y-auto p-3">
@@ -413,7 +452,10 @@ export function CaptionEditor({ asset, target, onClose }: CaptionEditorProps) {
           </section>
 
           {/* Video and timeline */}
-          <section aria-label="Preview" className="shrink-0 space-y-4 border-b border-zinc-800 p-3 sm:p-5 lg:overflow-y-auto lg:border-b-0">
+          <section
+            aria-label="Preview"
+            className="shrink-0 space-y-4 border-b border-zinc-800 p-3 sm:p-5 lg:overflow-y-auto lg:border-b-0"
+          >
             <VideoPlayer
               ref={videoRef}
               src={playbackUrl(asset)}
@@ -480,7 +522,13 @@ const CueRow = React.memo(function CueRow({ index, cue, active, selected, issue,
       data-cue={cue.key}
       className={cx(
         "group rounded-lg border p-2.5 transition-colors",
-        issue ? "border-rose-500/50 bg-rose-500/[0.04]" : selected ? "border-zinc-500 bg-zinc-900" : active ? "border-emerald-500/50 bg-emerald-500/[0.06]" : "border-zinc-800 bg-surface hover:border-zinc-700",
+        issue
+          ? "border-rose-500/50 bg-rose-500/[0.04]"
+          : selected
+            ? "border-zinc-500 bg-zinc-900"
+            : active
+              ? "border-emerald-500/50 bg-emerald-500/[0.06]"
+              : "border-zinc-800 bg-surface hover:border-zinc-700",
       )}
     >
       <div className="flex items-center gap-1.5">
@@ -500,8 +548,14 @@ const CueRow = React.memo(function CueRow({ index, cue, active, selected, issue,
             actions.sort()
           }}
         />
-        <span className="text-zinc-600" aria-hidden="true">→</span>
-        <TimeField label={`Caption ${index + 1} end`} value={cue.end} onCommit={(end) => actions.patch(cue.key, { end })} />
+        <span className="text-zinc-600" aria-hidden="true">
+          →
+        </span>
+        <TimeField
+          label={`Caption ${index + 1} end`}
+          value={cue.end}
+          onCommit={(end) => actions.patch(cue.key, { end })}
+        />
         <div className="ml-auto flex items-center opacity-100 transition-opacity sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100">
           <IconButton label="Start at playhead" size="sm" onClick={() => actions.setStart(cue.key)}>
             <ArrowLeftToLine className="h-3.5 w-3.5" />
@@ -509,7 +563,12 @@ const CueRow = React.memo(function CueRow({ index, cue, active, selected, issue,
           <IconButton label="End at playhead" size="sm" onClick={() => actions.setEnd(cue.key)}>
             <ArrowRightToLine className="h-3.5 w-3.5" />
           </IconButton>
-          <IconButton label="Delete caption" size="sm" onClick={() => actions.remove(cue.key)} className="hover:text-rose-300">
+          <IconButton
+            label="Delete caption"
+            size="sm"
+            onClick={() => actions.remove(cue.key)}
+            className="hover:text-rose-300"
+          >
             <Trash2 className="h-3.5 w-3.5" />
           </IconButton>
         </div>

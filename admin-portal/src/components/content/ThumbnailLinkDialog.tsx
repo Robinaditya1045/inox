@@ -1,6 +1,13 @@
 import * as React from "react"
 import { ImageOff, Loader2 } from "lucide-react"
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
 
 interface ThumbnailLinkDialogProps {
@@ -49,7 +56,8 @@ export function ThumbnailLinkDialog({ open, initialUrl = "", onCancel, onApply }
         <DialogHeader>
           <DialogTitle>Use an image link</DialogTitle>
           <DialogDescription>
-            Paste the address of a JPEG, PNG or WebP image. It is shown from where it is hosted, so use a link that will stay up.
+            Paste the address of a JPEG, PNG or WebP image. It is shown from where it is hosted, so use a link that will
+            stay up.
           </DialogDescription>
         </DialogHeader>
 

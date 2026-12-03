@@ -77,7 +77,7 @@ func (h *CommunityHandler) Create(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var body communityPostBody
-	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxJSONBody)).Decode(&body); err != nil {
 		respond.WriteError(w, http.StatusBadRequest, "invalid request payload")
 		return
 	}
@@ -92,7 +92,7 @@ func (h *CommunityHandler) Create(w http.ResponseWriter, r *http.Request) {
 // Update replaces a post's content and state. Every field is sent each time.
 func (h *CommunityHandler) Update(w http.ResponseWriter, r *http.Request) {
 	var body communityPostBody
-	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxJSONBody)).Decode(&body); err != nil {
 		respond.WriteError(w, http.StatusBadRequest, "invalid request payload")
 		return
 	}

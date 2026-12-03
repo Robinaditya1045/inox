@@ -115,17 +115,17 @@ deploy/
 ```bash
 git clone git@github.com:Robinaditya1045/inox.git
 cd inox
-cp .env.example .env
+cp .env.example .env      # set ADMIN_EMAILS to your address for the admin portal
 
-# Start Postgres, Redis, MinIO and pgAdmin
+# Install Go modules and client dependencies
+make install
+
+# Start Postgres, Redis, MinIO and pgAdmin, then apply the schema
 make up
+make migrate
 
-# Apply the schema
-cd backend && go run ./cmd/migrate --command=up && cd ..
-
-# Install client dependencies
-(cd frontend && npm ci)
-(cd admin-portal && npm ci)
+# Check everything works: formatting, lint, typecheck and every test suite
+make check
 
 # Run the backend and both clients together
 make dev
@@ -165,13 +165,13 @@ development; production is stricter.
 | `SESSION_SECRET` | development placeholder | Must be set and at least 32 characters outside development |
 | `SESSION_DURATION_HOURS` | `168` | |
 | `CORS_ALLOWED_ORIGINS` | localhost origins | Exact match, comma separated, no wildcards |
-| `ADMIN_EMAILS` | unset | The only thing granting admin access |
+| `ADMIN_EMAILS` | unset | The only thing granting admin access. Signup does not verify email ownership, so list only addresses whose accounts already exist |
 | `MINIO_ENDPOINT` | `localhost:9000` | Falls back to local disk if unreachable at boot |
 | `MINIO_ROOT_USER` / `MINIO_ROOT_PASSWORD` | `minioadmin` | |
 | `MINIO_BUCKET_NAME` | `inox-media` | Created on startup if absent |
 | `STORAGE_DIR` | `./storage_data` | Local-disk fallback location |
 | `MEDIA_STREAM_BASE_URL` | `http://localhost:8080/media/stream` | Baked into asset URLs |
-| `LIVE_SOURCE_ALLOWED_HOSTS` | unset | Outbound fetch allowlist; empty refuses every live channel in production |
+| `LIVE_SOURCE_ALLOWED_HOSTS` | unset | Outbound fetch allowlist, subdomains included; empty allows any public host (with a startup warning). Private addresses are refused either way |
 | `LIVE_BROWSER_PATH` | found on `PATH` | Chromium for the `browser` live resolver; `off` disables it |
 | `LIVE_BROWSER_MAX_CONCURRENCY` | `2` | Channel pages resolved at once; the rest queue |
 | `LIVE_BROWSER_TIMEOUT_SECONDS` | `30` | How long a page gets to request its manifest |
@@ -208,7 +208,7 @@ deployed.
 ```bash
 go run ./cmd/server                                  # API and WebSocket server
 go run ./cmd/worker                                  # transcoding worker
-go run ./cmd/migrate --command=up|down|status        # migrations
+go run ./cmd/migrate --command=up|status             # migrations (forward-only)
 go build ./...
 go vet ./...
 go test ./...                                        # full suite
@@ -218,7 +218,9 @@ go test ./internal/auth/... -run TestName -v         # a single test
 
 The migration runner is hand-written rather than golang-migrate. Run it with
 `backend/` as the working directory, or pass `--db`. `--steps=N` limits how many
-migrations are applied.
+migrations are applied. Migrations only go forward: `--command=down` refuses to
+run, so a change is undone by a new numbered migration. The server does not
+migrate on startup.
 
 Tests use the standard library `testing` package with hand-written in-memory
 fakes. There is no mocking framework and no assertion library.
@@ -232,9 +234,14 @@ npm run dev                                # Vite dev server
 npm run build                              # tsc -b && vite build
 npm run lint                               # ESLint
 npx tsc --noEmit -p tsconfig.app.json      # typecheck only, as CI runs it
+npm test                                   # Vitest, once
+npm run test:watch                         # Vitest, re-running on change
+npx vitest run src/utils/captions.test.ts  # a single file
 ```
 
-Neither client has a test runner configured, so `npm test` does nothing.
+Tests sit next to the code they cover as `*.test.ts(x)` and run in Node; a file
+that needs a DOM opts in with a `// @vitest-environment jsdom` comment (see
+`admin-portal/src/lib/api.test.ts`).
 
 ### Infrastructure
 
@@ -245,17 +252,35 @@ make dev     # infrastructure plus all three services
 make clean   # stop containers and kill the tmux session
 ```
 
+### Whole repository
+
+```bash
+make install       # every dependency, from the lockfiles
+make migrate       # apply migrations (after make up)
+make test          # backend (with -race) and both clients
+make check         # formatting, lint, typecheck and tests: what CI gates a deploy on
+make format        # gofmt and Prettier
+make help          # list every target
+```
+
 ## Deployment
 
 The backend runs on a single Oracle Cloud Ampere (arm64) instance behind Caddy,
 which terminates TLS and serves the admin bundle. Both clients are also
 deployed to Vercel.
 
-Pushing to `main` deploys. The workflow in `.github/workflows/ci.yml` runs lint,
-tests and typechecks, builds the backend image on a native arm64 runner,
-publishes it to GHCR tagged with the commit SHA, then pulls that tag on the host
-and restarts the stack behind a health check. Pull requests build and test but
-never deploy.
+Pushing to `main` deploys. The workflow in `.github/workflows/ci.yml` checks
+formatting (gofmt, Prettier), runs `go vet`, ESLint and the typechecks, runs
+every test suite (the backend's under the race detector, with a coverage floor),
+builds the backend image on a native arm64 runner, publishes it to GHCR tagged
+with the commit SHA, then pulls that tag on the host and restarts the stack
+behind a health check. Pull requests build and test but never deploy.
+
+Two further jobs report without gating the deploy: a dependency audit
+(`govulncheck` and `npm audit`, which can turn red overnight when an advisory is
+published) and a validation of the Kubernetes manifests and Compose files, which
+this workflow does not deploy. Dependabot (`.github/dependabot.yml`) opens a
+weekly grouped update per ecosystem.
 
 The image is deliberately not built on the target: a single core makes that slow
 and a failure would leave production half-built. Compose runs with `--no-build`,

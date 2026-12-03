@@ -74,7 +74,7 @@ func (h *PlaylistHandler) Create(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var body playlistDetailsBody
-	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxJSONBody)).Decode(&body); err != nil {
 		respond.WriteError(w, http.StatusBadRequest, "invalid request payload")
 		return
 	}
@@ -90,7 +90,7 @@ func (h *PlaylistHandler) Update(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var body playlistDetailsBody
-	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxJSONBody)).Decode(&body); err != nil {
 		respond.WriteError(w, http.StatusBadRequest, "invalid request payload")
 		return
 	}
@@ -120,7 +120,7 @@ func (h *PlaylistHandler) AddItem(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var body addPlaylistItemBody
-	if err := json.NewDecoder(r.Body).Decode(&body); err != nil || body.MediaAssetID == "" {
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxJSONBody)).Decode(&body); err != nil || body.MediaAssetID == "" {
 		respond.WriteError(w, http.StatusBadRequest, "media_asset_id is required")
 		return
 	}
@@ -147,7 +147,7 @@ func (h *PlaylistHandler) Reorder(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var body reorderPlaylistBody
-	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxJSONBody)).Decode(&body); err != nil {
 		respond.WriteError(w, http.StatusBadRequest, "invalid request payload")
 		return
 	}

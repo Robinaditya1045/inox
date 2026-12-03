@@ -25,7 +25,15 @@ function isHlsUrl(url: string): boolean {
  * canvas. That is what lets "Choose a frame" turn the current frame into a
  * thumbnail for a transcoded upload.
  */
-export function VideoPlayer({ src, ref, className, errorHint, onPlaybackError, crossOrigin, ...props }: VideoPlayerProps) {
+export function VideoPlayer({
+  src,
+  ref,
+  className,
+  errorHint,
+  onPlaybackError,
+  crossOrigin,
+  ...props
+}: VideoPlayerProps) {
   const innerRef = React.useRef<HTMLVideoElement | null>(null)
   // Keyed by source, so a new src starts clean without resetting state in the effect.
   const [failure, setFailure] = React.useState<{ src: string; reason: string } | null>(null)
@@ -77,7 +85,11 @@ export function VideoPlayer({ src, ref, className, errorHint, onPlaybackError, c
               instance.recoverMediaError()
               return
             }
-            fail(data.type === HlsJs.ErrorTypes.NETWORK_ERROR ? "The stream could not be loaded." : "The stream could not be decoded.")
+            fail(
+              data.type === HlsJs.ErrorTypes.NETWORK_ERROR
+                ? "The stream could not be loaded."
+                : "The stream could not be decoded.",
+            )
             instance.destroy()
             hls = null
           })
@@ -105,7 +117,10 @@ export function VideoPlayer({ src, ref, className, errorHint, onPlaybackError, c
     <div className={cx("relative overflow-hidden bg-black", className)}>
       <video ref={setRefs} crossOrigin={crossOrigin} playsInline className="h-full w-full object-contain" {...props} />
       {error && (
-        <div role="status" className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-black/85 p-6 text-center">
+        <div
+          role="status"
+          className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-black/85 p-6 text-center"
+        >
           <CircleAlert className="h-7 w-7 text-rose-400" aria-hidden="true" />
           <p className="text-sm font-medium text-zinc-100">{error}</p>
           {errorHint && <p className="max-w-xs text-xs text-zinc-400">{errorHint}</p>}

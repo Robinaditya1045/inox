@@ -1,5 +1,5 @@
-import * as React from "react";
-import { linkify, parsePostBody } from "@/lib/postBody";
+import * as React from "react"
+import { linkify, parsePostBody } from "@/lib/postBody"
 
 function Text({ text }: { text: string }) {
   return (
@@ -20,20 +20,17 @@ function Text({ text }: { text: string }) {
         ),
       )}
     </>
-  );
+  )
 }
 
 /** A post body rendered the way the viewer's Community page renders it. */
 export function PostBody({ body }: { body: string }) {
-  const blocks = React.useMemo(() => parsePostBody(body), [body]);
+  const blocks = React.useMemo(() => parsePostBody(body), [body])
   return (
     <div className="flex flex-col gap-3 text-sm leading-relaxed text-zinc-300 [overflow-wrap:anywhere]">
       {blocks.map((block, i) =>
         block.kind === "list" ? (
-          <ul
-            key={i}
-            className="flex list-disc flex-col gap-1 pl-5 marker:text-zinc-600"
-          >
+          <ul key={i} className="flex list-disc flex-col gap-1 pl-5 marker:text-zinc-600">
             {block.items.map((item, j) => (
               <li key={j}>
                 <Text text={item} />
@@ -52,5 +49,5 @@ export function PostBody({ body }: { body: string }) {
         ),
       )}
     </div>
-  );
+  )
 }

@@ -40,7 +40,7 @@ export const LiveTelemetryChart = React.memo(function LiveTelemetryChart({
     )
   }
 
-  const values = data.map(d => Number(d[dataKey]) || 0)
+  const values = data.map((d) => Number(d[dataKey]) || 0)
   const dataMin = Math.min(...values)
   const dataMax = Math.max(...values)
   // minValue/maxValue are presentation hints for a stable axis, not hard bounds.
@@ -49,13 +49,12 @@ export const LiveTelemetryChart = React.memo(function LiveTelemetryChart({
   // the range was plotted beyond the plot area and spilled over the next card
   // (the SVG is overflow-visible). A dev backend reporting 10 goroutines against
   // a 100-350 hint drew its line completely below the chart.
-  const withinHint =
-    minValue !== undefined && maxValue !== undefined && dataMin >= minValue && dataMax <= maxValue
+  const withinHint = minValue !== undefined && maxValue !== undefined && dataMin >= minValue && dataMax <= maxValue
   const computedMin = withinHint ? minValue : dataMin
   const computedMax = withinHint ? maxValue : dataMax
   // A perfectly flat series has no range, which would collapse the axis and
   // print the same number on every gridline. Open it up around the value.
-  const range = (computedMax - computedMin) || Math.max(1, Math.abs(dataMax) * 0.2)
+  const range = computedMax - computedMin || Math.max(1, Math.abs(dataMax) * 0.2)
   const paddedMin = Math.max(0, computedMin - range * 0.1)
   const paddedMax = computedMax + range * 0.1
   const paddedRange = paddedMax - paddedMin || 1
@@ -74,7 +73,7 @@ export const LiveTelemetryChart = React.memo(function LiveTelemetryChart({
     return { x, y, val, label: d.timeLabel }
   })
 
-  const polylinePoints = points.map(p => `${p.x},${p.y}`).join(" ")
+  const polylinePoints = points.map((p) => `${p.x},${p.y}`).join(" ")
   const areaPoints = `${paddingX},${paddingY + plotHeight} ${polylinePoints} ${paddingX + plotWidth},${paddingY + plotHeight}`
 
   const activePoint = hoverIndex !== null && points[hoverIndex] ? points[hoverIndex] : points[points.length - 1]
@@ -84,7 +83,7 @@ export const LiveTelemetryChart = React.memo(function LiveTelemetryChart({
     const rect = svgRef.current.getBoundingClientRect()
     const mouseX = e.clientX - rect.left
     const relativeX = (mouseX / rect.width) * width
-    
+
     // Find closest point
     let closestIdx = 0
     let minDist = Infinity
@@ -116,9 +115,7 @@ export const LiveTelemetryChart = React.memo(function LiveTelemetryChart({
             <span style={{ color }}>{activePoint ? activePoint.val : 0}</span>
             {unit && <span className="text-xs font-mono text-zinc-500 ml-1">{unit}</span>}
           </div>
-          <div className="text-[10px] font-mono text-zinc-500">
-            {activePoint ? activePoint.label : "LIVE"}
-          </div>
+          <div className="text-[10px] font-mono text-zinc-500">{activePoint ? activePoint.label : "LIVE"}</div>
         </div>
       </CardHeader>
       <CardContent className="pt-2">
@@ -152,13 +149,7 @@ export const LiveTelemetryChart = React.memo(function LiveTelemetryChart({
                     strokeDasharray="4 4"
                     strokeWidth="1"
                   />
-                  <text
-                    x={paddingX - 8}
-                    y={yPos + 4}
-                    textAnchor="end"
-                    fill="#71717a"
-                    className="text-[10px] font-mono"
-                  >
+                  <text x={paddingX - 8} y={yPos + 4} textAnchor="end" fill="#71717a" className="text-[10px] font-mono">
                     {valLabel}
                   </text>
                 </g>
@@ -190,14 +181,7 @@ export const LiveTelemetryChart = React.memo(function LiveTelemetryChart({
                   strokeDasharray="2 2"
                   strokeWidth="1"
                 />
-                <circle
-                  cx={activePoint.x}
-                  cy={activePoint.y}
-                  r="5"
-                  fill="#0a0a0a"
-                  stroke={color}
-                  strokeWidth="3"
-                />
+                <circle cx={activePoint.x} cy={activePoint.y} r="5" fill="#0a0a0a" stroke={color} strokeWidth="3" />
               </g>
             )}
           </svg>

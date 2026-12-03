@@ -1,19 +1,13 @@
-import {
-  Megaphone,
-  Sparkles,
-  TrendingUp,
-  Wrench,
-  type LucideIcon,
-} from "lucide-react";
-import type { BadgeProps } from "@/components/ui/badge";
-import type { CommunityCategory } from "@/types/community";
+import { Megaphone, Sparkles, TrendingUp, Wrench, type LucideIcon } from "lucide-react"
+import type { BadgeProps } from "@/components/ui/badge"
+import type { CommunityCategory } from "@/types/community"
 
 interface CategoryMeta {
-  label: string;
+  label: string
   /** What the viewer badges it as, for the preview */
-  viewerLabel: string;
-  icon: LucideIcon;
-  badge: NonNullable<BadgeProps["variant"]>;
+  viewerLabel: string
+  icon: LucideIcon
+  badge: NonNullable<BadgeProps["variant"]>
 }
 
 export const CATEGORIES: Record<CommunityCategory, CategoryMeta> = {
@@ -36,11 +30,6 @@ export const CATEGORIES: Record<CommunityCategory, CategoryMeta> = {
     icon: Megaphone,
     badge: "default",
   },
-};
+}
 
-export const CATEGORY_ORDER: CommunityCategory[] = [
-  "feature",
-  "improvement",
-  "fix",
-  "announcement",
-];
+export const CATEGORY_ORDER: CommunityCategory[] = ["feature", "improvement", "fix", "announcement"]

@@ -83,7 +83,7 @@ type registerMediaReq struct {
 // Register catalogs an external HLS manifest or MP4 video URL without uploading a physical file.
 func (h *MediaHandler) Register(w http.ResponseWriter, r *http.Request) {
 	var req registerMediaReq
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxJSONBody)).Decode(&req); err != nil {
 		respond.WriteError(w, http.StatusBadRequest, "invalid request payload")
 		return
 	}
@@ -166,7 +166,7 @@ type presignedReq struct {
 // CreatePresignedUpload handles requests to initiate direct S3/MinIO uploads up to 3GB.
 func (h *MediaHandler) CreatePresignedUpload(w http.ResponseWriter, r *http.Request) {
 	var req presignedReq
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxJSONBody)).Decode(&req); err != nil {
 		respond.WriteError(w, http.StatusBadRequest, "invalid request body")
 		return
 	}
@@ -205,7 +205,7 @@ type completeUploadReq struct {
 // CompleteDirectUpload confirms a direct object storage upload and starts FFmpeg HLS transcoding.
 func (h *MediaHandler) CompleteDirectUpload(w http.ResponseWriter, r *http.Request) {
 	var req completeUploadReq
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxJSONBody)).Decode(&req); err != nil {
 		respond.WriteError(w, http.StatusBadRequest, "invalid request body")
 		return
 	}
@@ -244,23 +244,31 @@ func (u *uploadProgressReader) Read(p []byte) (n int, err error) {
 // UploadDirectLocal handles direct HTTP PUT streaming of file bytes to local disk storage (up to 3GB)
 // during local development and offline mode when not using cloud MinIO/S3.
 func (h *MediaHandler) UploadDirectLocal(w http.ResponseWriter, r *http.Request) {
-	key := r.URL.Query().Get("key")
-	if key == "" {
-		respond.WriteError(w, http.StatusBadRequest, "missing key parameter")
+	// The route needs no session, because the browser PUTs to whatever URL
+	// CreatePresignedUpload returned, just as it would to MinIO. What authorizes the
+	// write is that URL's signature, which binds the key, the size cap and an expiry:
+	// without it anyone could write any object, including HTML served back from the
+	// API's own origin.
+	q := r.URL.Query()
+	key := q.Get("key")
+	maxSizeBytes, _ := strconv.ParseInt(q.Get("max_size"), 10, 64)
+	expires, _ := strconv.ParseInt(q.Get("expires"), 10, 64)
+	if err := h.service.VerifyDirectUpload(key, maxSizeBytes, expires, q.Get("sig")); err != nil {
+		if errors.Is(err, media.ErrDirectUploadUnavailable) {
+			respond.WriteError(w, http.StatusNotFound, err.Error())
+			return
+		}
+		respond.WriteError(w, http.StatusForbidden, "invalid or expired upload URL")
 		return
 	}
-	maxSizeStr := r.URL.Query().Get("max_size")
-	maxSizeBytes, _ := strconv.ParseInt(maxSizeStr, 10, 64)
-	if maxSizeBytes <= 0 {
-		maxSizeBytes = 3 << 30 // Default 3GB
-	}
 
-	// Enforce limit without buffering whole file in RAM using io.LimitReader
-	limitedReader := io.LimitReader(r.Body, maxSizeBytes+1)
+	// Streams to storage without buffering, and fails the write once the body
+	// passes the signed cap.
+	r.Body = http.MaxBytesReader(w, r.Body, maxSizeBytes)
 	defer r.Body.Close()
 
 	progReader := &uploadProgressReader{
-		reader:     limitedReader,
+		reader:     r.Body,
 		totalBytes: r.ContentLength,
 		key:        key,
 	}
@@ -274,7 +282,13 @@ func (h *MediaHandler) UploadDirectLocal(w http.ResponseWriter, r *http.Request)
 	// Save directly to storage service using stream reader
 	_, err := h.service.SaveDirectLocalFile(r.Context(), key, progReader, r.ContentLength, contentType)
 	if err != nil {
-		respond.WriteError(w, http.StatusInternalServerError, fmt.Sprintf("direct storage write failed: %v", err))
+		var tooLarge *http.MaxBytesError
+		if errors.As(err, &tooLarge) {
+			respond.WriteError(w, http.StatusRequestEntityTooLarge, "upload exceeds the size this URL allows")
+			return
+		}
+		slog.Error("direct storage write failed", "key", key, "error", err)
+		respond.WriteError(w, http.StatusInternalServerError, "direct storage write failed")
 		return
 	}
 
@@ -399,6 +413,9 @@ func getOptionalUserID(r *http.Request) *string {
 // StreamProxy proxies HLS playlists (.m3u8), segments (.ts), and direct videos from MinIO object storage
 // or local disk to remote tunneled browsers without CORS or connection refused errors.
 func (h *MediaHandler) StreamProxy(w http.ResponseWriter, r *http.Request) {
+	// Objects are served from the API's own origin, so a browser must never be
+	// talked into treating one as a different type than it is declared as.
+	w.Header().Set("X-Content-Type-Options", "nosniff")
 	w.Header().Set("Access-Control-Allow-Origin", "*")
 	w.Header().Set("Access-Control-Allow-Methods", "GET, HEAD, OPTIONS")
 	w.Header().Set("Access-Control-Allow-Headers", "*")

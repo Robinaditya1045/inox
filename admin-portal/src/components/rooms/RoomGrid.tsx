@@ -14,19 +14,14 @@ interface RoomGridProps {
   onTerminateRoom: (roomId: string, roomName: string) => Promise<void>
 }
 
-export function RoomGrid({
-  rooms,
-  isLoading,
-  onSelectRoom,
-  onTerminateRoom,
-}: RoomGridProps) {
+export function RoomGrid({ rooms, isLoading, onSelectRoom, onTerminateRoom }: RoomGridProps) {
   const [searchQuery, setSearchQuery] = React.useState("")
   const [statusFilter, setStatusFilter] = React.useState<string>("all")
   const [terminatingId, setTerminatingId] = React.useState<string | null>(null)
 
   const filteredRooms = React.useMemo(() => {
     const query = searchQuery.toLowerCase()
-    return rooms.filter(room => {
+    return rooms.filter((room) => {
       // Live telemetry rooms carry no name/owner, so these are coerced before
       // .toLowerCase() to keep search from throwing on a real room.
       const matchesSearch =
@@ -41,7 +36,12 @@ export function RoomGrid({
 
   const handleTerminate = async (e: React.MouseEvent, id: string, name: string) => {
     e.stopPropagation()
-    if (!window.confirm(`Are you sure you want to FORCE TERMINATE Watch Party "${name}"? This will drop all connected WebRTC peers and close the session.`)) return
+    if (
+      !window.confirm(
+        `Are you sure you want to FORCE TERMINATE Watch Party "${name}"? This will drop all connected WebRTC peers and close the session.`,
+      )
+    )
+      return
     setTerminatingId(id)
     try {
       await onTerminateRoom(id, name)
@@ -76,7 +76,7 @@ export function RoomGrid({
   const formatTime = (sec: number) => {
     const mins = Math.floor(sec / 60)
     const secs = Math.floor(sec % 60)
-    return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`
+    return `${mins.toString().padStart(2, "0")}:${secs.toString().padStart(2, "0")}`
   }
 
   return (
@@ -88,13 +88,13 @@ export function RoomGrid({
           <Input
             placeholder="Search by room name, ID, or owner username..."
             value={searchQuery}
-            onChange={e => setSearchQuery(e.target.value)}
+            onChange={(e) => setSearchQuery(e.target.value)}
             className="pl-9 bg-black/60 border-zinc-800 text-xs font-mono text-white focus:border-zinc-700"
           />
         </div>
 
         <div className="flex items-center space-x-1.5 bg-black/40 p-1 rounded-lg border border-zinc-800/80">
-          {(["all", "synchronized", "minor_drift", "out_of_sync"] as const).map(tab => (
+          {(["all", "synchronized", "minor_drift", "out_of_sync"] as const).map((tab) => (
             <button
               key={tab}
               onClick={() => setStatusFilter(tab)}
@@ -106,7 +106,7 @@ export function RoomGrid({
             >
               {tab.replace("_", " ").toUpperCase()}
               <span className="ml-1.5 text-[10px] text-zinc-500 font-normal">
-                ({tab === "all" ? rooms.length : rooms.filter(r => r.sync_status === tab).length})
+                ({tab === "all" ? rooms.length : rooms.filter((r) => r.sync_status === tab).length})
               </span>
             </button>
           ))}
@@ -139,7 +139,7 @@ export function RoomGrid({
                 </TableCell>
               </TableRow>
             ) : (
-              filteredRooms.map(room => (
+              filteredRooms.map((room) => (
                 <TableRow
                   key={room.room_id}
                   onClick={() => onSelectRoom(room)}
@@ -187,7 +187,8 @@ export function RoomGrid({
                     <div className="space-y-1">
                       <div className="flex items-center text-xs font-mono text-zinc-300">
                         <Users className="h-3 w-3 mr-1.5 text-cyan-400" />
-                        <span className="font-bold text-white mr-1">{room.participant_count}</span> / {room.max_participants} Peers
+                        <span className="font-bold text-white mr-1">{room.participant_count}</span> /{" "}
+                        {room.max_participants} Peers
                       </div>
                       <div className="flex items-center text-[11px] font-mono text-zinc-500">
                         <Radio className="h-3 w-3 mr-1.5 text-purple-400" />
@@ -200,7 +201,9 @@ export function RoomGrid({
                     <div className="space-y-1.5 w-36">
                       <div className="flex items-center justify-between">
                         {getSyncBadge(room.sync_status)}
-                        <span className={`text-xs font-mono font-bold ${room.qoe_score > 90 ? "text-emerald-400" : room.qoe_score > 75 ? "text-amber-400" : "text-rose-400"}`}>
+                        <span
+                          className={`text-xs font-mono font-bold ${room.qoe_score > 90 ? "text-emerald-400" : room.qoe_score > 75 ? "text-amber-400" : "text-rose-400"}`}
+                        >
                           {room.qoe_score}%
                         </span>
                       </div>

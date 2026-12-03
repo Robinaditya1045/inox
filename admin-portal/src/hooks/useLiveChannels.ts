@@ -1,22 +1,17 @@
-import * as React from "react";
-import { apiFetch, apiJson } from "@/lib/api";
-import type {
-  CreateLiveChannelRequest,
-  LiveChannel,
-  LiveChannelsResponse,
-  LiveTestResult,
-} from "@/types/live";
+import * as React from "react"
+import { apiFetch, apiJson } from "@/lib/api"
+import type { CreateLiveChannelRequest, LiveChannel, LiveChannelsResponse, LiveTestResult } from "@/types/live"
 
 export interface UseLiveChannelsResult {
-  channels: LiveChannel[];
-  resolvers: string[];
-  isLoading: boolean;
-  isDemoMode: boolean;
-  error: string | null;
-  refresh: () => Promise<void>;
-  createChannel: (req: CreateLiveChannelRequest) => Promise<LiveChannel>;
-  deleteChannel: (id: string) => Promise<void>;
-  testResolve: (req: CreateLiveChannelRequest) => Promise<LiveTestResult>;
+  channels: LiveChannel[]
+  resolvers: string[]
+  isLoading: boolean
+  isDemoMode: boolean
+  error: string | null
+  refresh: () => Promise<void>
+  createChannel: (req: CreateLiveChannelRequest) => Promise<LiveChannel>
+  deleteChannel: (id: string) => Promise<void>
+  testResolve: (req: CreateLiveChannelRequest) => Promise<LiveTestResult>
 }
 
 /**
@@ -68,113 +63,108 @@ const MOCK_CHANNELS: LiveChannel[] = [
     updated_at: new Date().toISOString(),
     title: "Demo Sports (simulated)",
   },
-];
+]
 
-const DEFAULT_RESOLVERS = ["api", "direct", "static"];
+const DEFAULT_RESOLVERS = ["api", "direct", "static"]
 
 export function useLiveChannels(): UseLiveChannelsResult {
-  const [channels, setChannels] = React.useState<LiveChannel[]>([]);
-  const [resolvers, setResolvers] = React.useState<string[]>(DEFAULT_RESOLVERS);
-  const [isLoading, setIsLoading] = React.useState(true);
-  const [isDemoMode, setIsDemoMode] = React.useState(false);
-  const [error, setError] = React.useState<string | null>(null);
+  const [channels, setChannels] = React.useState<LiveChannel[]>([])
+  const [resolvers, setResolvers] = React.useState<string[]>(DEFAULT_RESOLVERS)
+  const [isLoading, setIsLoading] = React.useState(true)
+  const [isDemoMode, setIsDemoMode] = React.useState(false)
+  const [error, setError] = React.useState<string | null>(null)
 
-  const isDemoModeRef = React.useRef(false);
+  const isDemoModeRef = React.useRef(false)
   React.useEffect(() => {
-    isDemoModeRef.current = isDemoMode;
-  }, [isDemoMode]);
+    isDemoModeRef.current = isDemoMode
+  }, [isDemoMode])
 
   const refresh = React.useCallback(async () => {
     if (isDemoModeRef.current) {
-      setChannels(MOCK_CHANNELS);
-      setIsLoading(false);
-      return;
+      setChannels(MOCK_CHANNELS)
+      setIsLoading(false)
+      return
     }
-    setIsLoading(true);
+    setIsLoading(true)
     try {
-      const data = await apiJson<LiveChannelsResponse>("/admin/live/channels");
+      const data = await apiJson<LiveChannelsResponse>("/admin/live/channels")
       // No channels yet is a real state. Filling it with fixtures would offer an
       // operator rows whose delete and preview actions then fail.
-      setChannels(Array.isArray(data.channels) ? data.channels : []);
+      setChannels(Array.isArray(data.channels) ? data.channels : [])
       if (Array.isArray(data.resolvers) && data.resolvers.length > 0) {
-        setResolvers(data.resolvers);
+        setResolvers(data.resolvers)
       }
-      setError(null);
+      setError(null)
     } catch (err) {
-      console.warn("Live channels unreachable, switching to demo mode:", err);
-      setChannels(MOCK_CHANNELS);
-      setIsDemoMode(true);
-      isDemoModeRef.current = true;
-      setError("Backend unreachable. Showing a simulated channel list.");
+      console.warn("Live channels unreachable, switching to demo mode:", err)
+      setChannels(MOCK_CHANNELS)
+      setIsDemoMode(true)
+      isDemoModeRef.current = true
+      setError("Backend unreachable. Showing a simulated channel list.")
     } finally {
-      setIsLoading(false);
+      setIsLoading(false)
     }
-  }, []);
+  }, [])
 
   React.useEffect(() => {
-    void refresh();
-  }, [refresh]);
+    void refresh()
+  }, [refresh])
 
   const createChannel = React.useCallback(
     async (req: CreateLiveChannelRequest): Promise<LiveChannel> => {
       if (isDemoModeRef.current) {
-        throw new Error(
-          "Demo mode: connect the backend to create a live channel.",
-        );
+        throw new Error("Demo mode: connect the backend to create a live channel.")
       }
       const res = await apiFetch("/admin/live/channels", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(req),
-      });
-      const body = await res.json().catch(() => ({}));
+      })
+      const body = await res.json().catch(() => ({}))
       if (!res.ok) {
         // Every failure here is operator input, so surface the backend's reason
         // rather than a generic message they cannot act on.
-        throw new Error(body?.error || "Failed to create live channel");
+        throw new Error(body?.error || "Failed to create live channel")
       }
-      await refresh();
-      return body as LiveChannel;
+      await refresh()
+      return body as LiveChannel
     },
     [refresh],
-  );
+  )
 
   const deleteChannel = React.useCallback(
     async (id: string) => {
       if (isDemoModeRef.current) {
-        setChannels((prev) => prev.filter((c) => c.id !== id));
-        return;
+        setChannels((prev) => prev.filter((c) => c.id !== id))
+        return
       }
       const res = await apiFetch(`/admin/live/channels/${id}`, {
         method: "DELETE",
-      });
+      })
       if (!res.ok) {
-        const body = await res.json().catch(() => ({}));
-        throw new Error(body?.error || "Failed to delete live channel");
+        const body = await res.json().catch(() => ({}))
+        throw new Error(body?.error || "Failed to delete live channel")
       }
-      await refresh();
+      await refresh()
     },
     [refresh],
-  );
+  )
 
-  const testResolve = React.useCallback(
-    async (req: CreateLiveChannelRequest): Promise<LiveTestResult> => {
-      if (isDemoModeRef.current) {
-        throw new Error("Demo mode: connect the backend to test a source.");
-      }
-      const res = await apiFetch("/admin/live/test-resolve", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(req),
-      });
-      const body = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        throw new Error(body?.error || "Test resolve failed");
-      }
-      return body as LiveTestResult;
-    },
-    [],
-  );
+  const testResolve = React.useCallback(async (req: CreateLiveChannelRequest): Promise<LiveTestResult> => {
+    if (isDemoModeRef.current) {
+      throw new Error("Demo mode: connect the backend to test a source.")
+    }
+    const res = await apiFetch("/admin/live/test-resolve", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(req),
+    })
+    const body = await res.json().catch(() => ({}))
+    if (!res.ok) {
+      throw new Error(body?.error || "Test resolve failed")
+    }
+    return body as LiveTestResult
+  }, [])
 
   return {
     channels,
@@ -186,5 +176,5 @@ export function useLiveChannels(): UseLiveChannelsResult {
     createChannel,
     deleteChannel,
     testResolve,
-  };
+  }
 }

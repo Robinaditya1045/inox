@@ -57,9 +57,9 @@ func Load() (*Config, error) {
 		MinioBucketName:      getEnv("MINIO_BUCKET_NAME", "inox-media"),
 		CORSAllowedOrigins:   getEnv("CORS_ALLOWED_ORIGINS", "http://localhost:5173,http://localhost:5174,http://localhost:3000,http://localhost:3001"),
 		LiveProxyBaseURL:     getEnv("LIVE_PROXY_BASE_URL", "http://localhost:8080/api/v1/live"),
-		// Hosts live channel sources may be pulled from. Empty is refused outright in
-		// production; elsewhere it allows any public host with a startup warning, so
-		// that local development does not push operators towards a wildcard.
+		// Hosts live channel sources may be pulled from. Empty allows any public host,
+		// in every environment, with a startup warning (see live.NewFetcher); private
+		// addresses are refused at dial time either way.
 		LiveSourceAllowedHosts: getEnv("LIVE_SOURCE_ALLOWED_HOSTS", ""),
 		// Headless Chromium for the "browser" live resolver. Empty finds one on PATH;
 		// "off" leaves the resolver out even where a browser is installed.

@@ -22,14 +22,14 @@ export function Dialog({ open: controlledOpen, onOpenChange, children }: DialogP
     onOpenChange?.(newVal)
   }
 
-  return (
-    <DialogContext.Provider value={{ open, onOpenChange: handleOpenChange }}>
-      {children}
-    </DialogContext.Provider>
-  )
+  return <DialogContext.Provider value={{ open, onOpenChange: handleOpenChange }}>{children}</DialogContext.Provider>
 }
 
-export function DialogTrigger({ children, asChild, ...props }: React.HTMLAttributes<HTMLDivElement> & { asChild?: boolean }) {
+export function DialogTrigger({
+  children,
+  asChild,
+  ...props
+}: React.HTMLAttributes<HTMLDivElement> & { asChild?: boolean }) {
   const { onOpenChange } = React.useContext(DialogContext)
   return (
     <div onClick={() => onOpenChange(true)} className="inline-block cursor-pointer" {...props}>
@@ -100,7 +100,7 @@ export function DialogContent({ className, children, ...props }: React.HTMLAttri
         }}
         className={cn(
           "relative z-50 grid w-full max-w-lg gap-4 border border-zinc-800 bg-[#111111] p-6 shadow-2xl rounded-t-xl sm:rounded-xl max-h-[92dvh] overflow-y-auto overscroll-contain outline-none data-[state=open]:animate-dialog-in data-[state=closed]:animate-dialog-out",
-          className
+          className,
         )}
         {...props}
       >

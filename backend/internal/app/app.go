@@ -22,10 +22,10 @@ import (
 	"github.com/inox/inox/backend/internal/community"
 	"github.com/inox/inox/backend/internal/config"
 	"github.com/inox/inox/backend/internal/friend"
-	"github.com/inox/inox/backend/internal/playlist"
 	"github.com/inox/inox/backend/internal/live"
 	"github.com/inox/inox/backend/internal/media"
 	"github.com/inox/inox/backend/internal/observability"
+	"github.com/inox/inox/backend/internal/playlist"
 	"github.com/inox/inox/backend/internal/room"
 	"github.com/inox/inox/backend/internal/sfu"
 	"github.com/inox/inox/backend/internal/storage"
@@ -98,8 +98,9 @@ func (a *App) Run() error {
 	go telemetryHub.Run()
 
 	// 4. Initialize HTTP transport handlers
-	isProd := strings.ToLower(a.Config.Environment) == "production"
-	authHandler := handler.NewAuthHandler(authService, isProd)
+	// Staging counts as production here as everywhere else (config.IsProd): its
+	// cookies are cross-site, and it must never hand out password reset tokens.
+	authHandler := handler.NewAuthHandler(authService, a.Config.IsProd())
 	roomHandler := handler.NewRoomHandler(roomService)
 	roomHandler.SetActivitySource(hub)
 	roomHandler.SetRoomCloser(hub)
@@ -121,7 +122,15 @@ func (a *App) Run() error {
 	)
 	if err != nil {
 		a.Logger.Error("failed to connect to MinIO object storage; falling back to local filesystem", "error", err)
-		storageSvc, _ = storage.NewLocalStorage(a.Config.StorageDir, a.Config.MediaStreamBaseURL)
+		localSvc, localErr := storage.NewLocalStorage(a.Config.StorageDir, a.Config.MediaStreamBaseURL)
+		if localErr != nil {
+			// Carrying on would leave a nil store behind every media route, two of
+			// them unauthenticated, each panicking per request.
+			return fmt.Errorf("no media storage available (MinIO: %v): %w", err, localErr)
+		}
+		// Local storage takes uploads through this server, on URLs it signs.
+		localSvc.SetUploadSecret(a.Config.SessionSecret)
+		storageSvc = localSvc
 	} else {
 		a.Logger.Info("connected to MinIO object storage successfully", "endpoint", a.Config.MinioEndpoint, "bucket", a.Config.MinioBucketName)
 		storageSvc = minioSvc

@@ -12,11 +12,11 @@ import (
 )
 
 const (
-	saltSize    = 16
-	keySize     = 32
-	timeCost    = 1
-	memoryCost  = 64 * 1024 // 64 MB
-	threads     = 4
+	saltSize   = 16
+	keySize    = 32
+	timeCost   = 1
+	memoryCost = 64 * 1024 // 64 MB
+	threads    = 4
 )
 
 // HashPassword hashes a plain text password using Argon2id.

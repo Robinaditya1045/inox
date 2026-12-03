@@ -2,7 +2,14 @@ import * as React from "react"
 import { useNavigate } from "react-router-dom"
 import { CircleAlert, Film, Link2, Loader2, UploadCloud } from "lucide-react"
 import type { MediaAsset, TranscodeProfile } from "@/types/media"
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
 import { useCatalog } from "@/lib/contexts"
 import { useToast } from "@/hooks/useToast"
@@ -78,7 +85,13 @@ export function UploadDialog({ open, mode, onModeChange, onClose }: UploadDialog
     }
     setError(null)
     setFile(f)
-    if (!title) setTitle(f.name.replace(/\.[^/.]+$/, "").replace(/[_-]+/g, " ").trim())
+    if (!title)
+      setTitle(
+        f.name
+          .replace(/\.[^/.]+$/, "")
+          .replace(/[_-]+/g, " ")
+          .trim(),
+      )
   }
 
   // Kept in ladder order, and never empty: there has to be something to encode.
@@ -116,7 +129,11 @@ export function UploadDialog({ open, mode, onModeChange, onClose }: UploadDialog
     setError(null)
     setProgress(0)
     try {
-      const asset = await registerExternal({ title: title.trim(), description: description.trim(), source_url: sourceUrl.trim() })
+      const asset = await registerExternal({
+        title: title.trim(),
+        description: description.trim(),
+        source_url: sourceUrl.trim(),
+      })
       finish(asset, "Video added to the library")
     } catch (err) {
       setError(errorMessage(err, "The link could not be added."))
@@ -184,11 +201,20 @@ export function UploadDialog({ open, mode, onModeChange, onClose }: UploadDialog
             )}
           >
             <div className="flex h-28 w-28 items-center justify-center rounded-full bg-zinc-900 ring-1 ring-zinc-800">
-              <UploadCloud className={cx("h-12 w-12 transition-colors", dragOver ? "text-emerald-400" : "text-zinc-500")} aria-hidden="true" />
+              <UploadCloud
+                className={cx("h-12 w-12 transition-colors", dragOver ? "text-emerald-400" : "text-zinc-500")}
+                aria-hidden="true"
+              />
             </div>
             <p className="mt-5 text-sm text-zinc-200">Drag and drop a video file to upload</p>
             <p className="mt-1 text-xs text-zinc-500">MP4, MOV or MKV · up to 3 GB</p>
-            <input ref={fileRef} type="file" accept="video/*,.mkv,.m3u8" className="hidden" onChange={(e) => pick(e.target.files?.[0])} />
+            <input
+              ref={fileRef}
+              type="file"
+              accept="video/*,.mkv,.m3u8"
+              className="hidden"
+              onChange={(e) => pick(e.target.files?.[0])}
+            />
             <Button variant="default" onClick={() => fileRef.current?.click()} className="mt-5">
               Select file
             </Button>
@@ -205,7 +231,8 @@ export function UploadDialog({ open, mode, onModeChange, onClose }: UploadDialog
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-medium text-zinc-100">{file.name}</p>
                   <p className="text-xs text-zinc-500">
-                    {formatSize(file.size)} · {file.size > MULTIPART_LIMIT ? "sent straight to storage" : "uploaded through the API"}
+                    {formatSize(file.size)} ·{" "}
+                    {file.size > MULTIPART_LIMIT ? "sent straight to storage" : "uploaded through the API"}
                   </p>
                 </div>
                 {!busy && (
@@ -263,7 +290,9 @@ export function UploadDialog({ open, mode, onModeChange, onClose }: UploadDialog
                         title={onlyOne ? "At least one quality is needed" : undefined}
                         className={cx(
                           "inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-emerald-400",
-                          on ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-100" : "border-zinc-700 bg-black/30 text-zinc-300 hover:border-zinc-600",
+                          on
+                            ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-100"
+                            : "border-zinc-700 bg-black/30 text-zinc-300 hover:border-zinc-600",
                           onlyOne || busy ? "cursor-not-allowed" : "cursor-pointer",
                         )}
                       >
@@ -294,12 +323,16 @@ export function UploadDialog({ open, mode, onModeChange, onClose }: UploadDialog
           <div className="space-y-1.5" role="status" aria-live="polite">
             <div className="flex justify-between text-xs text-zinc-400">
               <span className="flex items-center gap-1.5">
-                <Loader2 className="h-3.5 w-3.5 animate-spin text-emerald-400" aria-hidden="true" /> Uploading… keep this window open
+                <Loader2 className="h-3.5 w-3.5 animate-spin text-emerald-400" aria-hidden="true" /> Uploading… keep
+                this window open
               </span>
               <span className="tabular-nums text-zinc-200">{progress}%</span>
             </div>
             <div className="h-1.5 overflow-hidden rounded-full bg-zinc-800">
-              <div className="h-full rounded-full bg-emerald-500 transition-[width] duration-300 ease-snappy" style={{ width: `${progress}%` }} />
+              <div
+                className="h-full rounded-full bg-emerald-500 transition-[width] duration-300 ease-snappy"
+                style={{ width: `${progress}%` }}
+              />
             </div>
           </div>
         )}

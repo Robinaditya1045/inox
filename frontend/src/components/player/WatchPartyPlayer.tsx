@@ -1,5 +1,4 @@
 import React, { useRef, useEffect, useState, useCallback } from "react";
-import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
 import Hls, { type LoaderConfig } from "hls.js";
 import { usePlayerSync } from "../../hooks/usePlayerSync";
 import { usePermissions } from "../../hooks/usePermissions";
@@ -18,32 +17,25 @@ import {
 } from "../../utils/liveSync";
 import { logger } from "../../utils/logger";
 import { PlayerScrubber } from "./PlayerScrubber";
-import { Spinner } from "../common/Spinner";
-import menuStyles from "../common/Menu.module.css";
 import {
-  Play,
-  Pause,
-  Volume2,
-  VolumeX,
+  Layers,
   Maximize2,
   Minimize2,
-  Lock,
+  SkipForward,
   Wifi,
   WifiOff,
-  Layers,
-  ChevronUp,
-  AlertCircle,
-  Radio,
-  Check,
-  Film,
-  Gauge,
-  Captions,
-  RotateCcw,
-  RotateCw,
-  SkipForward,
 } from "lucide-react";
 import { MediaPoster } from "../library/MediaPoster";
 import { CaptionOverlay } from "./CaptionOverlay";
+import { LiveStatusBar } from "./LiveStatusBar";
+import { PlayerCenterOverlay } from "./PlayerCenterOverlay";
+import { PlayerSettingsMenus } from "./PlayerSettingsMenus";
+import { PlayerTransport } from "./PlayerTransport";
+import {
+  PLAYBACK_RATES,
+  SKIP_SECONDS,
+  type QualityLevel,
+} from "./playerOptions";
 import { useCaptionCues, useCaptionTracks } from "../../hooks/useCaptionTracks";
 import { pickCaptionTrack } from "../../utils/captions";
 import styles from "./WatchPartyPlayer.module.css";
@@ -63,12 +55,6 @@ const RETRY_MAX_MS = 30_000;
 // pipeline -- the screen goes black -- and the one thing it fixes is an upstream the
 // server has re-resolved since this player loaded it.
 const LIVE_RELOAD_AFTER_ATTEMPTS = 3;
-
-// How far the skip buttons and arrow keys jump on an on-demand video.
-const SKIP_SECONDS = 10;
-
-// The speeds the room can be set to. The hub accepts 0.25–3x (ws.MaxPlaybackRate).
-const PLAYBACK_RATES = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2, 2.5, 3];
 
 // The next video in a queue is announced this long before the current one
 // ends, on videos long enough for that not to cover most of them.
@@ -97,8 +83,6 @@ const LIVE_PLAYLIST_POLICY: { default: LoaderConfig } = {
     errorRetry: { maxNumRetry: 4, retryDelayMs: 1_000, maxRetryDelayMs: 4_000 },
   },
 };
-
-const formatRate = (rate: number) => `${rate}×`;
 
 // Whether captions are on and in which language, per viewer rather than per
 // room: one person needing captions should not put them on everyone's screen.
@@ -139,9 +123,7 @@ export const WatchPartyPlayer: React.FC<WatchPartyPlayerProps> = ({
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [showControls, setShowControls] = useState(true);
   const [currentLevel, setCurrentLevel] = useState(-1); // -1 = auto ABR
-  const [levels, setLevels] = useState<
-    { index: number; height: number; bitrate: number }[]
-  >([]);
+  const [levels, setLevels] = useState<QualityLevel[]>([]);
   const [isBuffering, setIsBuffering] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [behindEdge, setBehindEdge] = useState(0);
@@ -771,7 +753,6 @@ export const WatchPartyPlayer: React.FC<WatchPartyPlayerProps> = ({
   const controlsVisible = showControls || !isPlayingLocal;
   const canControl = permissions.can_control_playback;
   const hasMedia = !!mediaUrl;
-  const volumePct = (isMuted ? 0 : volume) * 100;
 
   return (
     <div
@@ -836,63 +817,16 @@ export const WatchPartyPlayer: React.FC<WatchPartyPlayerProps> = ({
         lineClassName={styles.captionLine}
       />
 
-      {/* Centre overlay: one state at a time, error first */}
-      {!hasMedia ? (
-        <div className={styles.emptyState}>
-          <span className={styles.emptyIcon} aria-hidden="true">
-            <Film size={26} />
-          </span>
-          <p className={styles.emptyTitle}>Nothing is playing yet</p>
-          <p className={styles.emptyBody}>
-            {canControl && onOpenLibrary
-              ? "Pick something from the library to start the party."
-              : "The host will pick something to watch."}
-          </p>
-          {canControl && onOpenLibrary && (
-            <button
-              type="button"
-              className={styles.emptyBtn}
-              onClick={onOpenLibrary}
-            >
-              <Layers size={15} aria-hidden="true" /> Open Library
-            </button>
-          )}
-        </div>
-      ) : loadError ? (
-        <div role="status" aria-live="polite" className={styles.loadError}>
-          <AlertCircle size={14} aria-hidden="true" />
-          <span>{loadError}</span>
-        </div>
-      ) : isBuffering && isPlayingLocal ? (
-        <div
-          className={styles.centerOverlay}
-          role="status"
-          aria-label="Buffering"
-        >
-          <span className={styles.bufferRing}>
-            <Spinner size={34} color="var(--color-on-media)" label={null} />
-          </span>
-        </div>
-      ) : !isPlayingLocal ? (
-        canControl || isLive ? (
-          <button
-            type="button"
-            className={styles.bigPlay}
-            onClick={handlePlayClick}
-            aria-label="Play Video"
-            tabIndex={-1}
-          >
-            <Play size={30} fill="currentColor" aria-hidden="true" />
-          </button>
-        ) : (
-          <div className={styles.centerOverlay}>
-            <span className={styles.pausedPill}>
-              <Pause size={13} fill="currentColor" aria-hidden="true" />
-              Paused by the host
-            </span>
-          </div>
-        )
-      ) : null}
+      <PlayerCenterOverlay
+        hasMedia={hasMedia}
+        loadError={loadError}
+        isBuffering={isBuffering}
+        isPlaying={isPlayingLocal}
+        isLive={isLive}
+        canControl={canControl}
+        onPlayClick={handlePlayClick}
+        onOpenLibrary={onOpenLibrary}
+      />
 
       {/* Up next: announced over the last stretch of a queued video, the way
           a streaming service lines up the next episode. */}
@@ -924,39 +858,14 @@ export const WatchPartyPlayer: React.FC<WatchPartyPlayerProps> = ({
       {/* Bottom Controls */}
       {hasMedia && (
         <div className={`${styles.bottomBar} ${styles.chrome}`}>
-          {/* Transport row. A live stream has no fixed timeline to scrub, so it
-              reports where the room is instead of offering a seek target. */}
+          {/* Transport row */}
           {isLive ? (
-            <div className={styles.liveBar}>
-              <span
-                className={`${styles.livePill} ${behindEdge > 8 ? styles.livePillBehind : ""}`}
-              >
-                <Radio size={10} aria-hidden="true" />
-                LIVE
-              </span>
-              {behindEdge > 1 && (
-                <span className={styles.liveMeta}>
-                  behind by {behindEdge.toFixed(1)}s
-                </span>
-              )}
-              {liveStatus && liveStatus.status !== "live" && (
-                <span
-                  className={styles.liveNotice}
-                  role="status"
-                  aria-live="polite"
-                >
-                  <AlertCircle size={11} aria-hidden="true" />
-                  {liveStatus.message || "The broadcast was interrupted."}
-                </span>
-              )}
-              {leaderName && (
-                <span className={styles.liveLeader}>
-                  {isLeader
-                    ? "You are setting the pace"
-                    : `Following ${leaderName}`}
-                </span>
-              )}
-            </div>
+            <LiveStatusBar
+              behindEdge={behindEdge}
+              liveStatus={liveStatus}
+              leaderName={leaderName}
+              isLeader={isLeader}
+            />
           ) : (
             <PlayerScrubber
               duration={duration}
@@ -969,272 +878,39 @@ export const WatchPartyPlayer: React.FC<WatchPartyPlayerProps> = ({
           {/* Action Row */}
           <div className={styles.actionRow}>
             <div className={styles.cluster}>
-              {/* Play/Pause */}
-              <button
-                type="button"
-                onClick={handlePlayClick}
-                disabled={!canControl && !isLive}
-                aria-label={isPlayingLocal ? "Pause Video" : "Play Video"}
-                title={
-                  !canControl && !isLive
-                    ? "Only people who can control playback can do this"
-                    : undefined
-                }
-                className={`${styles.playBtn} ${canControl || isLive ? styles.playBtnCanControl : styles.playBtnDisabled}`}
-              >
-                {!canControl && !isLive ? (
-                  <Lock size={15} aria-hidden="true" />
-                ) : isPlayingLocal ? (
-                  <Pause size={16} fill="currentColor" aria-hidden="true" />
-                ) : (
-                  <Play
-                    size={16}
-                    fill="currentColor"
-                    className={styles.playGlyph}
-                    aria-hidden="true"
-                  />
-                )}
-              </button>
-
-              {/* Skip back / forward (VOD only) */}
-              {!isLive && canControl && (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => handleSkip(-SKIP_SECONDS)}
-                    aria-label={`Rewind ${SKIP_SECONDS} seconds`}
-                    title={`Rewind ${SKIP_SECONDS}s (←)`}
-                    className={`${styles.iconBtn} ${styles.skipBtn}`}
-                  >
-                    <RotateCcw size={24} aria-hidden="true" />
-                    <span className={styles.skipLabel} aria-hidden="true">
-                      {SKIP_SECONDS}
-                    </span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleSkip(SKIP_SECONDS)}
-                    aria-label={`Forward ${SKIP_SECONDS} seconds`}
-                    title={`Forward ${SKIP_SECONDS}s (→)`}
-                    className={`${styles.iconBtn} ${styles.skipBtn}`}
-                  >
-                    <RotateCw size={24} aria-hidden="true" />
-                    <span className={styles.skipLabel} aria-hidden="true">
-                      {SKIP_SECONDS}
-                    </span>
-                  </button>
-                </>
-              )}
-
-              {/* Volume */}
-              <div className={styles.volume}>
-                <button
-                  type="button"
-                  onClick={toggleMute}
-                  aria-label={
-                    isMuted || volume === 0 ? "Unmute Audio" : "Mute Audio"
-                  }
-                  className={`${styles.iconBtn} ${isMuted || volume === 0 ? styles.iconBtnDanger : ""}`}
-                >
-                  {isMuted || volume === 0 ? (
-                    <VolumeX size={18} aria-hidden="true" />
-                  ) : (
-                    <Volume2 size={18} aria-hidden="true" />
-                  )}
-                </button>
-                <input
-                  type="range"
-                  min={0}
-                  max={1}
-                  step="0.05"
-                  value={isMuted ? 0 : volume}
-                  onChange={handleVolumeChange}
-                  aria-label="Volume Slider"
-                  aria-valuetext={`${Math.round(volumePct)}%`}
-                  className={styles.volumeSlider}
-                  style={{ "--fill": `${volumePct}%` } as React.CSSProperties}
-                />
-              </div>
+              <PlayerTransport
+                isLive={isLive}
+                canControl={canControl}
+                isPlaying={isPlayingLocal}
+                onPlayClick={handlePlayClick}
+                onSkip={handleSkip}
+                isMuted={isMuted}
+                volume={volume}
+                onToggleMute={toggleMute}
+                onVolumeChange={handleVolumeChange}
+              />
             </div>
 
             <div className={styles.cluster}>
-              {/* Captions, when the video has any. Per viewer, unlike speed.
-                  Not portalled, like the menus below, so it works in fullscreen. */}
-              {captionTracks.length > 0 && (
-                <DropdownMenu.Root modal={false}>
-                  <DropdownMenu.Trigger asChild>
-                    <button
-                      type="button"
-                      aria-label={
-                        captionTrack
-                          ? `Captions: ${captionTrack.label}`
-                          : "Captions off"
-                      }
-                      title="Captions (c)"
-                      className={`${styles.qualityBtn} ${captionTrack ? styles.captionsBtnOn : ""}`}
-                    >
-                      <Captions size={15} aria-hidden="true" />
-                    </button>
-                  </DropdownMenu.Trigger>
-                  <DropdownMenu.Content
-                    className={`${menuStyles.content} ${styles.captionsMenu}`}
-                    side="top"
-                    align="end"
-                    sideOffset={8}
-                  >
-                    <DropdownMenu.Label className={menuStyles.label}>
-                      Captions
-                    </DropdownMenu.Label>
-                    <DropdownMenu.Item
-                      className={menuStyles.item}
-                      onSelect={() =>
-                        updateCaptionPref({
-                          on: false,
-                          language: captionPref.language,
-                        })
-                      }
-                    >
-                      <span className={menuStyles.itemLabel}>Off</span>
-                      {!captionTrack && (
-                        <span className={menuStyles.itemCheck}>
-                          <Check size={14} />
-                        </span>
-                      )}
-                    </DropdownMenu.Item>
-                    {captionTracks.map((track) => (
-                      <DropdownMenu.Item
-                        key={track.id}
-                        className={menuStyles.item}
-                        onSelect={() =>
-                          updateCaptionPref({
-                            on: true,
-                            language: track.language,
-                          })
-                        }
-                      >
-                        <span className={menuStyles.itemLabel}>
-                          {track.label}
-                        </span>
-                        {captionTrack?.id === track.id && (
-                          <span className={menuStyles.itemCheck}>
-                            <Check size={14} />
-                          </span>
-                        )}
-                      </DropdownMenu.Item>
-                    ))}
-                  </DropdownMenu.Content>
-                </DropdownMenu.Root>
-              )}
-
-              {/* Playback speed (VOD only). Not portalled, like the quality
-                  menu below, so it still shows in fullscreen. */}
-              {!isLive && (
-                <DropdownMenu.Root modal={false}>
-                  <DropdownMenu.Trigger asChild disabled={!canControl}>
-                    <button
-                      type="button"
-                      aria-label={`Playback speed, ${formatRate(playbackRate)}`}
-                      title={
-                        canControl
-                          ? "Playback speed (Shift + < / >)"
-                          : "Only people who can control playback can change the speed"
-                      }
-                      className={`${styles.qualityBtn} ${playbackRate !== 1 ? styles.speedBtnActive : ""}`}
-                    >
-                      <Gauge size={13} aria-hidden="true" />
-                      {formatRate(playbackRate)}
-                    </button>
-                  </DropdownMenu.Trigger>
-                  <DropdownMenu.Content
-                    className={`${menuStyles.content} ${styles.speedMenu}`}
-                    side="top"
-                    align="end"
-                    sideOffset={8}
-                  >
-                    <DropdownMenu.Label className={menuStyles.label}>
-                      Speed
-                    </DropdownMenu.Label>
-                    {PLAYBACK_RATES.map((rate) => (
-                      <DropdownMenu.Item
-                        key={rate}
-                        className={menuStyles.item}
-                        onSelect={() => handleRateChange(rate)}
-                      >
-                        <span className={menuStyles.itemLabel}>
-                          {rate === 1 ? "Normal" : formatRate(rate)}
-                        </span>
-                        {playbackRate === rate && (
-                          <span className={menuStyles.itemCheck}>
-                            <Check size={14} />
-                          </span>
-                        )}
-                      </DropdownMenu.Item>
-                    ))}
-                  </DropdownMenu.Content>
-                </DropdownMenu.Root>
-              )}
-
-              {/* Quality Selector. Not portalled: in fullscreen only the player's
-                  own subtree is visible, so the menu has to live inside it. */}
-              {levels.length > 0 && (
-                <DropdownMenu.Root modal={false}>
-                  <DropdownMenu.Trigger asChild>
-                    <button
-                      type="button"
-                      aria-label="Video Quality Settings"
-                      className={styles.qualityBtn}
-                    >
-                      <ChevronUp
-                        size={12}
-                        aria-hidden="true"
-                        className={styles.qualityChevron}
-                      />
-                      {currentQualityLabel}
-                    </button>
-                  </DropdownMenu.Trigger>
-                  <DropdownMenu.Content
-                    className={`${menuStyles.content} ${styles.qualityMenu}`}
-                    side="top"
-                    align="end"
-                    sideOffset={8}
-                  >
-                    <DropdownMenu.Label className={menuStyles.label}>
-                      Quality
-                    </DropdownMenu.Label>
-                    <DropdownMenu.Item
-                      className={menuStyles.item}
-                      onSelect={() => setQualityLevel(-1)}
-                    >
-                      <span className={menuStyles.itemLabel}>Auto ABR</span>
-                      {currentLevel === -1 && (
-                        <span className={menuStyles.itemCheck}>
-                          <Check size={14} />
-                        </span>
-                      )}
-                    </DropdownMenu.Item>
-                    {levels.map((l) => (
-                      <DropdownMenu.Item
-                        key={l.index}
-                        className={menuStyles.item}
-                        onSelect={() => setQualityLevel(l.index)}
-                      >
-                        <span className={menuStyles.itemLabel}>
-                          {l.height ? `${l.height}p` : `Level ${l.index}`}
-                          <span className={styles.bitrate}>
-                            {" "}
-                            · {Math.round(l.bitrate / 1000)}k
-                          </span>
-                        </span>
-                        {currentLevel === l.index && (
-                          <span className={menuStyles.itemCheck}>
-                            <Check size={14} />
-                          </span>
-                        )}
-                      </DropdownMenu.Item>
-                    ))}
-                  </DropdownMenu.Content>
-                </DropdownMenu.Root>
-              )}
+              <PlayerSettingsMenus
+                isLive={isLive}
+                canControl={canControl}
+                captionTracks={captionTracks}
+                captionTrack={captionTrack}
+                onSelectCaption={(language) =>
+                  updateCaptionPref(
+                    language === null
+                      ? { on: false, language: captionPref.language }
+                      : { on: true, language },
+                  )
+                }
+                playbackRate={playbackRate}
+                onRateChange={handleRateChange}
+                levels={levels}
+                currentLevel={currentLevel}
+                currentQualityLabel={currentQualityLabel}
+                onSelectLevel={setQualityLevel}
+              />
 
               {/* Fullscreen */}
               <button

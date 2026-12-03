@@ -13,10 +13,17 @@ const TabsContext = React.createContext<{
   onValueChange: (value: string) => void
 }>({ value: "", onValueChange: () => {} })
 
-export function Tabs({ defaultValue, value: controlledValue, onValueChange, children, className, ...props }: TabsProps) {
+export function Tabs({
+  defaultValue,
+  value: controlledValue,
+  onValueChange,
+  children,
+  className,
+  ...props
+}: TabsProps) {
   const [internalValue, setInternalValue] = React.useState(defaultValue)
   const value = controlledValue !== undefined ? controlledValue : internalValue
-  
+
   const handleValueChange = (newVal: string) => {
     if (controlledValue === undefined) {
       setInternalValue(newVal)
@@ -38,7 +45,7 @@ export function TabsList({ className, ...props }: React.HTMLAttributes<HTMLDivEl
     <div
       className={cn(
         "inline-flex h-10 items-center justify-center rounded-lg bg-zinc-900/80 p-1 text-zinc-400 border border-zinc-800/80",
-        className
+        className,
       )}
       {...props}
     />
@@ -64,7 +71,7 @@ export function TabsTrigger({ className, value, children, ...props }: TabsTrigge
         isActive
           ? "bg-zinc-800 text-white shadow-sm border border-zinc-700/50"
           : "hover:text-zinc-200 hover:bg-zinc-800/30",
-        className
+        className,
       )}
       {...props}
     >

@@ -1,6 +1,17 @@
 import * as React from "react"
 import { useSearchParams } from "react-router-dom"
-import { Captions, Download, EllipsisVertical, FileUp, Plus, Radio, Settings2, Star, StarOff, Trash2 } from "lucide-react"
+import {
+  Captions,
+  Download,
+  EllipsisVertical,
+  FileUp,
+  Plus,
+  Radio,
+  Settings2,
+  Star,
+  StarOff,
+  Trash2,
+} from "lucide-react"
 import type { MediaAsset, MediaCaption } from "@/types/media"
 import { PageBody, PageHeader } from "@/components/layout/PageHeader"
 import { AddCaptionsDialog } from "@/components/content/AddCaptionsDialog"
@@ -10,7 +21,14 @@ import { Button } from "@/components/ui/button"
 import { IconButton } from "@/components/ui/icon-button"
 import { Menu } from "@/components/ui/menu"
 import { ConfirmDialog } from "@/components/ui/confirm-dialog"
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
 import { useCatalog, useVideoAsset } from "@/lib/contexts"
 import { useToast } from "@/hooks/useToast"
 import { errorMessage } from "@/lib/api"
@@ -47,7 +65,9 @@ export function VideoCaptionsPage() {
         <div className="mt-10 flex flex-col items-center text-center">
           <Radio className="h-10 w-10 text-zinc-600" aria-hidden="true" />
           <p className="mt-4 text-sm font-medium text-zinc-200">Live channels can't have caption tracks</p>
-          <p className="mt-1 max-w-md text-sm text-zinc-500">A live broadcast has no fixed timeline to time captions against.</p>
+          <p className="mt-1 max-w-md text-sm text-zinc-500">
+            A live broadcast has no fixed timeline to time captions against.
+          </p>
         </div>
       </PageBody>
     )
@@ -56,7 +76,9 @@ export function VideoCaptionsPage() {
   const toggleDefault = async (c: MediaCaption) => {
     try {
       await updateCaption(asset.id, c.id, { is_default: !c.is_default })
-      toast(c.is_default ? `${c.label} is no longer the default` : `${c.label} is now the default track`, { tone: "success" })
+      toast(c.is_default ? `${c.label} is no longer the default` : `${c.label} is now the default track`, {
+        tone: "success",
+      })
     } catch (err) {
       toast(`Couldn't update: ${errorMessage(err)}`, { tone: "error" })
     }
@@ -103,7 +125,13 @@ export function VideoCaptionsPage() {
         }
       />
 
-      <input ref={replaceInput} type="file" accept=".vtt,.srt,text/vtt,application/x-subrip" className="hidden" onChange={onReplaceFile} />
+      <input
+        ref={replaceInput}
+        type="file"
+        accept=".vtt,.srt,text/vtt,application/x-subrip"
+        className="hidden"
+        onChange={onReplaceFile}
+      />
 
       {captions.length === 0 ? (
         <div className="mt-8 flex flex-col items-center rounded-xl border border-dashed border-zinc-800 px-6 py-16 text-center">
@@ -125,10 +153,18 @@ export function VideoCaptionsPage() {
           <table className="w-full min-w-[640px] border-collapse text-left text-sm">
             <thead>
               <tr className="border-b border-zinc-800 text-xs text-zinc-400 [&>th]:py-3 [&>th]:font-medium">
-                <th scope="col" className="pr-4">Language</th>
-                <th scope="col" className="w-28 pr-4">Lines</th>
-                <th scope="col" className="w-32 pr-4">Default</th>
-                <th scope="col" className="w-40 pr-4">Last updated</th>
+                <th scope="col" className="pr-4">
+                  Language
+                </th>
+                <th scope="col" className="w-28 pr-4">
+                  Lines
+                </th>
+                <th scope="col" className="w-32 pr-4">
+                  Default
+                </th>
+                <th scope="col" className="w-40 pr-4">
+                  Last updated
+                </th>
                 <th scope="col" className="w-36 text-right">
                   <span className="sr-only">Actions</span>
                 </th>
@@ -185,7 +221,13 @@ export function VideoCaptionsPage() {
                             icon: c.is_default ? StarOff : Star,
                             onSelect: () => toggleDefault(c),
                           },
-                          { label: "Delete", icon: Trash2, destructive: true, separated: true, onSelect: () => setDeleting(c) },
+                          {
+                            label: "Delete",
+                            icon: Trash2,
+                            destructive: true,
+                            separated: true,
+                            onSelect: () => setDeleting(c),
+                          },
                         ]}
                         trigger={(props) => (
                           <IconButton {...props} label="More options" size="sm">
@@ -210,7 +252,11 @@ export function VideoCaptionsPage() {
           setAdding(false)
           const existing = captions.find((c) => c.language.toLowerCase() === language.toLowerCase())
           // Typing into a language that already has a track edits that track.
-          setEditing(existing ? { caption: existing, language: existing.language, label: existing.label } : { language, label, isDefault })
+          setEditing(
+            existing
+              ? { caption: existing, language: existing.language, label: existing.label }
+              : { language, label, isDefault },
+          )
         }}
       />
 
@@ -239,7 +285,15 @@ export function VideoCaptionsPage() {
   )
 }
 
-function TrackSettingsDialog({ asset, caption, onClose }: { asset: MediaAsset; caption: MediaCaption | null; onClose: () => void }) {
+function TrackSettingsDialog({
+  asset,
+  caption,
+  onClose,
+}: {
+  asset: MediaAsset
+  caption: MediaCaption | null
+  onClose: () => void
+}) {
   const { updateCaption } = useCatalog()
   const { toast } = useToast()
   const [language, setLanguage] = React.useState("")
@@ -280,10 +334,7 @@ function TrackSettingsDialog({ asset, caption, onClose }: { asset: MediaAsset; c
   }
 
   return (
-    <Dialog
-      open={!!caption}
-      onOpenChange={(o) => !o && !busy && close()}
-    >
+    <Dialog open={!!caption} onOpenChange={(o) => !o && !busy && close()}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Name and language</DialogTitle>
