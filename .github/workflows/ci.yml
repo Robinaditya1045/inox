@@ -32,14 +32,44 @@ jobs:
       - name: Install dependencies
         run: go mod download
 
+      - name: Check formatting
+        run: |
+          unformatted=$(gofmt -l .)
+          if [ -n "$unformatted" ]; then
+            echo "::error::These files need gofmt:"
+            echo "$unformatted"
+            exit 1
+          fi
+
       - name: Run go vet
         run: go vet ./...
 
       - name: Run backend tests
-        run: go test -v -race ./...
+        run: go test -v -race -covermode=atomic -coverprofile=coverage.out ./...
+
+      # A floor, not a target: it stops a change from quietly dropping a large
+      # share of the tested code. Raise it as coverage grows.
+      - name: Check coverage
+        env:
+          COVERAGE_FLOOR: '40'
+        run: |
+          total=$(go tool cover -func=coverage.out | awk '/^total:/ { sub("%", "", $3); print $3 }')
+          echo "### Backend coverage: ${total}% (floor ${COVERAGE_FLOOR}%)" >> "$GITHUB_STEP_SUMMARY"
+          if awk -v t="$total" -v f="$COVERAGE_FLOOR" 'BEGIN { exit !(t < f) }'; then
+            echo "::error::Backend coverage ${total}% is below the ${COVERAGE_FLOOR}% floor"
+            exit 1
+          fi
+
+      - name: Upload coverage profile
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-coverage
+          path: backend/coverage.out
+          if-no-files-found: ignore
 
   frontend-lint-and-typecheck:
-    name: Frontend Lint & Typecheck
+    name: Frontend Lint, Typecheck & Test
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -64,8 +94,11 @@ jobs:
       - name: Typecheck frontend
         run: npx tsc --noEmit -p tsconfig.app.json
 
+      - name: Test frontend
+        run: npm test
+
   admin-portal-lint-and-typecheck:
-    name: Admin Portal Lint & Typecheck
+    name: Admin Portal Lint, Typecheck & Test
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -89,6 +122,86 @@ jobs:
 
       - name: Typecheck admin-portal
         run: npx tsc --noEmit -p tsconfig.app.json
+
+      - name: Test admin-portal
+        run: npm test
+
+  # gofmt runs with the backend job; this covers what Prettier formats on commit
+  # (see lint-staged in package.json), for commits made without the hook.
+  format-check:
+    name: Prettier Format Check
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: 'npm'
+          cache-dependency-path: package-lock.json
+
+      # --ignore-scripts: the prepare script installs git hooks, which CI has no use for.
+      - name: Install Prettier
+        run: npm ci --ignore-scripts
+
+      - name: Check formatting
+        run: npx prettier --check "frontend/**/*.{ts,tsx,js,jsx,css,md}" "admin-portal/**/*.{ts,tsx,js,jsx,css,md}"
+
+  # Known vulnerabilities in dependencies. Deliberately not a gate on the deploy:
+  # an advisory published overnight would otherwise block an unrelated hotfix.
+  # A red run here is the signal to update (Dependabot opens the PRs).
+  dependency-audit:
+    name: Dependency Audit
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
+
+      - name: govulncheck (backend)
+        working-directory: backend
+        run: go run golang.org/x/vuln/cmd/govulncheck@v1.10.0 ./...
+
+      - name: npm audit (frontend)
+        if: always()
+        working-directory: frontend
+        run: npm audit --audit-level=high
+
+      - name: npm audit (admin-portal)
+        if: always()
+        working-directory: admin-portal
+        run: npm audit --audit-level=high
+
+  # The Kubernetes manifests are not deployed by this workflow, so nothing else
+  # would notice them drifting out of validity.
+  validate-infra:
+    name: Validate Infrastructure Config
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate Kubernetes manifests
+        env:
+          KUBECONFORM_VERSION: v0.7.0
+        run: |
+          curl -sSL "https://github.com/yannh/kubeconform/releases/download/${KUBECONFORM_VERSION}/kubeconform-linux-amd64.tar.gz" | tar xz kubeconform
+          kubectl kustomize deploy/kubernetes/base | ./kubeconform -strict -summary
+
+      - name: Validate Docker Compose files
+        run: |
+          docker compose -f docker-compose.yml config -q
+          # The production stack reads secrets from .env.prod, which is never
+          # committed; the example has every key it needs.
+          cp deploy/oracle/.env.prod.example deploy/oracle/.env.prod
+          docker compose --env-file deploy/oracle/.env.prod -f deploy/oracle/docker-compose.prod.yml config -q
 
   # ---------------------------------------------------------------------------
   # Continuous deployment to the Oracle Cloud VM.
@@ -149,6 +262,7 @@ jobs:
       - build-backend-image
       - frontend-lint-and-typecheck
       - admin-portal-lint-and-typecheck
+      - format-check
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     permissions:
@@ -191,8 +305,6 @@ jobs:
           ADMIN_BASE_PATH: /admin/
           VITE_API_BASE_URL: https://140.238.248.49.sslip.io/api/v1
           VITE_TELEMETRY_WS_URL: wss://140.238.248.49.sslip.io/api/v1/admin/telemetry/ws
-          VITE_ENABLE_DEMO_MODE: 'false'
-          VITE_LOG_LEVEL: info
         run: |
           npm ci
           npm run build
