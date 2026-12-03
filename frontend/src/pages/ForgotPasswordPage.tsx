@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
-import { Mail, ArrowRight, ArrowLeft, MailCheck } from "lucide-react";
+import { Mail, ArrowRight, ArrowLeft, KeyRound, MailX } from "lucide-react";
 import { apiClient as api, APIError } from "../api/client";
 import { TextField } from "../components/common/TextField";
 import { Button } from "../components/common/Button";
@@ -51,33 +51,54 @@ export const ForgotPasswordPage: React.FC = () => {
     </Link>
   );
 
-  if (success) {
+  // The server sends no email yet. Outside production it hands the token back
+  // for this page to show; in production it never does, so there is no way to
+  // reset from here, and the page says so rather than promise a message.
+  if (success && !token) {
     return (
-      <AuthLayout title="Check your inbox" footer={backToLogin}>
+      <AuthLayout title="Password reset unavailable" footer={backToLogin}>
         <EmptyState
           compact
-          tone="accent"
-          icon={<MailCheck size={22} />}
-          title="Reset link on its way"
-          description="If an account exists for that address, we've sent a link to reset your password."
+          icon={<MailX size={22} />}
+          title="We can't email you a reset link"
+          description="This server doesn't send email yet, so passwords can't be reset from here."
         />
-
-        {token && (
-          <div className={styles.token}>
-            <span className={styles.tokenLabel}>Demo token</span>
-            {token}
-          </div>
-        )}
 
         <Button
           size="lg"
           fullWidth
           trailingIcon={<ArrowRight size={16} />}
-          onClick={() =>
-            navigate(token ? `/reset-password?token=${token}` : "/login")
-          }
+          onClick={() => navigate("/login")}
         >
-          {token ? "Continue to Reset" : "Return to Sign In"}
+          Return to Sign In
+        </Button>
+      </AuthLayout>
+    );
+  }
+
+  if (success) {
+    return (
+      <AuthLayout title="Reset your password" footer={backToLogin}>
+        <EmptyState
+          compact
+          tone="accent"
+          icon={<KeyRound size={22} />}
+          title="Reset token ready"
+          description="This server doesn't send email yet, so here is the token instead. If an account exists for that address, it resets its password."
+        />
+
+        <div className={styles.token}>
+          <span className={styles.tokenLabel}>Demo token</span>
+          {token}
+        </div>
+
+        <Button
+          size="lg"
+          fullWidth
+          trailingIcon={<ArrowRight size={16} />}
+          onClick={() => navigate(`/reset-password?token=${token}`)}
+        >
+          Continue to Reset
         </Button>
       </AuthLayout>
     );

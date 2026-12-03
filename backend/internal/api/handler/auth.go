@@ -303,10 +303,11 @@ func (h *AuthHandler) ForgotPassword(w http.ResponseWriter, r *http.Request) {
 	resp := map[string]string{
 		"message": "If an account exists, a reset token has been generated.",
 	}
-	// There is no mail delivery yet, so outside production the token comes back
-	// in the response for the viewer to show. Never in production: whoever asked
-	// could then reset the password of any address they know, admins included,
-	// and an empty token would also reveal which addresses have accounts.
+	// There is no mail delivery yet, so in development the token comes back in
+	// the response for the viewer to show. Never in production or staging
+	// (config.IsProd, which isProd carries): whoever asked could then reset the
+	// password of any address they know, admins included, and an empty token
+	// would also reveal which addresses have accounts.
 	if !h.isProd {
 		resp["token"] = token
 	}

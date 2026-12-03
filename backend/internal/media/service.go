@@ -235,11 +235,17 @@ func (s *mediaService) DeleteMedia(ctx context.Context, id string) error {
 		return err
 	}
 	// Uploads keep their original under raw/. External links and live channels
-	// point elsewhere and leave nothing of ours to delete. (filepath.Base used to be
-	// taken here, which named a root-level key that never exists, so every upload's
-	// original outlived its asset.)
+	// usually point elsewhere and leave nothing of ours to delete. (filepath.Base
+	// used to be taken here, which named a root-level key that never exists, so
+	// every upload's original outlived its asset.)
+	//
+	// Upload keys are unique, but an external link can be registered to one of
+	// our own files, and then two assets share the object. It goes only once no
+	// asset refers to it any more; if that cannot be checked, it stays.
 	if key := extractStorageKey(asset.SourceURL); strings.HasPrefix(key, "raw/") {
-		_ = s.storage.DeleteFile(ctx, key)
+		if other, err := s.repo.FindAssetIDByMediaURL(ctx, asset.SourceURL, key); err == nil && other == "" {
+			_ = s.storage.DeleteFile(ctx, key)
+		}
 	}
 	// Posters stored here, uploaded or captured, are named thumbs/<asset id>-...;
 	// a linked poster is someone else's file.
