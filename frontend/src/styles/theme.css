@@ -235,6 +235,9 @@
   --mobile-nav-height: 60px;
   --content-max-width: 1120px;
   --drawer-width: min(86vw, 300px);
+  /* The round cameras in the corners of a full-screen picture */
+  --corner-camera-size: clamp(88px, 18vmin, 220px);
+  --corner-camera-inset: var(--space-6);
 
   /* ── Z-Index ────────────────────────────────────────────── */
   --z-base: 0;

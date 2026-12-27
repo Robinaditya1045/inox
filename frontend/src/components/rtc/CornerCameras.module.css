@@ -1,0 +1,33 @@
+.circle {
+  position: absolute;
+  bottom: var(--corner-camera-bottom, var(--corner-camera-inset));
+  z-index: 5;
+  width: var(--corner-camera-size);
+  height: var(--corner-camera-size);
+  border-radius: var(--radius-full);
+  overflow: hidden;
+  background: var(--color-canvas-deep);
+  box-shadow:
+    0 0 0 2px var(--color-media-edge),
+    var(--shadow-raised);
+  pointer-events: none;
+  animation: var(--animate-scale-in);
+  transition:
+    bottom var(--duration-slow) var(--ease-out),
+    box-shadow var(--transition-normal);
+}
+
+/* Clear of a phone's notch when it is held sideways */
+.left {
+  left: max(var(--corner-camera-inset), env(safe-area-inset-left));
+}
+
+.right {
+  right: max(var(--corner-camera-inset), env(safe-area-inset-right));
+}
+
+.speaking {
+  box-shadow:
+    0 0 0 3px var(--color-speaking),
+    var(--shadow-raised);
+}

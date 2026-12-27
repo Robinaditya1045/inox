@@ -21,12 +21,15 @@ import { MediaLibraryPicker } from "../components/player/MediaLibraryPicker";
 import { PlaybackQueueBar } from "../components/player/PlaybackQueueBar";
 import { ChatPanel } from "../components/chat/ChatPanel";
 import { MemberList } from "../components/room/MemberList";
+import { CameraPanel } from "../components/room/CameraPanel";
 import { AudioRenderer } from "../components/rtc/AudioRenderer";
+import { CornerCameras } from "../components/rtc/CornerCameras";
 import { RoomSidebar, type RoomChannel } from "../components/room/RoomSidebar";
 import { RoomHeader, type SidePanelTab } from "../components/room/RoomHeader";
 import { VoiceStage } from "../components/room/VoiceStage";
 import { MessageSquare, RotateCcw, ShieldAlert, Users, X } from "lucide-react";
 import { tabIds } from "../utils/tabs";
+import { pickCornerCameras, togglePinnedCamera } from "../utils/cornerCameras";
 import type { WSRemovedFromRoomPayload } from "../types/ws";
 import type { RoomArrival } from "../contexts/playerSync.context";
 import shellStyles from "../components/room/VideoRoomShell.module.css";
@@ -114,6 +117,21 @@ export const RoomPage: React.FC = () => {
     resumePlayback,
   } = usePlayerSync();
   const { members, onlineCount } = usePresence();
+
+  // Full screen hides the side panel, so two of its cameras move into the
+  // corners of the picture. Which two is this viewer's choice alone.
+  const [pinnedCameras, setPinnedCameras] = useState<string[]>([]);
+  const corners = pickCornerCameras(rtc.peers, pinnedCameras);
+  const cornerCameras =
+    corners.left || corners.right ? (
+      <CornerCameras {...corners} speakingIds={rtc.speakingIds} />
+    ) : null;
+  const toggleCameraPin = (userId: string) => {
+    const cameraIds = rtc.peers
+      .filter((peer) => peer.isCameraOn)
+      .map((peer) => peer.userId);
+    setPinnedCameras((prev) => togglePinnedCamera(prev, userId, cameraIds));
+  };
 
   // Whoever opens an empty room decides what it watches, so the library is
   // waiting for them, with what the room was left on at the top. Offered once
@@ -360,7 +378,10 @@ export const RoomPage: React.FC = () => {
 
           {activeChannel === "voice" && (
             <div key="voice" className={shellStyles.channelView}>
-              <VoiceStage roomId={activeRoom?.id} />
+              <VoiceStage
+                roomId={activeRoom?.id}
+                cornerCameras={cornerCameras}
+              />
             </div>
           )}
 
@@ -381,6 +402,7 @@ export const RoomPage: React.FC = () => {
                       ? () => openLibrary()
                       : undefined
                   }
+                  cornerCameras={cornerCameras}
                 />
               </div>
               <PlaybackQueueBar />
@@ -433,6 +455,14 @@ export const RoomPage: React.FC = () => {
               <X size={18} />
             </IconButton>
           </div>
+
+          {/* The voice stage already shows every camera itself */}
+          {activeChannel !== "voice" && (
+            <CameraPanel
+              pinnedIds={pinnedCameras}
+              onTogglePin={toggleCameraPin}
+            />
+          )}
 
           {/* The member list stays mounted while chat is showing so it keeps its
               invite draft and scroll position. */}

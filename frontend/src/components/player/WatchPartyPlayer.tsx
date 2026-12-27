@@ -18,6 +18,7 @@ import {
 import { logger } from "../../utils/logger";
 import { PlayerScrubber } from "./PlayerScrubber";
 import {
+  CircleUserRound,
   Layers,
   Maximize2,
   Minimize2,
@@ -42,6 +43,8 @@ import styles from "./WatchPartyPlayer.module.css";
 
 interface WatchPartyPlayerProps {
   onOpenLibrary?: () => void;
+  /** Drawn over the picture in full screen, where the side panel is out of view */
+  cornerCameras?: React.ReactNode;
 }
 
 // Backoff for restarting a stream once hls.js has given up on it. A fatal network
@@ -110,6 +113,7 @@ function readCaptionPreference(): CaptionPreference {
 
 export const WatchPartyPlayer: React.FC<WatchPartyPlayerProps> = ({
   onOpenLibrary,
+  cornerCameras,
 }) => {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -121,6 +125,7 @@ export const WatchPartyPlayer: React.FC<WatchPartyPlayerProps> = ({
   const [volume, setVolume] = useState(1);
   const [isMuted, setIsMuted] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [showCameras, setShowCameras] = useState(true);
   const [showControls, setShowControls] = useState(true);
   const [currentLevel, setCurrentLevel] = useState(-1); // -1 = auto ABR
   const [levels, setLevels] = useState<QualityLevel[]>([]);
@@ -666,11 +671,21 @@ export const WatchPartyPlayer: React.FC<WatchPartyPlayerProps> = ({
     if (!containerRef.current) return;
     if (!document.fullscreenElement) {
       containerRef.current.requestFullscreen().catch(() => {});
-      setIsFullscreen(true);
     } else {
       document.exitFullscreen().catch(() => {});
-      setIsFullscreen(false);
     }
+  }, []);
+
+  // Read from the browser rather than from the button: Escape leaves full
+  // screen too, and the voice stage has a full screen of its own.
+  useEffect(() => {
+    const onChange = () =>
+      setIsFullscreen(
+        !!containerRef.current &&
+          document.fullscreenElement === containerRef.current,
+      );
+    document.addEventListener("fullscreenchange", onChange);
+    return () => document.removeEventListener("fullscreenchange", onChange);
   }, []);
 
   const handleMouseMove = useCallback(() => {
@@ -753,6 +768,7 @@ export const WatchPartyPlayer: React.FC<WatchPartyPlayerProps> = ({
   const controlsVisible = showControls || !isPlayingLocal;
   const canControl = permissions.can_control_playback;
   const hasMedia = !!mediaUrl;
+  const camerasVisible = isFullscreen && showCameras && !!cornerCameras;
 
   return (
     <div
@@ -763,6 +779,7 @@ export const WatchPartyPlayer: React.FC<WatchPartyPlayerProps> = ({
       aria-label="Inox WatchParty Video Player"
       className={styles.container}
       data-controls={controlsVisible ? "shown" : "hidden"}
+      data-cameras={camerasVisible || undefined}
     >
       {/* Top Status Bar */}
       <div className={`${styles.topBar} ${styles.chrome}`}>
@@ -827,6 +844,8 @@ export const WatchPartyPlayer: React.FC<WatchPartyPlayerProps> = ({
         onPlayClick={handlePlayClick}
         onOpenLibrary={onOpenLibrary}
       />
+
+      {camerasVisible && cornerCameras}
 
       {/* Up next: announced over the last stretch of a queued video, the way
           a streaming service lines up the next episode. */}
@@ -911,6 +930,19 @@ export const WatchPartyPlayer: React.FC<WatchPartyPlayerProps> = ({
                 currentQualityLabel={currentQualityLabel}
                 onSelectLevel={setQualityLevel}
               />
+
+              {isFullscreen && cornerCameras && (
+                <button
+                  type="button"
+                  onClick={() => setShowCameras((shown) => !shown)}
+                  aria-label="Show cameras"
+                  aria-pressed={showCameras}
+                  title={showCameras ? "Hide cameras" : "Show cameras"}
+                  className={`${styles.iconBtn} ${showCameras ? styles.iconBtnOn : ""}`}
+                >
+                  <CircleUserRound size={18} aria-hidden="true" />
+                </button>
+              )}
 
               {/* Fullscreen */}
               <button

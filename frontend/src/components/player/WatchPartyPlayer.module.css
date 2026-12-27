@@ -415,6 +415,11 @@
   color: var(--color-danger-text);
 }
 
+.iconBtnOn {
+  color: var(--color-text-primary);
+  background: var(--color-fill-active);
+}
+
 /* Skip ±10s: the seconds sit inside the circular arrow, like most players */
 .skipBtn {
   position: relative;
@@ -797,5 +802,41 @@
 @media (max-width: 640px) {
   .upNextPoster {
     display: none;
+  }
+}
+
+/* ── Corner cameras (full screen) ─────────────────────────
+   Two round cameras hold the bottom corners. They ride above the control bar
+   while it shows and settle into the corners with it gone; captions keep to the
+   space between them, and the up-next card sits on top of the right one. */
+.container[data-cameras] {
+  --corner-camera-bottom: calc(var(--space-3) + 92px);
+}
+
+.container[data-cameras][data-controls="hidden"] {
+  --corner-camera-bottom: var(--corner-camera-inset);
+}
+
+.container[data-cameras] .captions {
+  max-width: min(
+    52rem,
+    100% - 2 * (var(--corner-camera-size) + var(--corner-camera-inset)) -
+      var(--space-8)
+  );
+}
+
+.container[data-cameras] .upNext {
+  bottom: calc(
+    var(--corner-camera-bottom) + var(--corner-camera-size) + var(--space-3)
+  );
+}
+
+/* Too narrow for a line of text between them, so captions go above */
+@media (max-width: 767px) {
+  .container[data-cameras] .captions {
+    max-width: 88%;
+    bottom: calc(
+      var(--corner-camera-bottom) + var(--corner-camera-size) + var(--space-2)
+    );
   }
 }

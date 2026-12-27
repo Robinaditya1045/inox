@@ -1,0 +1,128 @@
+/* Sits between the side panel's tab bar and its body. Capped so that however
+   many cameras are on, the member list or chat below keeps most of the panel. */
+.grid {
+  flex-shrink: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+  max-height: 45%;
+  padding: var(--space-2);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-bottom: 1px solid var(--color-border-subtle);
+  animation: var(--animate-fade-in);
+}
+
+.grid[data-count="many"] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.tile {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 16 / 9;
+  border-radius: var(--radius-lg);
+  border: 2px solid transparent;
+  background: var(--color-surface-2);
+  overflow: hidden;
+  transition: border-color var(--transition-fast);
+  animation: var(--animate-scale-in);
+}
+
+/* Two to a row, a wide tile would be too short to make out a face */
+.grid[data-count="many"] .tile {
+  aspect-ratio: 4 / 3;
+}
+
+/* On a short window two stacked cameras would crowd out the chat */
+@media (max-height: 860px) {
+  .grid[data-count="2"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .grid[data-count="2"] .tile {
+    aspect-ratio: 4 / 3;
+  }
+}
+
+.speaking {
+  border-color: var(--color-speaking);
+}
+
+.nameplate {
+  position: absolute;
+  left: var(--space-1);
+  bottom: var(--space-1);
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  max-width: calc(100% - var(--space-2));
+  padding: var(--space-0-5) var(--space-1-5);
+  border-radius: var(--radius-sm);
+  background: var(--color-media-scrim-strong);
+  color: var(--color-on-media);
+  font-size: var(--text-micro);
+  font-weight: 600;
+}
+
+.name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.muted {
+  flex-shrink: 0;
+  color: var(--color-danger-text);
+}
+
+/* Two classes deep, so it beats IconButton's own colours whichever stylesheet
+   the bundler emits first. */
+.tile .pin {
+  position: absolute;
+  top: var(--space-1);
+  right: var(--space-1);
+  background: var(--color-media-scrim-strong);
+  color: var(--color-on-media);
+  opacity: 0;
+  transition: opacity var(--transition-fast);
+}
+
+.tile:hover .pin,
+.tile .pin:focus-visible,
+.tile .pin[aria-pressed="true"] {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .tile .pin {
+    opacity: 1;
+  }
+}
+
+/* ── Not in the call ───────────────────────────────────────── */
+.prompt {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--color-border-subtle);
+  font-size: var(--text-meta);
+  color: var(--color-text-secondary);
+  animation: var(--animate-fade-in);
+}
+
+.promptIcon {
+  flex-shrink: 0;
+  color: var(--color-accent-text);
+}
+
+.promptText {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

@@ -1,10 +1,13 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useRTC } from "../../hooks/useRTC";
 import { usePermissions } from "../../hooks/usePermissions";
+import { useVideoStream } from "../../hooks/useVideoStream";
 import { Avatar } from "../common/Avatar";
 import { Tooltip } from "../common/Tooltip";
+import { CameraVideo } from "../rtc/CameraVideo";
 import type { VoicePeer } from "../../types/rtc";
 import {
+  CircleUserRound,
   Headphones,
   HeadphoneOff,
   Maximize2,
@@ -26,24 +29,8 @@ import styles from "./VoiceStage.module.css";
 
 interface VoiceStageProps {
   roomId: string | undefined;
-}
-
-/** Attaches a stream to a <video>; srcObject has no attribute to render. */
-function useVideoStream(stream: MediaStream) {
-  const ref = useRef<HTMLVideoElement | null>(null);
-
-  useEffect(() => {
-    const element = ref.current;
-    if (element && element.srcObject !== stream) {
-      element.srcObject = stream;
-      // A track can arrive well after the click that started the call, which is
-      // late enough for autoplay to be refused; play() surfaces that instead of
-      // leaving a silently frozen frame.
-      element.play().catch(() => {});
-    }
-  }, [stream]);
-
-  return ref;
+  /** Drawn over a full-screen presentation, which the filmstrip is not part of */
+  cornerCameras?: React.ReactNode;
 }
 
 /** A live screen share. Muted for the person sharing it, who would otherwise
@@ -61,26 +48,6 @@ const ScreenView: React.FC<{ stream: MediaStream; isLocal: boolean }> = ({
       playsInline
       muted={isLocal}
       className={styles.screenVideo}
-    />
-  );
-};
-
-/** Someone's camera. Always muted: their voice comes from the microphone track,
- *  and a muted video is one the browser will start without a fresh click. Your
- *  own preview is mirrored, the way every call shows you to yourself. */
-const CameraView: React.FC<{ stream: MediaStream; isLocal: boolean }> = ({
-  stream,
-  isLocal,
-}) => {
-  const ref = useVideoStream(stream);
-
-  return (
-    <video
-      ref={ref}
-      autoPlay
-      playsInline
-      muted
-      className={`${styles.cameraVideo} ${isLocal ? styles.cameraMirrored : ""}`}
     />
   );
 };
@@ -113,7 +80,7 @@ const ParticipantTile: React.FC<TileProps> = ({
       {/* The avatar stands in until the first frames arrive, and again once
           the roster says the camera is off. */}
       {peer.isCameraOn && peer.cameraStream ? (
-        <CameraView stream={peer.cameraStream} isLocal={peer.isLocal} />
+        <CameraVideo stream={peer.cameraStream} isLocal={peer.isLocal} />
       ) : (
         <span className={styles.avatarWrap}>
           <Avatar
@@ -176,7 +143,10 @@ const ParticipantTile: React.FC<TileProps> = ({
   );
 };
 
-export const VoiceStage: React.FC<VoiceStageProps> = ({ roomId }) => {
+export const VoiceStage: React.FC<VoiceStageProps> = ({
+  roomId,
+  cornerCameras,
+}) => {
   const {
     connectionState,
     peers,
@@ -196,6 +166,8 @@ export const VoiceStage: React.FC<VoiceStageProps> = ({ roomId }) => {
 
   const [pinnedId, setPinnedId] = useState<string | null>(null);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [showCameras, setShowCameras] = useState(true);
+  const camerasVisible = isFullscreen && showCameras && !!cornerCameras;
   const stageRef = useRef<HTMLDivElement | null>(null);
 
   const inVoice = connectionState === "connected";
@@ -378,7 +350,11 @@ export const VoiceStage: React.FC<VoiceStageProps> = ({ roomId }) => {
     return (
       <div className={styles.shell}>
         <div className={styles.body}>
-          <div className={styles.stageMain} ref={stageRef}>
+          <div
+            className={styles.stageMain}
+            ref={stageRef}
+            data-cameras={camerasVisible || undefined}
+          >
             {presenter.screenStream ? (
               <ScreenView
                 stream={presenter.screenStream}
@@ -390,6 +366,8 @@ export const VoiceStage: React.FC<VoiceStageProps> = ({ roomId }) => {
                 <span>Waiting for {presenter.username}&apos;s screen…</span>
               </div>
             )}
+
+            {camerasVisible && cornerCameras}
 
             <span className={styles.presenterChip}>
               <ScreenShare
@@ -431,6 +409,18 @@ export const VoiceStage: React.FC<VoiceStageProps> = ({ roomId }) => {
                   ) : (
                     <Pin size={15} />
                   )}
+                </button>
+              )}
+              {isFullscreen && cornerCameras && (
+                <button
+                  type="button"
+                  className={styles.stageBtn}
+                  onClick={() => setShowCameras((shown) => !shown)}
+                  aria-label="Show cameras"
+                  aria-pressed={showCameras}
+                  title={showCameras ? "Hide cameras" : "Show cameras"}
+                >
+                  <CircleUserRound size={15} />
                 </button>
               )}
               <button
