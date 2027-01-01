@@ -43,6 +43,7 @@ export const MemberList: React.FC = () => {
   const { user } = useAuth();
   const avatarOf = useKnownAvatars();
   const { permissions, inviteUser, activeRoom } = useRoom();
+  const isTable = activeRoom?.kind === "game";
   const {
     peers: voicePeers,
     speakingIds,
@@ -138,7 +139,7 @@ export const MemberList: React.FC = () => {
         <div className={styles.inviteSection}>
           <label className={styles.inviteHeader} htmlFor="member-invite-input">
             <UserPlus size={14} aria-hidden="true" />
-            Invite to room
+            Invite to {isTable ? "table" : "room"}
           </label>
           <form onSubmit={handleInvite} className={styles.inviteForm}>
             <input
@@ -427,7 +428,7 @@ export const MemberList: React.FC = () => {
                                 <UserMinus size={15} />
                               </span>
                               <span className={menuStyles.itemLabel}>
-                                Kick from room
+                                Kick from {isTable ? "table" : "room"}
                               </span>
                             </DropdownMenu.Item>
                           </DropdownMenu.Content>

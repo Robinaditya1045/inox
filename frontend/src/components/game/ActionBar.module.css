@@ -1,0 +1,103 @@
+.bar {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.words {
+  flex: 1;
+  min-width: 0;
+}
+
+.title {
+  font-size: var(--text-body);
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--color-text-primary);
+  text-wrap: pretty;
+}
+
+.mine .title {
+  color: var(--color-accent-text);
+}
+
+.note {
+  margin-top: 2px;
+  font-size: var(--text-meta);
+  line-height: 1.35;
+  color: var(--color-text-secondary);
+  font-variant-numeric: tabular-nums;
+  text-wrap: pretty;
+}
+
+.buttons {
+  display: flex;
+  gap: var(--space-2);
+  flex-shrink: 0;
+}
+
+/* The same place for the same number of buttons, whatever they say */
+.mine .buttons > * {
+  min-width: 116px;
+}
+
+.buttons > * {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── A phone held upright ───────────────────────────────────
+   The dock (TablePage) is a grid there: words beside my cards, buttons along the bottom
+   where the thumb is. */
+@media (max-width: 640px) {
+  .bar {
+    display: contents;
+  }
+
+  .words {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .buttons {
+    grid-column: 1 / -1;
+    grid-row: 3;
+  }
+
+  .buttons > *,
+  .mine .buttons > * {
+    flex: 1;
+    min-width: 0;
+    padding-inline: var(--space-2);
+  }
+}
+
+/* ── A phone on its side ────────────────────────────────── */
+@media (max-height: 520px) and (min-width: 641px) {
+  .bar {
+    display: contents;
+  }
+
+  .words {
+    flex: none;
+  }
+
+  .title {
+    font-size: var(--text-compact);
+  }
+
+  .buttons {
+    flex-direction: column;
+    margin-top: auto;
+  }
+
+  .buttons > * {
+    height: 40px;
+  }
+
+  /* While I choose how much, they share a line */
+  form + .words + .buttons {
+    flex-direction: row;
+  }
+}

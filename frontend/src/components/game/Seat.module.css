@@ -1,0 +1,299 @@
+/* Measured in the table's own pixels: 132 x 98 lying down, 88 x 84 standing up
+   (SEAT_SIZE in utils/poker/seats.ts). The table scales all of it. */
+.seat {
+  --face: 50px;
+  --card-width: 34px;
+  --plate-height: 48px;
+  position: absolute;
+  width: 132px;
+  height: 98px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transform: translate(-50%, -50%);
+  list-style: none;
+}
+
+:global([data-shape="tall"]) .seat {
+  --face: 38px;
+  --card-width: 26px;
+  --plate-height: 46px;
+  width: 88px;
+  height: 84px;
+}
+
+/* ── The person and their cards ───────────────────────────── */
+.crown {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  height: var(--face);
+}
+
+.person {
+  position: relative;
+  z-index: var(--z-raised);
+  width: var(--face);
+  height: var(--face);
+  flex-shrink: 0;
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--color-canvas);
+  box-shadow: 0 0 0 2px var(--color-felt-edge);
+  transition: box-shadow var(--transition-fast);
+}
+
+.person > * {
+  width: 100%;
+  height: 100%;
+  font-size: calc(var(--face) * 0.36);
+}
+
+.speaking .person {
+  box-shadow: 0 0 0 3px var(--color-speaking);
+}
+
+.muted {
+  position: absolute;
+  z-index: calc(var(--z-raised) + 1);
+  top: 0;
+  left: 50%;
+  width: 18px;
+  height: 18px;
+  display: grid;
+  place-items: center;
+  margin-left: calc(var(--face) * -0.62);
+  border-radius: 50%;
+  background: var(--color-canvas);
+  color: var(--color-danger-text);
+}
+
+/* With cards beside it the face has moved to the left */
+.muted:has(+ .cards) {
+  left: calc(var(--face) * 0.14);
+  margin-left: 0;
+}
+
+.cards {
+  display: flex;
+  gap: 2px;
+  margin-left: calc(var(--face) * -0.3);
+  animation: var(--animate-rise-in);
+}
+
+/* Turned up, they lie in front of the face, and clear of the tag below them */
+.known {
+  z-index: calc(var(--z-raised) + 1);
+  transform: translateY(calc(var(--card-width) * -0.3));
+}
+
+/* ── Name and chips ───────────────────────────────────────── */
+.plate {
+  position: relative;
+  z-index: var(--z-raised);
+  width: 100%;
+  height: var(--plate-height);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  /* The name has room between what hangs over the top and the clock at the bottom */
+  padding: 5px var(--space-2) 3px;
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-3);
+  border: 1px solid var(--color-border-default);
+  box-shadow: var(--shadow-card), var(--shadow-inset-highlight);
+  color: var(--color-text-secondary);
+  line-height: 1.25;
+  transition: border-color var(--transition-fast);
+}
+
+.plateButton {
+  cursor: pointer;
+}
+
+.plateButton:hover,
+.plateButton[data-state="open"] {
+  border-color: var(--color-border-strong);
+  background: var(--color-surface-4);
+}
+
+.name {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  max-width: 100%;
+  font-size: var(--text-label);
+  font-weight: 500;
+}
+
+.name svg {
+  flex-shrink: 0;
+  color: var(--color-warning);
+}
+
+.nameText {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chips {
+  font-size: var(--text-compact);
+  font-weight: 700;
+  color: var(--color-text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+:global([data-shape="tall"]) .plate {
+  padding-inline: var(--space-1);
+}
+
+:global([data-shape="tall"]) .chips {
+  font-size: var(--text-meta);
+}
+
+/* ── Whose turn ───────────────────────────────────────────── */
+.turn .plate {
+  border-color: var(--color-accent);
+  box-shadow:
+    0 0 0 1px var(--color-accent),
+    var(--shadow-raised);
+}
+
+.clock {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+}
+
+/* ── What they did last ───────────────────────────────────── */
+.tag {
+  position: absolute;
+  z-index: calc(var(--z-raised) + 1);
+  top: calc(var(--face) - 1px);
+  max-width: 100%;
+  padding: 1px var(--space-1-5);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transform: translateY(-50%);
+  border-radius: var(--radius-full);
+  background: var(--color-canvas);
+  border: 1px solid var(--color-border-strong);
+  color: var(--color-text-primary);
+  font-size: var(--text-micro);
+  font-weight: 600;
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+  animation: var(--animate-fade-in);
+}
+
+.time {
+  border-color: var(--color-accent);
+  color: var(--color-accent-text);
+}
+
+.win {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: var(--color-text-on-primary);
+}
+
+.button {
+  position: absolute;
+  z-index: calc(var(--z-raised) + 1);
+  right: -6px;
+  bottom: calc(var(--plate-height) - 9px);
+  width: 18px;
+  height: 18px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--color-card);
+  color: var(--color-card-dark);
+  box-shadow: 0 0 0 1px var(--color-card-edge);
+  font-size: var(--text-micro);
+  font-weight: 800;
+  line-height: 1;
+}
+
+/* ── Out of it ────────────────────────────────────────────── */
+.notPlaying .person,
+.notPlaying .plate {
+  opacity: 0.55;
+}
+
+.away .person {
+  filter: grayscale(1);
+}
+
+/* ── An empty chair ───────────────────────────────────────── */
+.empty {
+  justify-content: center;
+}
+
+.sit,
+.free {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  max-width: 100%;
+  font-size: var(--text-label);
+  font-weight: 600;
+  text-align: center;
+  line-height: 1.2;
+}
+
+.sit {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: var(--color-surface-2);
+  border: 1.5px dashed var(--color-border-strong);
+  color: var(--color-text-primary);
+  cursor: pointer;
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast),
+    transform var(--transition-instant);
+}
+
+.sit:hover {
+  background: var(--color-surface-4);
+  border-style: solid;
+}
+
+.sit:active {
+  transform: scale(0.95);
+}
+
+.sit:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.free {
+  position: relative;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--color-surface-1);
+  border: 1px solid var(--color-border-default);
+  color: var(--color-text-disabled);
+  font-weight: 500;
+}
+
+.holder {
+  position: absolute;
+  top: 100%;
+  width: max-content;
+  max-width: 120px;
+  margin-top: var(--space-1);
+  color: var(--color-text-secondary);
+}

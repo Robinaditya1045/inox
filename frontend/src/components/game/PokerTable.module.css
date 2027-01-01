@@ -1,0 +1,105 @@
+.table {
+  position: relative;
+  flex-shrink: 0;
+  user-select: none;
+}
+
+/* A brushed steel rim around a darker well */
+.felt {
+  position: absolute;
+  inset: 11% 9%;
+  border-radius: 200px;
+  background: radial-gradient(
+    ellipse at 50% 35%,
+    color-mix(in srgb, var(--color-felt-edge) 55%, var(--color-felt)),
+    var(--color-felt) 70%
+  );
+  border: 7px solid var(--color-felt-edge);
+  box-shadow:
+    0 0 0 1px var(--color-border-default),
+    inset 0 2px 10px var(--color-canvas-deep),
+    var(--shadow-raised);
+}
+
+.table[data-shape="tall"] .felt {
+  inset: 8% 12%;
+  border-width: 6px;
+}
+
+.seats {
+  position: static;
+  margin: 0;
+  padding: 0;
+}
+
+/* ── The middle ───────────────────────────────────────────── */
+.middle {
+  --card-width: 52px;
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 300px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1-5);
+  transform: translate(-50%, -50%);
+  text-align: center;
+}
+
+.table[data-shape="tall"] .middle {
+  --card-width: 46px;
+  width: 150px;
+  gap: var(--space-1);
+}
+
+.emblem {
+  color: var(--color-text-disabled);
+}
+
+.stakes,
+.pot {
+  font-size: var(--text-compact);
+  color: var(--color-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.pot strong {
+  font-size: var(--text-subhead);
+  font-weight: 700;
+  color: var(--color-text-primary);
+}
+
+.pots {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 var(--space-3);
+  font-size: var(--text-label);
+  color: var(--color-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.board {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  list-style: none;
+}
+
+.table[data-shape="tall"] .board {
+  gap: var(--space-1);
+}
+
+.slot {
+  width: var(--card-width);
+  height: calc(var(--card-width) * 1.38);
+  border-radius: calc(var(--card-width) * 0.13);
+  box-shadow: inset 0 0 0 1px var(--color-border-subtle);
+}
+
+.dealt {
+  display: inline-flex;
+  animation: var(--animate-rise-in);
+}

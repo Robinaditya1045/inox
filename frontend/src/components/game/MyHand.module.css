@@ -1,0 +1,55 @@
+.hand {
+  --card-width: 52px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.cards {
+  display: flex;
+  gap: var(--space-1);
+  animation: var(--animate-rise-in);
+}
+
+.name {
+  width: 92px;
+  font-size: var(--text-meta);
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--color-text-primary);
+  text-wrap: balance;
+}
+
+.folded .cards {
+  opacity: 0.4;
+}
+
+.folded .name {
+  color: var(--color-text-secondary);
+}
+
+@media (max-width: 640px) {
+  .hand {
+    --card-width: 48px;
+    display: contents;
+  }
+
+  .cards {
+    grid-column: 1;
+    grid-row: 1 / 3;
+    margin-right: var(--space-3);
+  }
+
+  .name {
+    grid-column: 2;
+    grid-row: 2;
+    width: auto;
+  }
+}
+
+@media (max-height: 520px) and (min-width: 641px) {
+  .hand {
+    --card-width: 44px;
+  }
+}

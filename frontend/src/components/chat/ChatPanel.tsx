@@ -14,6 +14,8 @@ interface ChatPanelProps {
   roomId: string | undefined;
   /** Narrow layout for the room's side panel */
   compact?: boolean;
+  /** What the place is called, where there are no channels */
+  name?: string;
 }
 
 const GROUPING_THRESHOLD_MS = 5 * 60 * 1000;
@@ -70,7 +72,11 @@ function buildFeed(messages: ChatMessage[]): FeedRow[] {
   });
 }
 
-export const ChatPanel: React.FC<ChatPanelProps> = ({ roomId, compact }) => {
+export const ChatPanel: React.FC<ChatPanelProps> = ({
+  roomId,
+  compact,
+  name = "#general",
+}) => {
   const [inputText, setInputText] = useState("");
   const [showScrollBottom, setShowScrollBottom] = useState(false);
 
@@ -156,9 +162,11 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({ roomId, compact }) => {
           <>
             {/* Channel intro: the top of the channel, not an empty state */}
             <div className={styles.intro}>
-              <h2 className={styles.introTitle}>Welcome to #general</h2>
+              <h2 className={styles.introTitle}>Welcome to {name}</h2>
               <p className={styles.introBody}>
-                This is the beginning of the #general channel.
+                {name.startsWith("#")
+                  ? `This is the beginning of the ${name} channel.`
+                  : "What is said here stays at this table."}
                 {messages.length === 0
                   ? " Say hello to get things started."
                   : ""}
@@ -221,8 +229,8 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({ roomId, compact }) => {
               }}
               onKeyDown={handleKeyDown}
               rows={1}
-              placeholder="Message #general"
-              aria-label="Message #general"
+              placeholder={`Message ${name}`}
+              aria-label={`Message ${name}`}
               name="message"
               autoComplete="off"
               className={styles.input}

@@ -3,8 +3,8 @@ import { fitTable, SEAT_SIZE, seatSpots, type TableShape } from "./seats";
 
 // The smallest table of each shape, in pixels. Bigger ones only spread the seats out.
 const SMALLEST: Record<TableShape, { w: number; h: number }> = {
-  wide: { w: 660, h: 400 },
-  tall: { w: 340, h: 430 },
+  wide: { w: 660, h: 430 },
+  tall: { w: 340, h: 464 },
 };
 const shapes: TableShape[] = ["wide", "tall"];
 const counts = [2, 3, 4, 5, 6, 7, 8, 9];
@@ -31,13 +31,13 @@ describe("the table in the room it has", () => {
       const { shape, scale } = fitTable(w, h);
       expect(SMALLEST[shape].w * scale).toBeLessThanOrEqual(w + 0.001);
       expect(SMALLEST[shape].h * scale).toBeLessThanOrEqual(h + 0.001);
-      expect(scale).toBeGreaterThan(0.6);
+      expect(scale).toBeGreaterThan(0.64);
     }
   });
 
   it("gets a little bigger on a big screen, and not silly", () => {
     expect(fitTable(1100, 620).scale).toBeGreaterThan(1);
-    expect(fitTable(3000, 2000).scale).toBe(1.3);
+    expect(fitTable(3000, 2000).scale).toBe(1.5);
   });
 
   it("waits until it has been measured", () => {
@@ -106,7 +106,7 @@ describe("where the seats are", () => {
     for (const shape of shapes) {
       const { w, h } = SMALLEST[shape];
       const size = SEAT_SIZE[shape];
-      const middle = shape === "wide" ? { w: 300, h: 110 } : { w: 150, h: 110 };
+      const middle = shape === "wide" ? { w: 300, h: 160 } : { w: 150, h: 200 };
       for (const count of counts) {
         seatSpots(count, 0, shape).forEach((s, i) => {
           const dx = Math.abs((s.x / 100 - 0.5) * w);

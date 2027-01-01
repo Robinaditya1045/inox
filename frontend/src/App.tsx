@@ -31,6 +31,9 @@ const CommunityPage = React.lazy(() =>
 const GamesPage = React.lazy(() =>
   import("./pages/GamesPage").then((m) => ({ default: m.GamesPage })),
 );
+const TablePage = React.lazy(() =>
+  import("./pages/TablePage").then((m) => ({ default: m.TablePage })),
+);
 const ForgotPasswordPage = React.lazy(() =>
   import("./pages/ForgotPasswordPage").then((m) => ({
     default: m.ForgotPasswordPage,
@@ -101,6 +104,18 @@ function App() {
                             <ProtectedRoute>
                               <AppLayout variant="home">
                                 <GamesPage />
+                              </AppLayout>
+                            </ProtectedRoute>
+                          }
+                        />
+
+                        {/* A poker table — rail only, like a room */}
+                        <Route
+                          path="/games/table/:tableId"
+                          element={
+                            <ProtectedRoute>
+                              <AppLayout variant="room">
+                                <TablePage />
                               </AppLayout>
                             </ProtectedRoute>
                           }

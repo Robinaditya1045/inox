@@ -1,0 +1,116 @@
+.header {
+  height: var(--header-height);
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0 var(--space-2) 0 var(--space-4);
+}
+
+.context {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.icon {
+  flex-shrink: 0;
+  color: var(--color-text-muted);
+}
+
+.names {
+  min-width: 0;
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+}
+
+.name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-display);
+  font-size: var(--text-subhead);
+  font-weight: 600;
+  font-stretch: var(--stretch-title);
+  letter-spacing: var(--tracking-tight);
+  color: var(--color-text-primary);
+}
+
+.topic {
+  flex-shrink: 1000;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--text-compact);
+  color: var(--color-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  flex-shrink: 0;
+}
+
+.divider {
+  width: 1px;
+  height: 20px;
+  margin: 0 var(--space-1);
+  background: var(--color-border-default);
+}
+
+.badgeHost {
+  position: relative;
+}
+
+.unread {
+  position: absolute;
+  top: -3px;
+  right: -4px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: var(--radius-full);
+  background: var(--color-accent);
+  color: var(--color-text-on-accent);
+  border: 2px solid var(--color-surface-1);
+  font-size: var(--text-micro);
+  font-weight: 700;
+  line-height: 14px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+  animation: var(--animate-pop-in);
+}
+
+/* A phone has room for the name above the blinds, and the rest is in the menu */
+@media (max-width: 767px) {
+  .header {
+    padding-left: var(--space-3);
+  }
+
+  .icon,
+  .divider,
+  .actions .roomy {
+    display: none;
+  }
+
+  .names {
+    flex-direction: column;
+    gap: 0;
+  }
+
+  .name,
+  .topic {
+    max-width: 100%;
+    line-height: 1.25;
+  }
+
+  .topic {
+    font-size: var(--text-label);
+  }
+}

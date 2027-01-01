@@ -89,4 +89,25 @@ describe("CameraPanel", () => {
     permissions.can_stream_audio = false;
     expect(render(outside, "disconnected")).toBe("");
   });
+
+  it("leaves out people who are on screen already, in the call", () => {
+    rtc.peers = [peer("ana"), peer("ben"), peer("cy")];
+    const panel = (connectionState: RTCConnectionState, except: string[]) => {
+      rtc.connectionState = connectionState;
+      return renderToStaticMarkup(
+        <TooltipProvider>
+          <CameraPanel exceptIds={new Set(except)} />
+        </TooltipProvider>,
+      );
+    };
+    expect(panel("connected", ["ana", "ben"])).toContain(">cy<");
+    expect(countVideos(panel("connected", ["ana", "ben"]))).toBe(1);
+    expect(panel("connected", ["ana", "ben", "cy"])).toBe("");
+    // Outside the call their seats show no video either.
+    expect(panel("disconnected", ["ana", "ben", "cy"])).toContain(
+      "3 cameras are on",
+    );
+    // Nothing goes full screen here, so there is nothing to pin.
+    expect(panel("connected", [])).not.toContain("to full screen");
+  });
 });

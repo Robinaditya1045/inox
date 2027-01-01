@@ -17,14 +17,14 @@ interface Size {
 // Pixels. Everything is drawn for these sizes and then scaled, so that what fits here
 // fits on every screen.
 export const TABLE_SIZE: Record<TableShape, Size> = {
-  wide: { w: 660, h: 400 },
-  tall: { w: 340, h: 430 },
+  wide: { w: 660, h: 430 },
+  tall: { w: 340, h: 464 },
 };
 export const SEAT_SIZE: Record<TableShape, Size> = {
-  wide: { w: 132, h: 92 },
-  tall: { w: 88, h: 78 },
+  wide: { w: 132, h: 98 },
+  tall: { w: 88, h: 84 },
 };
-const BIGGEST = 1.3;
+const BIGGEST = 1.5;
 
 // Seats to the left of mine, going round the way cards are dealt. The right side is the
 // same, mirrored, and an even table has one more seat opposite.

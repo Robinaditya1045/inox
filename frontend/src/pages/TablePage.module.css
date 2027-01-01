@@ -1,0 +1,243 @@
+/* ── Workspace | side panel ─────────────────────────────────
+   Plates set into the shell, as in a room, without its channel list. */
+.shell {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  height: 100%;
+  width: 100%;
+  overflow: hidden;
+  animation: var(--animate-fade-in);
+}
+
+.panelOpen {
+  grid-template-columns:
+    minmax(0, 1fr)
+    calc(var(--panel-right-width) + var(--shell-gap));
+}
+
+.workspace,
+.panel {
+  min-width: 0;
+  min-height: 0;
+  flex-direction: column;
+  overflow: hidden;
+  margin: var(--shell-gap) var(--shell-gap) var(--shell-gap) 0;
+  background: var(--color-surface-1);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-2xl);
+}
+
+.workspace {
+  display: flex;
+}
+
+.play {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ── The table ────────────────────────────────────────────── */
+.stage {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  margin: var(--space-1) var(--space-4) var(--space-4);
+}
+
+.frame {
+  position: relative;
+}
+
+.opening,
+.outside {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  color: var(--color-text-secondary);
+  font-size: var(--text-compact);
+  font-weight: 500;
+}
+
+.outside {
+  flex: 1;
+  padding: var(--space-8) var(--space-4);
+}
+
+/* ── My cards and what I can do ───────────────────────────── */
+.dock {
+  position: relative;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  background: var(--color-surface-2);
+  border-top: 1px solid var(--color-border-subtle);
+}
+
+.dock > :first-child:not(.controls) {
+  margin-top: var(--space-3);
+  margin-bottom: calc(var(--space-2) * -1);
+}
+
+/* As high as the cards, so the table doesn't move when there are none */
+.controls {
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
+  min-height: 96px;
+  padding: var(--space-3) var(--space-4);
+}
+
+/* ── Side panel ───────────────────────────────────────────── */
+.panel {
+  display: none;
+}
+
+.panelOpen .panel {
+  display: flex;
+}
+
+.panelBar {
+  height: var(--header-height);
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0 var(--space-2);
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+
+.panelTabs {
+  flex: 1;
+  min-width: 0;
+}
+
+.panelBar .panelClose {
+  display: none;
+}
+
+.panelBody {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  animation: var(--animate-fade-in);
+}
+
+.backdrop {
+  display: none;
+}
+
+/* ── Tablet and phone: the panel is a drawer ──────────────── */
+@media (max-width: 1023px) {
+  .panelOpen {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .panel,
+  .panelOpen .panel {
+    display: flex;
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: min(92vw, var(--panel-right-width));
+    margin: 0;
+    z-index: var(--z-drawer);
+    border-width: 0 0 0 1px;
+    border-radius: var(--radius-2xl) 0 0 var(--radius-2xl);
+    box-shadow: var(--shadow-modal);
+    transform: translateX(100%);
+    visibility: hidden;
+    transition:
+      transform var(--duration-slow) var(--ease-out),
+      visibility 0s linear var(--duration-slow);
+  }
+
+  .panelOpen .panel {
+    transform: translateX(0);
+    visibility: visible;
+    transition:
+      transform var(--duration-slow) var(--ease-out),
+      visibility 0s;
+  }
+
+  .panelBar .panelClose {
+    display: inline-flex;
+  }
+
+  .backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: calc(var(--z-drawer) - 1);
+    background: var(--color-backdrop);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--duration-slow) var(--ease-out);
+  }
+
+  .backdropUp {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+
+/* A phone held upright: my cards and the words above, buttons along the bottom */
+@media (max-width: 640px) {
+  .controls {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-rows: auto 1fr 46px;
+    align-items: start;
+    gap: 2px 0;
+    min-height: 146px;
+    padding: var(--space-3);
+  }
+}
+
+/* A phone on its side: everything of mine goes beside the table, which needs the height */
+@media (max-height: 520px) and (min-width: 641px) {
+  .play {
+    flex-direction: row;
+  }
+
+  .stage {
+    margin: 0 var(--space-2) var(--space-2);
+  }
+
+  .dock {
+    width: 264px;
+    border-top: none;
+    border-left: 1px solid var(--color-border-subtle);
+  }
+
+  .controls {
+    flex: 1;
+    min-height: 0;
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-2);
+    padding: var(--space-3);
+  }
+}
+
+@media (max-width: 767px) {
+  .workspace {
+    margin: 0;
+    border: none;
+    border-radius: 0;
+  }
+
+  .stage {
+    margin: 0 var(--space-2) var(--space-2);
+  }
+}

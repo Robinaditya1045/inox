@@ -1,0 +1,59 @@
+/* Large enough to read across a table: one rank, one suit, nothing else */
+.face,
+.back {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: var(--card-width);
+  height: calc(var(--card-width) * 1.38);
+  border-radius: calc(var(--card-width) * 0.13);
+  box-shadow:
+    0 0 0 1px var(--color-card-edge),
+    var(--shadow-card);
+}
+
+.face {
+  background: var(--color-card);
+  color: var(--color-card-dark);
+  line-height: 1;
+}
+
+.rank {
+  font-size: calc(var(--card-width) * 0.62);
+  font-weight: 700;
+  letter-spacing: -0.06em;
+  font-variant-numeric: lining-nums;
+}
+
+.suit {
+  width: calc(var(--card-width) * 0.5);
+  height: calc(var(--card-width) * 0.5);
+  margin-top: calc(var(--card-width) * 0.06);
+  fill: currentColor;
+}
+
+.hearts,
+.diamonds {
+  color: var(--color-card-red);
+}
+
+/* A colour for each suit, for whoever asks for it */
+:global([data-deck="four"]) .clubs {
+  color: var(--color-card-green);
+}
+
+:global([data-deck="four"]) .diamonds {
+  color: var(--color-card-blue);
+}
+
+.back {
+  background:
+    repeating-linear-gradient(
+      45deg,
+      var(--color-card-back-line) 0 1px,
+      transparent 1px 5px
+    ),
+    var(--color-card-back);
+}

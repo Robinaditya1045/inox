@@ -41,7 +41,10 @@ export function sayMove(move: GameMove, name: string | null): string {
   }
 }
 
-/** A move small enough for a seat. Antes are the same for everyone, so they aren't said. */
+/**
+ * A move small enough for a seat, with what that player has in front of them by now. Antes
+ * are the same for everyone, so they aren't said.
+ */
 export function tagMove(move: GameMove): string {
   if (move.kind === "ante") return "";
   if (move.all_in) return `All in ${chips(move.to)}`;
@@ -53,7 +56,7 @@ export function tagMove(move: GameMove): string {
     case "post":
       return `Posts ${chips(move.amount)}`;
     case "call":
-      return `Call ${chips(move.amount)}`;
+      return `Call ${chips(move.to)}`;
     case "bet":
       return `Bet ${chips(move.to)}`;
     case "raise":
@@ -97,6 +100,12 @@ export function sayTurn(state: GameState): string {
   return `${nameOf(state, hand.actor)}’s turn.`;
 }
 
+/** "Flush, ace high" the way it is said: a flush, but two pair and ace high. */
+export const handInWords = (name: string): string =>
+  /^(Pair|Straight|Flush|Full|Royal)/.test(name)
+    ? `a ${lowerFirst(name)}`
+    : lowerFirst(name);
+
 function sayPot(state: GameState, pot: GamePot, called: string): string {
   const mine = pot.wins.some((win) => win.seat === state.me.seat);
   const names = pot.wins
@@ -105,7 +114,7 @@ function sayPot(state: GameState, pot: GamePot, called: string): string {
   const winners = list(mine ? ["You", ...names] : names);
   const verb =
     pot.wins.length > 1 ? "split" : mine && names.length === 0 ? "win" : "wins";
-  const hand = pot.name && ` with ${lowerFirst(pot.name)}`;
+  const hand = pot.name && ` with ${handInWords(pot.name)}`;
   return `${winners} ${verb} ${called}${chips(pot.amount)}${hand}.`;
 }
 
@@ -161,7 +170,7 @@ function handNews(before: HandState | null, after: GameState): string[] {
     }
   }
   if (myCards && hand.board.length > seen && hand.names[mine]) {
-    said.push(`You have ${lowerFirst(hand.names[mine])}.`);
+    said.push(`You have ${handInWords(hand.names[mine])}.`);
   }
 
   for (const [seat, cards] of Object.entries(hand.cards)) {

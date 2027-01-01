@@ -11,8 +11,11 @@ import styles from "./CameraPanel.module.css";
 
 interface CameraPanelProps {
   /** People pinned to the full-screen corners */
-  pinnedIds: string[];
-  onTogglePin: (userId: string) => void;
+  pinnedIds?: string[];
+  /** Omit where nothing goes full screen */
+  onTogglePin?: (userId: string) => void;
+  /** People whose cameras are shown somewhere else on the page */
+  exceptIds?: ReadonlySet<string>;
 }
 
 /**
@@ -21,8 +24,9 @@ interface CameraPanelProps {
  * camera is on.
  */
 export const CameraPanel: React.FC<CameraPanelProps> = ({
-  pinnedIds,
+  pinnedIds = [],
   onTogglePin,
+  exceptIds,
 }) => {
   const { peers, speakingIds, connectionState, connectAudio } = useRTC();
   const permissions = usePermissions();
@@ -51,16 +55,18 @@ export const CameraPanel: React.FC<CameraPanelProps> = ({
     );
   }
 
+  const shown = cameras.filter((peer) => !exceptIds?.has(peer.userId));
+  if (shown.length === 0) return null;
   // With two or fewer, everyone gets a corner anyway.
-  const canPin = cameras.length > MAX_CORNER_CAMERAS;
+  const canPin = onTogglePin && shown.length > MAX_CORNER_CAMERAS;
 
   return (
     <section
       className={styles.grid}
-      data-count={cameras.length > 2 ? "many" : cameras.length}
-      aria-label={`Cameras, ${cameras.length}`}
+      data-count={shown.length > 2 ? "many" : shown.length}
+      aria-label={`Cameras, ${shown.length}`}
     >
-      {cameras.map((peer) => {
+      {shown.map((peer) => {
         const isPinned = pinnedIds.includes(peer.userId);
         return (
           <div

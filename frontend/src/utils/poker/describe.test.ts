@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { GameState } from "../../types/game";
 import {
+  handInWords,
   lastMoves,
   news,
   sayMove,
@@ -17,6 +18,23 @@ import {
   sampleState,
 } from "./sampleTable";
 
+describe("a hand in words", () => {
+  it("has an article where people say one", () => {
+    const said = [
+      ["Pair of kings", "a pair of kings"],
+      ["Two pair, kings and eights", "two pair, kings and eights"],
+      ["Three kings", "three kings"],
+      ["Straight to the ten", "a straight to the ten"],
+      ["Flush, ace high", "a flush, ace high"],
+      ["Full house, kings over eights", "a full house, kings over eights"],
+      ["Four kings", "four kings"],
+      ["Royal flush", "a royal flush"],
+      ["Ace high", "ace high"],
+    ];
+    for (const [name, words] of said) expect(handInWords(name)).toBe(words);
+  });
+});
+
 describe("a move in words", () => {
   it.each([
     [sampleMove(1, "fold"), "Ben folds", "You fold", "Fold"],
@@ -25,7 +43,7 @@ describe("a move in words", () => {
       sampleMove(1, "call", { amount: 40, to: 60 }),
       "Ben calls 40",
       "You call 40",
-      "Call 40",
+      "Call 60",
     ],
     [
       sampleMove(1, "bet", { amount: 1200, to: 1200 }),
@@ -137,7 +155,7 @@ describe("how a hand ended, in words", () => {
           name: "Pair of eights",
         },
       ]),
-    ).toBe("Ben wins 240 with pair of eights.");
+    ).toBe("Ben wins 240 with a pair of eights.");
     expect(
       over([
         {
@@ -183,7 +201,7 @@ describe("how a hand ended, in words", () => {
         },
       ]),
     ).toBe(
-      "Cleo wins the main pot of 300 with flush, ace high. Ben wins a side pot of 100 with pair of eights.",
+      "Cleo wins the main pot of 300 with a flush, ace high. Ben wins a side pot of 100 with a pair of eights.",
     );
   });
 
@@ -301,7 +319,7 @@ describe("what a screen reader is told", () => {
     });
     expect(news(before, after)).toEqual([
       "Ben shows 8 of hearts and 8 of spades.",
-      "You win 400 with pair of kings.",
+      "You win 400 with a pair of kings.",
     ]);
   });
 

@@ -127,6 +127,12 @@ export const roomService = {
     await apiClient.delete<void>(`/rooms/${roomId}/members/me`);
   },
 
+  /** For its owner. Everyone there is sent away, and hears why. */
+  async deleteRoom(roomId: string): Promise<void> {
+    logger.info("RoomService: Deleting room", { roomId });
+    await apiClient.delete<void>(`/rooms/${roomId}`);
+  },
+
   async inviteUser(roomId: string, username: string): Promise<RoomInvitation> {
     logger.info("RoomService: Inviting user", { roomId, username });
     return apiClient.post<RoomInvitation>(`/rooms/${roomId}/invite`, {
