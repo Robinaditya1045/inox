@@ -7,6 +7,9 @@ procs:
   worker:
     cwd: "backend"
     shell: "go run ./cmd/worker"
+  games:
+    cwd: "backend"
+    shell: "go run ./cmd/games"
   frontend:
     cwd: "frontend"
     shell: "npm run dev -- --host 0.0.0.0 --port 5173"

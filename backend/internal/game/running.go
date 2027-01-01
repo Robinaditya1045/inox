@@ -290,6 +290,7 @@ func (r *running) serve(c *Conn) {
 		}
 		r.conns[c] = true
 		r.t.Arrive(c.Person, c.Role, now)
+		r.look() // they may have been kicked on their way in
 		return true
 	})
 	c.read(func(kind string, payload json.RawMessage) {

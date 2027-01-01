@@ -996,3 +996,21 @@ func TestManyTablesAtOnce(t *testing.T) {
 		_ = stuck.Close()
 	})
 }
+
+// Somebody can be kicked after the door has checked that they are a member and before
+// the table knows they are there, so nobody would tell the table about it.
+func TestKickedOnTheWayIn(t *testing.T) {
+	inHouse(t, func(t *testing.T, h *house) {
+		h.join("ana", domain.RoleOwner)
+		p := &page{t: t, name: "ben", in: make(chan []byte), closed: make(chan struct{})}
+		p.deadline = time.NewTimer(time.Hour)
+		go h.Serve(t.Context(), "room", NewConn(p, Person{ID: "ben", Name: "ben"}, domain.RoleMember))
+		go p.beat()
+		synctest.Wait()
+		p.mu.Lock()
+		defer p.mu.Unlock()
+		if p.code != CloseRemoved {
+			t.Errorf("closed with %d, want %d", p.code, CloseRemoved)
+		}
+	})
+}

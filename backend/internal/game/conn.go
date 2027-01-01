@@ -116,7 +116,10 @@ func (c *Conn) write() {
 			_ = c.socket.WriteMessage(websocket.CloseMessage, websocket.FormatCloseMessage(c.code, c.reason))
 			return
 		case <-c.fresh:
-			err = c.send("GAME_STATE", c.newest.Load())
+			// Taken, so that one put there between the signal and now isn't sent twice.
+			if s := c.newest.Swap(nil); s != nil {
+				err = c.send("GAME_STATE", s)
+			}
 		case r := <-c.notes:
 			err = c.send("GAME_REJECTED", r)
 		case <-beat.C:

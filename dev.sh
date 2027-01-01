@@ -19,7 +19,10 @@ if [ $? != 0 ]; then
     # Split the right half vertically (bottom right) for the Admin Portal (port 3000)
     tmux split-window -v -t $SESSION_NAME:0.1 -c "$PWD/admin-portal" "npm run dev -- --host 0.0.0.0 --port 3000"
 
-    # Set layout so left half is Backend, right half is stacked frontends
+    # And the games program (port 8090) below those
+    tmux split-window -v -t $SESSION_NAME:0.2 -c "$PWD/backend" "go run ./cmd/games"
+
+    # Set layout so left half is Backend, right half is the others, stacked
     tmux select-layout -t $SESSION_NAME:0 main-vertical
 
     # Select the backend pane by default
