@@ -256,10 +256,10 @@ export const SettingsShell: React.FC<SettingsShellProps> = ({
   const navigate = useNavigate();
 
   const tabs: { id: SettingsTab; label: string; icon: React.ReactNode }[] = [
-    { id: "profile", label: "My Account", icon: <User size={16} /> },
+    { id: "profile", label: "My account", icon: <User size={16} /> },
     { id: "appearance", label: "Appearance", icon: <Monitor size={16} /> },
     { id: "notifications", label: "Notifications", icon: <Bell size={16} /> },
-    { id: "privacy", label: "Privacy & Safety", icon: <Shield size={16} /> },
+    { id: "privacy", label: "Privacy and safety", icon: <Shield size={16} /> },
   ];
   const active = tabs.find((t) => t.id === activeTab) ?? tabs[0];
   const ids = tabIds(TAB_PREFIX, active.id);
@@ -296,7 +296,6 @@ export const SettingsShell: React.FC<SettingsShellProps> = ({
             aria-orientation="vertical"
             aria-label="User settings"
           >
-            <span className={styles.sectionTitle}>User Settings</span>
             {tabs.map((tab) => {
               const tabIdSet = tabIds(TAB_PREFIX, tab.id);
               const selected = activeTab === tab.id;

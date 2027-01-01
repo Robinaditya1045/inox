@@ -1,0 +1,25 @@
+/* Archivo, self-hosted: one variable file with a weight and a width axis. Body
+   text uses the normal width; headings and the wordmark use the expanded end. */
+@import "@fontsource-variable/archivo/wdth.css";
+
+/* Arial scaled to Archivo's measurements, so text does not reflow when the web
+   font arrives. Expanded headings are ~24% wider and need a fallback of their own. */
+@font-face {
+  font-family: "Archivo Fallback";
+  src: local("Arial"), local("Liberation Sans"), local("Helvetica");
+  size-adjust: 97.9%;
+  ascent-override: 89.9%;
+  descent-override: 21.5%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: "Archivo Expanded Fallback";
+  src:
+    local("Arial Bold"), local("Liberation Sans Bold"), local("Helvetica Bold");
+  font-weight: 500 900;
+  size-adjust: 121.4%;
+  ascent-override: 72.5%;
+  descent-override: 17.3%;
+  line-gap-override: 0%;
+}

@@ -1,11 +1,12 @@
 import React, { useState, useRef, useEffect } from "react";
 import { useChat } from "../../hooks/useChat";
 import { useAuth } from "../../hooks/useAuth";
+import { useKnownAvatars } from "../../hooks/useKnownAvatars";
 import { usePermissions } from "../../hooks/usePermissions";
 import { usePresence } from "../../hooks/usePresence";
 import { MessageItem } from "./ChatMessageItem";
 import { Skeleton } from "../common/Skeleton";
-import { Send, Lock, Hash, ArrowDown } from "lucide-react";
+import { Send, Lock, ArrowDown } from "lucide-react";
 import type { ChatMessage } from "../../types/chat";
 import styles from "./ChatPanel.module.css";
 
@@ -79,6 +80,7 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({ roomId, compact }) => {
 
   const { messages, isLoadingHistory, sendMessage } = useChat(roomId);
   const { user } = useAuth();
+  const avatarOf = useKnownAvatars();
   const { members } = usePresence();
   const permissions = usePermissions();
 
@@ -152,11 +154,8 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({ roomId, compact }) => {
           </div>
         ) : (
           <>
-            {/* Channel intro — the top of the channel, not an empty state */}
+            {/* Channel intro: the top of the channel, not an empty state */}
             <div className={styles.intro}>
-              <div className={styles.introIcon} aria-hidden="true">
-                <Hash size={34} />
-              </div>
               <h2 className={styles.introTitle}>Welcome to #general</h2>
               <p className={styles.introBody}>
                 This is the beginning of the #general channel.
@@ -183,6 +182,7 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({ roomId, compact }) => {
                     members.find((m) => m.user_id === message.user_id)?.role
                   }
                   currentUsername={user?.username}
+                  avatarUrl={avatarOf(message.user_id)}
                   compact={compact}
                 />
               </React.Fragment>

@@ -121,7 +121,7 @@ export const LoginPage: React.FC = () => {
           fullWidth
           isLoading={isLoading}
         >
-          Sign In
+          Sign in
         </Button>
       </form>
     </AuthLayout>

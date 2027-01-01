@@ -19,12 +19,13 @@ export const LoadingScreen: React.FC<LoadingScreenProps> = ({
     aria-live="polite"
   >
     {!inline && (
-      <span className={styles.mark}>
+      <>
         <Logo size={48} />
-      </span>
+        <span className={styles.track} aria-hidden="true" />
+      </>
     )}
     <span className={styles.status}>
-      <Spinner size={16} label={null} />
+      {inline && <Spinner size={16} label={null} />}
       {label}
     </span>
   </div>

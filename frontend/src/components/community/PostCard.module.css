@@ -1,32 +1,29 @@
+/* A post is text to read, so it sits on the page itself; only a pinned one gets
+   a plate of its own, which is what being pinned means. */
 .card {
   position: relative;
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
   min-width: 0;
-  padding: var(--space-5) var(--space-6);
-  border-radius: var(--radius-xl);
-  background: var(--color-surface-1);
-  border: 1px solid var(--color-border-subtle);
-  box-shadow: var(--shadow-card);
+  padding: var(--space-8) 0;
   animation: var(--animate-rise-in);
   animation-delay: calc(var(--i, 0) * var(--stagger-step));
 }
 
-/* A thin accent edge marks what's new since the last visit */
-.card[data-new]::before {
-  content: "";
-  position: absolute;
-  top: var(--space-5);
-  bottom: var(--space-5);
-  left: -1px;
-  width: 3px;
-  border-radius: 0 3px 3px 0;
-  background: var(--color-accent);
+.card + .card:not([data-pinned]) {
+  border-top: 1px solid var(--color-border-subtle);
 }
 
 .card[data-pinned] {
-  border-color: var(--color-accent-border);
+  margin-bottom: var(--space-4);
+  padding: var(--space-6);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-2);
+}
+
+.card[data-pinned] + .card {
+  border-top: none;
 }
 
 .tags {
@@ -40,17 +37,16 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
-  font-size: var(--text-micro);
-  font-weight: 700;
-  color: var(--color-accent-text);
-  text-transform: uppercase;
-  letter-spacing: var(--tracking-caps);
+  font-size: var(--text-label);
+  font-weight: 500;
+  color: var(--color-text-secondary);
 }
 
 .title {
   font-family: var(--font-display);
   font-size: var(--text-heading);
-  font-weight: 700;
+  font-weight: 600;
+  font-stretch: var(--stretch-title);
   line-height: var(--leading-tight);
   letter-spacing: var(--tracking-tight);
   color: var(--color-text-primary);
@@ -110,7 +106,7 @@
 }
 
 .author {
-  font-weight: 600;
+  font-weight: 500;
   color: var(--color-text-secondary);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -119,11 +115,10 @@
 
 @media (max-width: 767px) {
   .card {
-    padding: var(--space-4);
+    padding: var(--space-6) 0;
   }
 
-  .card[data-new]::before {
-    top: var(--space-4);
-    bottom: var(--space-4);
+  .card[data-pinned] {
+    padding: var(--space-5) var(--space-4);
   }
 }

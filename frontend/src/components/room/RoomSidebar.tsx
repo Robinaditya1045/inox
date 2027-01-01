@@ -2,9 +2,10 @@ import React from "react";
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
 import type { Room } from "../../types/room";
 import { useRTC } from "../../hooks/useRTC";
-import { useAuth } from "../../hooks/useAuth";
+import { useKnownAvatars } from "../../hooks/useKnownAvatars";
 import { useInviteLink } from "../../hooks/useInviteLink";
 import { Avatar } from "../common/Avatar";
+import { PlayingBars } from "../common/PlayingBars";
 import { VoiceStatusPanel } from "./VoiceStatusPanel";
 import { UserTray } from "./UserTray";
 import {
@@ -42,7 +43,7 @@ export const RoomSidebar: React.FC<RoomSidebarProps> = ({
   onLeave,
   isMediaPlaying,
 }) => {
-  const { user } = useAuth();
+  const avatarOf = useKnownAvatars();
   const { peers, speakingIds } = useRTC(activeRoom?.id);
   const { copy: copyInvite } = useInviteLink(activeRoom?.id);
 
@@ -65,7 +66,7 @@ export const RoomSidebar: React.FC<RoomSidebarProps> = ({
       onClick={() => onSelectChannel(channel)}
       aria-current={activeChannel === channel ? "page" : undefined}
     >
-      <Icon size={20} className={styles.channelIcon} aria-hidden="true" />
+      <Icon size={18} className={styles.channelIcon} aria-hidden="true" />
       <span className={styles.channelName}>{channel}</span>
       {trailing}
     </button>
@@ -73,7 +74,7 @@ export const RoomSidebar: React.FC<RoomSidebarProps> = ({
 
   return (
     <aside className={styles.sidebar} aria-label="Room channels">
-      {/* Room identity — opens the room menu, like a server header */}
+      {/* Room identity: opens the room menu */}
       <DropdownMenu.Root>
         <DropdownMenu.Trigger asChild>
           <button
@@ -132,13 +133,9 @@ export const RoomSidebar: React.FC<RoomSidebarProps> = ({
 
       {/* Channels */}
       <nav className={styles.nav} aria-label="Channels">
-        <div className={styles.group}>
-          <div className={styles.groupLabel}>Text</div>
-          {channelButton("general", Hash)}
-        </div>
+        {channelButton("general", Hash)}
 
         <div className={styles.group}>
-          <div className={styles.groupLabel}>Voice</div>
           {channelButton(
             "voice",
             Volume2,
@@ -165,7 +162,7 @@ export const RoomSidebar: React.FC<RoomSidebarProps> = ({
                     >
                       <Avatar
                         username={peer.username}
-                        src={peer.isLocal ? user?.avatar_url : undefined}
+                        src={avatarOf(peer.userId)}
                         size="xs"
                       />
                     </span>
@@ -202,22 +199,14 @@ export const RoomSidebar: React.FC<RoomSidebarProps> = ({
           )}
         </div>
 
-        <div className={styles.group}>
-          <div className={styles.groupLabel}>Watch Party</div>
-          {channelButton(
-            "watch-party",
-            Film,
-            isMediaPlaying && (
-              <span className={styles.liveBadge}>
-                <span className={styles.liveDot} aria-hidden="true" />
-                LIVE
-              </span>
-            ),
-          )}
-        </div>
+        {channelButton(
+          "watch-party",
+          Film,
+          isMediaPlaying && <PlayingBars label="Playing" />,
+        )}
       </nav>
 
-      {/* Voice state, then identity — always in this order, always at the foot */}
+      {/* Voice state, then identity: always in this order, always at the foot */}
       <VoiceStatusPanel roomId={activeRoom?.id} roomName={activeRoom?.name} />
       <UserTray roomId={activeRoom?.id} />
     </aside>

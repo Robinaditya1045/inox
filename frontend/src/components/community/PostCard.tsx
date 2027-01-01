@@ -52,7 +52,7 @@ export const PostCard: React.FC<PostCardProps> = ({ post, isNew, style }) => {
           </span>
         )}
         {isNew && (
-          <Badge variant="danger" pop>
+          <Badge variant="attention" pop>
             New
           </Badge>
         )}
@@ -72,15 +72,12 @@ export const PostCard: React.FC<PostCardProps> = ({ post, isNew, style }) => {
         />
         <span className={styles.author}>{author}</span>
         {published && (
-          <>
-            <span aria-hidden="true">·</span>
-            <time
-              dateTime={post.published_at ?? undefined}
-              title={fullFormat.format(published)}
-            >
-              {dateFormat.format(published)}
-            </time>
-          </>
+          <time
+            dateTime={post.published_at ?? undefined}
+            title={fullFormat.format(published)}
+          >
+            {dateFormat.format(published)}
+          </time>
         )}
       </footer>
     </article>

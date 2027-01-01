@@ -1,0 +1,307 @@
+/* One frame of film seen through a row of panes. Each pane belongs to a person
+   and hangs out of line by how far out of step they are. */
+.strip {
+  --gap: 12px;
+  /* Never taller than the picture itself is at this width, and short enough to
+     keep the timeline on the first screen */
+  --pane-height: clamp(200px, min(33vw, 44dvh, 100dvh - 465px), 520px);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+
+.panels {
+  display: grid;
+  grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+  gap: var(--gap);
+  cursor: pointer;
+}
+
+.viewer {
+  margin: 0;
+  min-width: 0;
+  will-change: transform;
+  /* They arrive one after another, already out of step */
+  animation: arrive 700ms var(--ease-out) backwards;
+  animation-delay: calc(var(--i) * 70ms);
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translate3d(0, calc(var(--shift) + 36px), 0);
+  }
+}
+
+.panel {
+  position: relative;
+  height: var(--pane-height);
+  border-radius: var(--radius-xl);
+  overflow: hidden;
+  background: var(--color-media-bg);
+  box-shadow: var(--shadow-raised);
+}
+
+/* Both layers show the same slice: the still is as wide as the whole strip and
+   pulled left by the panes before it, gaps included. */
+.still img {
+  position: absolute;
+  top: 0;
+  left: calc(var(--i) * -1 * (100% + var(--gap)));
+  width: calc(var(--n) * 100% + (var(--n) - 1) * var(--gap));
+  max-width: none;
+  height: auto;
+}
+
+.canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity var(--transition-normal);
+}
+
+.canvas[data-on] {
+  opacity: 1;
+}
+
+.play {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: 88px;
+  height: 88px;
+  margin: -44px 0 0 -44px;
+  border-radius: var(--radius-full);
+  background: var(--media-steel);
+  color: var(--color-text-on-media-steel);
+  box-shadow: 0 10px 30px -6px var(--color-media-scrim-strong);
+  transition:
+    opacity var(--transition-normal),
+    transform var(--duration-normal) var(--ease-spring);
+}
+
+.play:hover {
+  transform: scale(1.05);
+}
+
+.play:active {
+  transform: scale(0.95);
+}
+
+/* A light ring outside a dark one, to show against any frame of the film */
+.play:focus-visible {
+  outline-color: var(--color-on-media);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 3px var(--color-media-scrim-heavy);
+}
+
+.playGlyph {
+  margin-left: 4px;
+}
+
+/* Out of the picture while the film runs, unless there is a spinner to show */
+.strip[data-playing]:not([data-waiting]) .play {
+  opacity: 0;
+}
+
+.strip[data-playing] .panels:hover .play,
+.strip[data-playing] .play:focus-visible {
+  opacity: 1;
+}
+
+/* ── Who is where ─────────────────────────────────────────── */
+.caption {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+  font-size: var(--text-compact);
+  line-height: var(--leading-tight);
+  white-space: nowrap;
+}
+
+.caption img {
+  flex-shrink: 0;
+  border-radius: var(--radius-full);
+}
+
+.name {
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+
+.note {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-secondary);
+  transition: opacity var(--transition-slow);
+}
+
+.note[data-quiet] {
+  opacity: 0;
+}
+
+/* ── The timeline ─────────────────────────────────────────── */
+.timeline {
+  position: relative;
+  height: 44px;
+}
+
+/* The control itself: invisible, on top of what it moves. Its thumb is as wide
+   as THUMB_PX in stripEngine.ts, so the pointer and the knob agree. */
+.range {
+  position: absolute;
+  inset: 0;
+  z-index: var(--z-raised);
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  appearance: none;
+  opacity: 0;
+  cursor: pointer;
+  touch-action: pan-y;
+}
+
+.range::-webkit-slider-thumb {
+  appearance: none;
+  width: 16px;
+  height: 44px;
+}
+
+.range::-moz-range-thumb {
+  width: 16px;
+  height: 44px;
+  border: none;
+}
+
+/* Heat runs the full length; an opaque cover hides what has not played yet */
+.track {
+  position: absolute;
+  right: 0;
+  bottom: 10px;
+  left: 0;
+  height: 4px;
+  border-radius: var(--radius-full);
+  background: var(--gradient-heat);
+  overflow: hidden;
+}
+
+.cover {
+  position: absolute;
+  inset: 0;
+  background: var(--color-track);
+}
+
+.markers {
+  position: absolute;
+  bottom: 20px;
+  left: 0;
+}
+
+.marker {
+  position: absolute;
+  bottom: 0;
+  left: -10px;
+}
+
+.marker img {
+  width: 20px;
+  max-width: none;
+  height: 20px;
+  border-radius: var(--radius-full);
+}
+
+.knob {
+  position: absolute;
+  bottom: 4px;
+  left: -8px;
+  width: 16px;
+  height: 16px;
+  border-radius: var(--radius-full);
+  background: var(--color-primary) var(--primary-sheen);
+  box-shadow:
+    0 0 0 3px var(--color-canvas),
+    var(--shadow-card);
+}
+
+.range:focus-visible ~ .knob {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: 4px;
+}
+
+/* Kept in the page rather than hidden: some browsers stop decoding a video
+   that is not displayed. */
+.source {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* A finger cannot hover, so the button leaves while the film plays; a tap on
+   the picture pauses and brings it back. */
+@media (hover: none) {
+  .strip[data-playing]:not([data-waiting])
+    .panels:hover
+    .play:not(:focus-visible) {
+    opacity: 0;
+  }
+}
+
+@media (max-width: 1100px) {
+  .caption {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-content: center;
+    column-gap: var(--space-2);
+    row-gap: 1px;
+    /* Two lines, for the host as well, who only has a name */
+    min-height: 35px;
+  }
+
+  .caption img,
+  .name:last-child {
+    grid-row: span 2;
+  }
+
+  .name {
+    transition: transform var(--transition-slow);
+  }
+
+  .note {
+    grid-column: 2;
+    font-size: var(--text-meta);
+  }
+
+  /* In step, there is nothing under the name, so it settles beside the face */
+  .caption:has(.note[data-quiet]) .name {
+    transform: translateY(8px);
+  }
+}
+
+@media (max-width: 767px) {
+  .strip {
+    gap: var(--space-5);
+    --gap: 8px;
+    --pane-height: clamp(180px, min(64vw, 36dvh), 300px);
+  }
+
+  .panel {
+    border-radius: var(--radius-lg);
+  }
+
+  .play {
+    width: 68px;
+    height: 68px;
+    margin: -34px 0 0 -34px;
+  }
+}

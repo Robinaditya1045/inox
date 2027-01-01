@@ -32,7 +32,7 @@ export const PlayerCenterOverlay: React.FC<PlayerCenterOverlayProps> = ({
     return (
       <div className={styles.emptyState}>
         <span className={styles.emptyIcon} aria-hidden="true">
-          <Film size={26} />
+          <Film size={28} />
         </span>
         <p className={styles.emptyTitle}>Nothing is playing yet</p>
         <p className={styles.emptyBody}>

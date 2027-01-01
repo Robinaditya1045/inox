@@ -1,3 +1,4 @@
+@import "./styles/fonts.css";
 @import "./styles/reset.css";
 @import "./styles/theme.css";
 
@@ -26,6 +27,7 @@ h3,
 h4 {
   text-wrap: balance;
   line-height: var(--leading-tight);
+  font-weight: 600;
 }
 
 p {
@@ -44,7 +46,7 @@ label {
 }
 
 ::selection {
-  background: var(--color-accent-subtle-hover);
+  background: color-mix(in srgb, var(--color-accent) 32%, transparent);
   color: var(--color-text-primary);
 }
 
@@ -97,8 +99,8 @@ label {
   z-index: var(--z-toast);
   padding: var(--space-2) var(--space-4);
   border-radius: var(--radius-md);
-  background: var(--color-accent);
-  color: var(--color-text-on-accent);
+  background: var(--color-primary);
+  color: var(--color-text-on-primary);
   font-size: var(--text-compact);
   font-weight: 600;
   transform: translateY(-160%);

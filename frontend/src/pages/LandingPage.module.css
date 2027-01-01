@@ -1,0 +1,335 @@
+.page {
+  --gutter: clamp(var(--space-4), 4vw, var(--space-12));
+  /* The one measure every section lines up on */
+  --landing-column: min(100% - 2 * var(--gutter), var(--landing-max-width));
+  position: relative;
+  min-height: 100dvh;
+  isolation: isolate;
+}
+
+/* Brushed steel under a light: streaks of noise stretched along one axis, and a
+   highlight that falls off from the top. Both on layers of their own that stay
+   put, so the page scrolls over the metal and the noise is drawn once. */
+.page::before,
+.page::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  transition: opacity var(--duration-lights) var(--ease-in-out);
+}
+
+.page::before {
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1000' height='500'%3E%3Cfilter id='b' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.002 .7' numOctaves='3' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .52 0 0 0 0 .54 .9 0 0 0 -.36'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23b)'/%3E%3C/svg%3E");
+  opacity: 0.5;
+}
+
+.page::after {
+  background: var(--light-from-above);
+  opacity: 0.45;
+}
+
+/* With the lights down there is little for the metal to catch */
+:global(:root:not([data-lights="up"])) .page::before {
+  opacity: 0.11;
+}
+
+:global(:root:not([data-lights="up"])) .page::after {
+  opacity: 0.02;
+}
+
+/* ── Nav ──────────────────────────────────────────────────── */
+.nav {
+  position: sticky;
+  top: 0;
+  z-index: var(--z-nav);
+}
+
+/* Frosted, and opaque enough to read over where a browser does not blur */
+.nav::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: color-mix(in srgb, var(--color-canvas) 93%, transparent);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .nav::before {
+    background: var(--color-canvas);
+  }
+}
+
+/* Until something does, the bar is part of the page */
+@supports (animation-timeline: scroll()) {
+  .nav::before {
+    animation: frost linear both;
+    animation-timeline: scroll(root block);
+    animation-range: 0 80px;
+  }
+}
+
+@keyframes frost {
+  from {
+    opacity: 0;
+  }
+}
+
+.navInner {
+  width: var(--landing-column);
+  height: 64px;
+  margin-inline: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.navEnd,
+.navLinks {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* ── Hero ─────────────────────────────────────────────────── */
+.hero {
+  width: var(--landing-column);
+  margin-inline: auto;
+  padding-top: clamp(var(--space-6), 4.5dvh, var(--space-12));
+}
+
+.headline {
+  font-family: var(--font-display);
+  font-size: var(--text-hero);
+  font-weight: 650;
+  font-stretch: var(--stretch-display);
+  letter-spacing: -0.035em;
+  line-height: 0.98;
+  /* Lines the stem of the P up with the text under it */
+  margin-left: -0.06em;
+  animation: var(--animate-rise-in);
+}
+
+.pitch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-6) var(--space-12);
+  margin-top: var(--space-6);
+  animation: var(--animate-rise-in);
+  animation-delay: 60ms;
+}
+
+.lede {
+  max-width: 34rem;
+  font-size: var(--text-lede);
+  color: var(--color-text-secondary);
+}
+
+/* Clear of the headline by as much as a pane can rise */
+.strip {
+  margin-top: clamp(var(--space-12), 7.5dvh, var(--space-16));
+}
+
+/* ── Statement ────────────────────────────────────────────── */
+.sources {
+  width: var(--landing-column);
+  margin-inline: auto;
+  padding-block: clamp(5.5rem, 16dvh, 9.5rem);
+}
+
+.statement {
+  max-width: 68rem;
+  font-family: var(--font-display);
+  font-size: var(--text-statement);
+  font-weight: 550;
+  font-stretch: var(--stretch-title);
+  letter-spacing: var(--tracking-display);
+  line-height: 1.22;
+  text-wrap: pretty;
+}
+
+/* A picture stays on the line of the word it belongs to */
+.pair {
+  white-space: nowrap;
+}
+
+.inline {
+  display: inline-block;
+  width: auto;
+  height: 0.84em;
+  margin: 0 0.06em 0 0.24em;
+  border-radius: min(var(--radius-lg), 0.17em);
+  vertical-align: -0.1em;
+}
+
+/* Each way of watching lights up as it is read */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .statement {
+      view-timeline: --statement block;
+    }
+
+    .statement > span {
+      animation: light-up linear both;
+      animation-timeline: --statement;
+    }
+
+    .statement > span:nth-child(1) {
+      animation-range: cover 12% cover 26%;
+    }
+    .statement > span:nth-child(2) {
+      animation-range: cover 19% cover 33%;
+    }
+    .statement > span:nth-child(3) {
+      animation-range: cover 26% cover 38%;
+    }
+    .statement > span:nth-child(4) {
+      animation-range: cover 31% cover 45%;
+    }
+    .statement > span:nth-child(5) {
+      animation-range: cover 38% cover 50%;
+    }
+  }
+}
+
+@keyframes light-up {
+  from {
+    opacity: 0.18;
+  }
+}
+
+/* ── Rhythm between the picture sections ──────────────────── */
+.page main > section + section:not(.sources) {
+  margin-top: clamp(6rem, 14vw, 11rem);
+}
+
+.page main > .sources + section {
+  margin-top: 0;
+}
+
+/* ── Closing ──────────────────────────────────────────────── */
+.closing {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-8);
+}
+
+.closing > :not(.line) {
+  margin-inline: max(var(--gutter), (100% - var(--landing-max-width)) / 2);
+}
+
+.countdown {
+  max-width: 14ch;
+  font-family: var(--font-display);
+  font-size: var(--text-hero);
+  font-weight: 650;
+  font-stretch: var(--stretch-display);
+  letter-spacing: -0.035em;
+  line-height: 1;
+  text-indent: -0.06em;
+}
+
+/* The timeline, the full width of the page, played to the end */
+.line {
+  align-self: stretch;
+  height: 4px;
+  margin-top: var(--space-12);
+  background: var(--gradient-heat);
+}
+
+/* ── Footer ───────────────────────────────────────────────── */
+.footer {
+  width: var(--landing-column);
+  margin-inline: auto;
+  padding-block: var(--space-10);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--space-6) var(--space-12);
+}
+
+.credits {
+  max-width: 60ch;
+  font-size: var(--text-meta);
+  color: var(--color-text-muted);
+  text-wrap: pretty;
+}
+
+.credits a,
+.footerLinks a {
+  border-radius: var(--radius-xs);
+  text-underline-offset: 3px;
+  transition: color var(--transition-fast);
+}
+
+.credits a {
+  white-space: nowrap;
+  color: var(--color-text-secondary);
+  text-decoration: underline;
+  text-decoration-color: var(--color-border-strong);
+}
+
+.footerLinks {
+  display: flex;
+  gap: var(--space-6);
+  font-size: var(--text-compact);
+  font-weight: 500;
+  color: var(--color-text-secondary);
+}
+
+.credits a:hover,
+.footerLinks a:hover {
+  color: var(--color-text-primary);
+}
+
+/* ── Tablet and phone ─────────────────────────────────────── */
+@media (max-width: 1023px) {
+  .pitch {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .footer {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .credits {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 767px) {
+  /* The same button is a thumb's reach below */
+  .navLinks .navCreate {
+    display: none;
+  }
+
+  .navInner {
+    height: 56px;
+  }
+
+  .pitch {
+    gap: var(--space-5);
+    margin-top: var(--space-4);
+  }
+
+  .strip {
+    margin-top: var(--space-12);
+  }
+
+  .footer {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .credits {
+    grid-row: auto;
+    grid-column: auto;
+  }
+}

@@ -6,11 +6,12 @@
   flex-shrink: 0;
   border-radius: var(--radius-avatar);
   background-color: var(--avatar-bg, var(--color-surface-3));
-  color: #fff;
-  font-weight: 700;
+  color: var(--color-on-avatar);
+  font-weight: 600;
   font-family: var(--font-sans);
   letter-spacing: 0.01em;
   user-select: none;
+  box-shadow: var(--shadow-inset-highlight);
 }
 
 .avatar img {

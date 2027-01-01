@@ -1,0 +1,92 @@
+.tour {
+  width: var(--landing-column);
+  margin-inline: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+
+.header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-8);
+}
+
+.words {
+  max-width: 44rem;
+}
+
+.title {
+  font-family: var(--font-display);
+  font-size: var(--text-section);
+  font-stretch: var(--stretch-title);
+  letter-spacing: var(--tracking-display);
+  line-height: 1.08;
+}
+
+.body {
+  max-width: 34rem;
+  margin-top: var(--space-4);
+  font-size: var(--text-lede);
+  color: var(--color-text-secondary);
+}
+
+.tabs {
+  flex-shrink: 0;
+}
+
+/* Every shot sits in the same place, so switching is a fade, not a jump */
+.stage {
+  position: relative;
+  aspect-ratio: 2 / 1;
+  border-radius: var(--radius-2xl);
+  overflow: hidden;
+  background: var(--color-media-bg);
+  box-shadow:
+    0 0 0 1px var(--color-border-default),
+    var(--shadow-raised);
+}
+
+.shot {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity var(--transition-slow),
+    visibility 0s linear var(--duration-slow);
+}
+
+.shot[data-on] {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity var(--transition-slow);
+}
+
+.shot img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+@media (max-width: 1023px) {
+  .header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-5);
+  }
+}
+
+/* Phones get the phone's version of the room, at about life size */
+@media (max-width: 767px) {
+  .tabs {
+    margin-left: calc(var(--space-0-5) * -1);
+  }
+
+  .stage {
+    width: min(84%, 330px);
+    margin-inline: auto;
+    aspect-ratio: 390 / 844;
+  }
+}

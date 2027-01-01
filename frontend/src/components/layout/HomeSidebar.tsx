@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from "react";
-import { NavLink } from "react-router-dom";
+import { NavLink, useLocation } from "react-router-dom";
 import { useRoom } from "../../hooks/useRoom";
 import { useFriends } from "../../hooks/useFriends";
 import { useInvitationActions } from "../../hooks/useInvitationActions";
@@ -37,6 +37,8 @@ export const HomeSidebar: React.FC = () => {
   const { friends, incomingRequests } = useFriends();
   const invites = useInvitationActions();
   const unreadUpdates = useCommunityUnread();
+  // The lobby page itself lists the invitations, in full and right beside this.
+  const showInvites = useLocation().pathname !== "/" && invitations.length > 0;
 
   const showSkeleton = !hasLoadedRooms && rooms.length === 0;
   // Same order as the lobby: streaming rooms first, then occupied, then empty.
@@ -53,12 +55,12 @@ export const HomeSidebar: React.FC = () => {
             onClick={() => setIsCreateOpen(true)}
             tooltipSide="bottom"
           >
-            <Plus size={16} />
+            <Plus size={17} />
           </IconButton>
         </div>
 
         <div className={styles.scroll}>
-          {/* Friends and Community — the lobby's other destinations, kept above the
+          {/* Friends and Community: the lobby's other destinations, kept above the
               room list so a waiting request or a new update is visible without
               opening the page. */}
           <nav className={styles.section} aria-label="Lobby">
@@ -69,13 +71,13 @@ export const HomeSidebar: React.FC = () => {
               }
             >
               <span className={styles.navIcon} aria-hidden="true">
-                <Users size={20} />
+                <Users size={18} />
               </span>
               <span className={styles.navLabel}>
                 <span className={styles.navName}>Friends</span>
               </span>
               {incomingRequests.length > 0 ? (
-                <Badge variant="danger" pop>
+                <Badge variant="attention" pop>
                   {incomingRequests.length}
                 </Badge>
               ) : (
@@ -91,13 +93,13 @@ export const HomeSidebar: React.FC = () => {
               }
             >
               <span className={styles.navIcon} aria-hidden="true">
-                <Megaphone size={20} />
+                <Megaphone size={18} />
               </span>
               <span className={styles.navLabel}>
                 <span className={styles.navName}>Community</span>
               </span>
               {unreadUpdates > 0 && (
-                <Badge variant="accent" pop>
+                <Badge variant="attention" pop>
                   <span className="sr-only">New updates: </span>
                   {unreadUpdates > 9 ? "9+" : unreadUpdates}
                 </Badge>
@@ -106,17 +108,17 @@ export const HomeSidebar: React.FC = () => {
           </nav>
 
           {/* Pending Invitations */}
-          {invitations.length > 0 && (
+          {showInvites && (
             <section
               className={styles.section}
               aria-labelledby="sidebar-invites"
             >
               <div className={styles.sectionLabel}>
                 <span className={styles.sectionLabelText} id="sidebar-invites">
-                  <Bell size={12} aria-hidden="true" />
+                  <Bell size={13} aria-hidden="true" />
                   Invites
                 </span>
-                <Badge variant="danger" pop>
+                <Badge variant="attention" pop>
                   {invitations.length}
                 </Badge>
               </div>
@@ -161,15 +163,10 @@ export const HomeSidebar: React.FC = () => {
           {/* Room List */}
           <section className={styles.section} aria-labelledby="sidebar-rooms">
             <div className={styles.sectionLabel}>
-              <span id="sidebar-rooms">Active rooms — {rooms.length}</span>
-              <IconButton
-                label="Create a room"
-                size="sm"
-                variant="ghost"
-                onClick={() => setIsCreateOpen(true)}
-              >
-                <Plus size={14} />
-              </IconButton>
+              <span id="sidebar-rooms">Active rooms</span>
+              {rooms.length > 0 && (
+                <span className={styles.count}>{rooms.length}</span>
+              )}
             </div>
 
             {showSkeleton && (
@@ -221,7 +218,7 @@ export const HomeSidebar: React.FC = () => {
                   title={room.name}
                   style={stagger(i + 1)}
                   className={({ isActive }) =>
-                    `${styles.navItem} ${isActive || isCurrent ? styles.navItemActive : ""}`
+                    `${styles.navItem} ${styles.roomItem} ${isActive || isCurrent ? styles.navItemActive : ""}`
                   }
                 >
                   <Avatar username={room.name} size="sm" shape="square" />
@@ -230,8 +227,8 @@ export const HomeSidebar: React.FC = () => {
                     <span className={styles.navMeta}>
                       {streaming ? (
                         <span className={styles.streamingMeta}>
-                          <Radio size={11} aria-hidden="true" />
-                          Streaming · {here} watching
+                          <Radio size={12} aria-hidden="true" />
+                          {here} watching
                         </span>
                       ) : here > 0 ? (
                         <>
@@ -247,10 +244,7 @@ export const HomeSidebar: React.FC = () => {
                         "No one here yet"
                       )}
                       {room.is_private && (
-                        <>
-                          {" · "}
-                          <Lock size={10} aria-label="Private" />
-                        </>
+                        <Lock size={11} aria-label="Private" />
                       )}
                     </span>
                   </span>

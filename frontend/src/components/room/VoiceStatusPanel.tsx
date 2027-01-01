@@ -1,6 +1,7 @@
 import React from "react";
 import { useRTC } from "../../hooks/useRTC";
 import { usePermissions } from "../../hooks/usePermissions";
+import { Button } from "../common/Button";
 import { IconButton } from "../common/IconButton";
 import { Spinner } from "../common/Spinner";
 import {
@@ -35,6 +36,7 @@ export const VoiceStatusPanel: React.FC<VoiceStatusPanelProps> = ({
 }) => {
   const {
     connectionState,
+    peers,
     isCameraOn,
     isScreenSharing,
     connectAudio,
@@ -74,17 +76,17 @@ export const VoiceStatusPanel: React.FC<VoiceStatusPanelProps> = ({
 
   if (connectionState === "disconnected") {
     return (
-      <div className={styles.panel}>
-        <button
-          key="disconnected"
-          type="button"
-          className={`${styles.stateView} ${styles.wideBtn} ${styles.wideBtnAccent}`}
+      <div className={styles.join}>
+        {/* Steel once there is a call to join; a quiet offer while there isn't */}
+        <Button
+          variant={peers.length > 0 ? "primary" : "secondary"}
+          fullWidth
+          icon={<Radio size={15} />}
           onClick={connectAudio}
           aria-label="Join voice channel"
         >
-          <Radio size={15} aria-hidden="true" />
-          Join Voice
-        </button>
+          Join voice
+        </Button>
       </div>
     );
   }
@@ -109,7 +111,7 @@ export const VoiceStatusPanel: React.FC<VoiceStatusPanelProps> = ({
             <span
               className={`${styles.statusTitle} ${hasFailed ? styles.statusTitleDanger : ""}`}
             >
-              {hasFailed ? "Voice Disconnected" : "Voice Connected"}
+              {hasFailed ? "Voice disconnected" : "Voice connected"}
             </span>
             <span className={styles.statusSub}>
               {hasFailed
@@ -129,7 +131,7 @@ export const VoiceStatusPanel: React.FC<VoiceStatusPanelProps> = ({
         </div>
 
         {/* Camera and screen get a row of their own: beside the status text
-            they would leave it no room to say "Voice Connected". */}
+            they would leave it no room to say "Voice connected". */}
         {showMediaActions && (
           <div className={styles.mediaActions}>
             {permissions.can_stream_video && (
@@ -162,26 +164,26 @@ export const VoiceStatusPanel: React.FC<VoiceStatusPanelProps> = ({
         )}
 
         {hasFailed && (
-          <button
-            type="button"
-            className={`${styles.wideBtn} ${styles.wideBtnAccent}`}
+          <Button
+            size="sm"
+            fullWidth
+            icon={<Radio size={14} />}
             onClick={connectAudio}
           >
-            <Radio size={13} aria-hidden="true" />
             Reconnect
-          </button>
+          </Button>
         )}
 
         {isScreenSharing && !hasFailed && (
-          <button
-            type="button"
-            className={`${styles.wideBtn} ${styles.wideBtnDanger}`}
+          <Button
+            size="sm"
+            variant="danger"
+            fullWidth
+            icon={<Square size={13} />}
             onClick={toggleScreenShare}
-            aria-label="Stop sharing screen"
           >
-            <Square size={13} aria-hidden="true" />
-            Stop Sharing Screen
-          </button>
+            Stop sharing screen
+          </Button>
         )}
       </div>
     </div>

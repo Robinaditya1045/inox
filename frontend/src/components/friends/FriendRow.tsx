@@ -7,7 +7,7 @@ interface FriendRowProps {
   avatarUrl?: string;
   /** Secondary line: "Friends since …", "Sent 2 days ago", etc. */
   meta?: string;
-  /** Trailing controls — the only thing that differs between the four lists. */
+  /** Trailing controls: the only thing that differs between the four lists */
   children?: ReactNode;
   style?: CSSProperties;
 }

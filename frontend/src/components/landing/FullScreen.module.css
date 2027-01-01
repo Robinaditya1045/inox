@@ -1,0 +1,65 @@
+.section {
+  overflow-x: clip;
+}
+
+/* Set into the page the way the app's panels are set into its shell */
+.screen {
+  margin-inline: var(--space-2);
+  border-radius: var(--radius-2xl);
+  overflow: hidden;
+  background: var(--color-media-bg);
+  box-shadow: var(--shadow-raised);
+}
+
+.screen img {
+  width: 100%;
+  height: auto;
+}
+
+.words {
+  width: var(--landing-column);
+  margin: var(--space-10) auto 0;
+}
+
+.title {
+  font-family: var(--font-display);
+  font-size: var(--text-section);
+  font-stretch: var(--stretch-title);
+  letter-spacing: var(--tracking-display);
+  line-height: 1.08;
+}
+
+.body {
+  max-width: 34rem;
+  margin-top: var(--space-4);
+  font-size: var(--text-lede);
+  color: var(--color-text-secondary);
+}
+
+/* Going full screen, tied to the scroll: the picture starts as wide as the
+   text and takes the whole width by the time it is in the middle. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .screen {
+      animation: enter-full-screen linear both;
+      animation-timeline: view();
+      animation-range: entry 20% cover 48%;
+    }
+  }
+}
+
+@keyframes enter-full-screen {
+  from {
+    transform: scale(0.8);
+  }
+}
+
+@media (max-width: 767px) {
+  .screen {
+    border-radius: var(--radius-xl);
+  }
+
+  .words {
+    margin-top: var(--space-6);
+  }
+}

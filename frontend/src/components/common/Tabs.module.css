@@ -18,7 +18,7 @@
   flex-shrink: 0;
   font-family: inherit;
   font-size: var(--text-compact);
-  font-weight: 600;
+  font-weight: 500;
   color: var(--color-text-muted);
   white-space: nowrap;
   cursor: pointer;
@@ -34,6 +34,12 @@
 
 .tab[aria-selected="true"] {
   color: var(--color-text-primary);
+}
+
+/* The row scrolls when it is too long, and would cut off a ring drawn outside */
+.tab:focus-visible {
+  border-radius: var(--radius-md);
+  outline-offset: calc(var(--focus-ring-width) * -1);
 }
 
 .icon {
@@ -93,13 +99,14 @@
 
 /* The call-to-action tab (e.g. "Add Friend"), filled even when idle */
 .pill .tabAccent {
-  background: var(--color-accent);
-  color: var(--color-text-on-accent);
+  background: var(--color-primary) var(--primary-sheen);
+  color: var(--color-text-on-primary);
+  font-weight: 600;
 }
 
 .pill .tabAccent:hover {
-  background: var(--color-accent-hover);
-  color: var(--color-text-on-accent);
+  background-color: var(--color-primary-hover);
+  color: var(--color-text-on-primary);
 }
 
 .pill .tabAccent[aria-selected="true"] {

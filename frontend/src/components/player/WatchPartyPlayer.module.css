@@ -1,16 +1,18 @@
 .container {
   width: 100%;
   height: 100%;
-  border-radius: var(--radius-xl);
+  /* What the control bar takes up, for whatever has to sit clear of it */
+  --controls-clearance: 104px;
+  border-radius: var(--radius-lg);
   overflow: hidden;
   background: var(--color-media-bg);
   position: relative;
   display: flex;
   flex-direction: column;
   justify-content: center;
-  border: 1px solid var(--color-border-subtle);
-  box-shadow: var(--shadow-raised);
   isolation: isolate;
+  /* The overlays adapt to the player's own height, not the window's */
+  container: player / size;
 }
 
 .container:focus-visible {
@@ -54,7 +56,7 @@
   top: 0;
   left: 0;
   right: 0;
-  padding: var(--space-3) var(--space-4) var(--space-8);
+  padding: var(--space-3) var(--space-3) var(--space-10) var(--space-4);
   background: linear-gradient(
     180deg,
     var(--color-media-scrim-strong) 0%,
@@ -66,49 +68,26 @@
   z-index: 10;
 }
 
-.statusIndicator,
-.abrIndicator {
-  height: 24px;
-  padding: 0 var(--space-2);
-  border-radius: var(--radius-full);
+/* In step is the normal state, so it is said quietly; losing the connection is
+   the one that gets a colour. */
+.statusIndicator {
+  height: 28px;
   font-size: var(--text-label);
-  font-weight: 700;
+  font-weight: 500;
   display: flex;
   align-items: center;
-  gap: var(--space-1);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  gap: var(--space-1-5);
 }
 
 .statusSynced {
-  background: color-mix(
-    in srgb,
-    var(--color-success) 18%,
-    var(--color-media-scrim)
-  );
-  border: 1px solid var(--color-success-border);
-  color: var(--color-success);
+  color: var(--color-media-meta);
 }
 
 .statusOffline {
-  background: color-mix(
-    in srgb,
-    var(--color-danger) 20%,
-    var(--color-media-scrim)
-  );
-  border: 1px solid var(--color-danger-border);
-  color: var(--color-danger-text);
-}
-
-.abrIndicator {
-  background: color-mix(
-    in srgb,
-    var(--color-accent) 20%,
-    var(--color-media-scrim)
-  );
-  border: 1px solid var(--color-accent-border);
-  color: var(--color-accent-text);
-  font-variant-numeric: tabular-nums;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--color-danger);
+  color: var(--color-text-on-danger);
 }
 
 .libraryBtn {
@@ -118,14 +97,14 @@
   height: 32px;
   padding: 0 var(--space-3);
   border-radius: var(--radius-md);
-  background: color-mix(in srgb, var(--color-surface-2) 75%, transparent);
-  border: 1px solid var(--color-border-default);
-  color: var(--color-text-primary);
+  background: var(--color-media-scrim);
+  border: 1px solid var(--color-media-edge);
+  color: var(--color-on-media);
   font-size: var(--text-meta);
   font-weight: 600;
   cursor: pointer;
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
   transition:
     background-color var(--transition-fast),
     border-color var(--transition-fast),
@@ -133,8 +112,8 @@
 }
 
 .libraryBtn:hover {
-  background: var(--color-accent);
-  border-color: transparent;
+  background: var(--color-media-scrim-strong);
+  border-color: var(--color-media-glyph);
 }
 
 .libraryBtn:active {
@@ -177,19 +156,17 @@
   position: absolute;
   top: 50%;
   left: 50%;
-  width: 72px;
-  height: 72px;
-  margin: -36px 0 0 -36px;
+  width: 76px;
+  height: 76px;
+  margin: -38px 0 0 -38px;
   display: grid;
   place-items: center;
   border-radius: var(--radius-full);
-  background: var(--color-media-scrim);
-  border: 1px solid var(--color-media-edge);
-  color: var(--color-on-media);
+  background: var(--color-primary) var(--primary-sheen);
+  color: var(--color-text-on-primary);
+  box-shadow: var(--shadow-menu);
   cursor: pointer;
   z-index: 5;
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
   animation: var(--animate-pop-in);
   transition:
     background-color var(--transition-fast),
@@ -201,8 +178,8 @@
 }
 
 .bigPlay:hover {
-  background: var(--color-accent);
-  transform: scale(1.06);
+  background-color: var(--color-primary-hover);
+  transform: scale(1.05);
 }
 
 .bigPlay:active {
@@ -213,16 +190,13 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-  height: 34px;
+  height: 36px;
   padding: 0 var(--space-4);
-  border-radius: var(--radius-full);
-  background: var(--color-media-scrim);
-  border: 1px solid var(--color-media-edge);
-  color: var(--color-text-primary);
+  border-radius: var(--radius-md);
+  background: var(--color-media-scrim-strong);
+  color: var(--color-on-media);
   font-size: var(--text-meta);
-  font-weight: 600;
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  font-weight: 500;
 }
 
 .emptyState {
@@ -236,31 +210,22 @@
   gap: var(--space-2);
   padding: var(--space-6);
   text-align: center;
-  background:
-    radial-gradient(
-      60% 60% at 50% 45%,
-      var(--color-accent-subtle),
-      transparent 70%
-    ),
-    var(--color-canvas-deep);
+  background: var(--color-canvas-deep);
   animation: var(--animate-fade-in);
 }
 
 .emptyIcon {
-  width: 64px;
-  height: 64px;
   display: grid;
   place-items: center;
   margin-bottom: var(--space-2);
-  border-radius: var(--radius-2xl);
-  background: var(--color-surface-2);
-  border: 1px solid var(--color-border-subtle);
-  color: var(--color-text-secondary);
+  color: var(--color-text-muted);
 }
 
 .emptyTitle {
+  font-family: var(--font-display);
   font-size: var(--text-heading);
-  font-weight: 700;
+  font-weight: 600;
+  font-stretch: var(--stretch-title);
   letter-spacing: var(--tracking-tight);
   color: var(--color-text-primary);
 }
@@ -276,11 +241,11 @@
   align-items: center;
   gap: var(--space-2);
   height: 38px;
-  margin-top: var(--space-3);
+  margin-top: var(--space-4);
   padding: 0 var(--space-5);
   border-radius: var(--radius-md);
-  background: var(--color-accent);
-  color: var(--color-text-on-accent);
+  background: var(--color-primary) var(--primary-sheen);
+  color: var(--color-text-on-primary);
   font-size: var(--text-button);
   font-weight: 600;
   cursor: pointer;
@@ -290,7 +255,7 @@
 }
 
 .emptyBtn:hover {
-  background: var(--color-accent-hover);
+  background-color: var(--color-primary-hover);
 }
 
 .emptyBtn:active {
@@ -307,6 +272,8 @@
   display: flex;
   align-items: center;
   gap: var(--space-2);
+  /* Placed from the middle it would only be offered half the width */
+  width: max-content;
   max-width: calc(100% - var(--space-8));
   padding: var(--space-2) var(--space-4);
   border-radius: var(--radius-lg);
@@ -325,23 +292,34 @@
   animation: var(--animate-scale-in);
 }
 
-/* ── Bottom controls ──────────────────────────────────────── */
+.loadError svg {
+  flex-shrink: 0;
+}
+
+/* ── Bottom controls ────────────────────────────────────────
+   Laid straight on the picture over a scrim, so nothing boxes it in. */
 .bottomBar {
   position: absolute;
-  bottom: var(--space-3);
-  left: var(--space-3);
-  right: var(--space-3);
-  padding: var(--space-2) var(--space-3) var(--space-2);
-  border-radius: var(--radius-lg);
-  background: var(--color-media-scrim-strong);
-  border: 1px solid var(--color-border-subtle);
-  box-shadow: var(--shadow-menu);
-  backdrop-filter: blur(14px) saturate(1.2);
-  -webkit-backdrop-filter: blur(14px) saturate(1.2);
+  bottom: 0;
+  left: 0;
+  right: 0;
+  padding: var(--space-16) var(--space-4) var(--space-3);
+  background: linear-gradient(
+    0deg,
+    var(--color-media-scrim-heavy) 0%,
+    var(--color-media-scrim-strong) 42%,
+    transparent 100%
+  );
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
   z-index: 10;
+  /* The scrim's empty top half must not swallow a click meant for the film */
+  pointer-events: none;
+}
+
+.bottomBar > * {
+  pointer-events: auto;
 }
 
 .actionRow {
@@ -352,8 +330,9 @@
 }
 
 .playBtn {
-  width: 36px;
-  height: 36px;
+  width: 40px;
+  height: 40px;
+  margin-right: var(--space-1);
   border-radius: var(--radius-full);
   display: flex;
   align-items: center;
@@ -365,13 +344,13 @@
 }
 
 .playBtnCanControl {
-  background: var(--color-text-primary);
-  color: var(--color-canvas-deep);
+  background: var(--color-primary) var(--primary-sheen);
+  color: var(--color-text-on-primary);
   cursor: pointer;
 }
 
 .playBtnCanControl:hover {
-  background: var(--color-on-media);
+  background-color: var(--color-primary-hover);
 }
 
 .playBtnCanControl:active {
@@ -389,12 +368,12 @@
 }
 
 .iconBtn {
-  width: 34px;
-  height: 34px;
+  width: 36px;
+  height: 36px;
   display: grid;
   place-items: center;
   border-radius: var(--radius-md);
-  color: var(--color-text-secondary);
+  color: var(--color-media-meta);
   cursor: pointer;
   transition:
     background-color var(--transition-fast),
@@ -403,8 +382,8 @@
 }
 
 .iconBtn:hover {
-  color: var(--color-text-primary);
-  background: var(--color-fill-active);
+  color: var(--color-on-media);
+  background: var(--color-media-edge);
 }
 
 .iconBtn:active {
@@ -416,8 +395,8 @@
 }
 
 .iconBtnOn {
-  color: var(--color-text-primary);
-  background: var(--color-fill-active);
+  color: var(--color-on-media);
+  background: var(--color-media-edge);
 }
 
 /* Skip ±10s: the seconds sit inside the circular arrow, like most players */
@@ -458,7 +437,7 @@
   border-radius: var(--radius-full);
   background: linear-gradient(
     to right,
-    var(--color-text-primary) var(--fill),
+    var(--color-on-media) var(--fill),
     var(--color-media-track) var(--fill)
   );
 }
@@ -468,7 +447,7 @@
   border-radius: var(--radius-full);
   background: linear-gradient(
     to right,
-    var(--color-text-primary) var(--fill),
+    var(--color-on-media) var(--fill),
     var(--color-media-track) var(--fill)
   );
 }
@@ -512,14 +491,12 @@
 
 /* ── Quality ─────────────────────────────────────────────── */
 .qualityBtn {
-  height: 30px;
+  height: 36px;
   padding: 0 var(--space-2);
   border-radius: var(--radius-md);
-  background: var(--color-fill-hover);
-  border: 1px solid var(--color-border-default);
-  color: var(--color-text-secondary);
-  font-size: var(--text-label);
-  font-weight: 700;
+  color: var(--color-media-meta);
+  font-size: var(--text-meta);
+  font-weight: 500;
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -530,10 +507,10 @@
     color var(--transition-fast);
 }
 
-.qualityBtn:hover,
+.qualityBtn:hover:not(:disabled),
 .qualityBtn[data-state="open"] {
-  background: var(--color-fill-active);
-  color: var(--color-text-primary);
+  background: var(--color-media-edge);
+  color: var(--color-on-media);
 }
 
 .qualityChevron {
@@ -556,17 +533,11 @@
   min-width: 132px;
 }
 
-/* Off normal speed, the badge says so at a glance */
-.speedBtnActive {
-  color: var(--color-text-primary);
-  border-color: var(--color-border-strong);
-}
-
-/* With captions on, the CC badge reads as switched on */
+/* Off normal speed, or with captions on, the control says so at a glance */
+.speedBtnActive,
 .captionsBtnOn {
-  color: var(--color-text-primary);
-  border-color: var(--color-border-strong);
-  background: var(--color-fill-active);
+  background: var(--color-media-edge);
+  color: var(--color-on-media);
 }
 
 .captionsMenu {
@@ -575,11 +546,11 @@
 
 /* ── Captions ───────────────────────────────────────────────
    Centred near the bottom of the picture, lifted clear of the control bar
-   while it is showing (the same clearance as the up-next card). */
+   while it is showing. */
 .captions {
   position: absolute;
   left: 50%;
-  bottom: calc(var(--space-3) + 92px);
+  bottom: var(--controls-clearance);
   z-index: 5;
   transform: translateX(-50%);
   width: max-content;
@@ -616,6 +587,7 @@
 }
 
 .bitrate {
+  margin-left: var(--space-2);
   color: var(--color-text-muted);
   font-variant-numeric: tabular-nums;
 }
@@ -630,9 +602,8 @@
   flex-wrap: wrap;
   gap: var(--space-2) var(--space-3);
   min-height: 28px;
-  padding: 0 var(--space-1);
   font-size: var(--text-label);
-  color: var(--color-text-secondary);
+  color: var(--color-media-meta);
 }
 
 .livePill {
@@ -642,10 +613,9 @@
   padding: 3px var(--space-2);
   border-radius: var(--radius-sm);
   font-size: var(--text-label);
-  font-weight: 800;
-  letter-spacing: 0.06em;
+  font-weight: 600;
   background: var(--color-danger);
-  color: var(--color-text-on-accent);
+  color: var(--color-text-on-danger);
   transition:
     background-color var(--transition-normal),
     color var(--transition-normal);
@@ -667,7 +637,6 @@
 
 .liveLeader {
   margin-left: auto;
-  color: var(--color-text-muted);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -686,25 +655,50 @@
   font-size: var(--text-label);
 }
 
-/* Phones: the player is edge to edge, so its frame and inset go */
-@media (max-width: 767px) {
-  .container {
-    border-radius: 0;
-    border: none;
-    box-shadow: none;
-  }
-
-  .bottomBar {
-    left: var(--space-2);
-    right: var(--space-2);
-    bottom: var(--space-2);
-  }
-
-  .volumeSlider {
+/* Docked above the chat on an upright phone, the picture is short */
+@container player (max-height: 300px) {
+  .emptyIcon {
     display: none;
   }
 
-  .abrIndicator {
+  .emptyState {
+    padding: var(--space-3) var(--space-6);
+  }
+
+  .bigPlay {
+    width: 60px;
+    height: 60px;
+    margin: -30px 0 0 -30px;
+  }
+}
+
+/* Phones: the player is edge to edge */
+@media (max-width: 767px) {
+  .container {
+    border-radius: 0;
+    /* Nothing to round off, and a settings menu can be taller than the film */
+    overflow: visible;
+  }
+
+  .topBar {
+    padding: var(--space-2) var(--space-2) var(--space-8) var(--space-3);
+  }
+
+  .bottomBar {
+    padding: var(--space-12) var(--space-3) var(--space-2);
+  }
+
+  /* With captions on offer the row is full, so these two rely on their label */
+  .cluster {
+    gap: var(--space-1);
+  }
+
+  .speedIcon,
+  .qualityChevron {
+    display: none;
+  }
+
+  .volumeSlider {
     display: none;
   }
 }
@@ -721,7 +715,7 @@
 .upNext {
   position: absolute;
   right: var(--space-3);
-  bottom: calc(var(--space-3) + 92px);
+  bottom: var(--controls-clearance);
   z-index: 10;
   display: flex;
   align-items: center;
@@ -758,11 +752,8 @@
 }
 
 .upNextLabel {
-  font-size: var(--text-micro);
-  font-weight: 700;
-  letter-spacing: var(--tracking-caps);
-  text-transform: uppercase;
-  color: var(--color-media-glyph);
+  font-size: var(--text-label);
+  color: var(--color-media-meta);
 }
 
 .upNextTitle {
@@ -781,18 +772,18 @@
   height: 30px;
   padding: 0 var(--space-3);
   border-radius: var(--radius-md);
-  background: var(--color-on-media);
-  color: var(--color-canvas-deep);
+  background: var(--color-primary) var(--primary-sheen);
+  color: var(--color-text-on-primary);
   font-size: var(--text-label);
-  font-weight: 700;
+  font-weight: 600;
   cursor: pointer;
   transition:
-    opacity var(--transition-fast),
+    background-color var(--transition-fast),
     transform var(--transition-instant);
 }
 
 .upNextBtn:hover {
-  opacity: 0.88;
+  background-color: var(--color-primary-hover);
 }
 
 .upNextBtn:active {
@@ -810,7 +801,7 @@
    while it shows and settle into the corners with it gone; captions keep to the
    space between them, and the up-next card sits on top of the right one. */
 .container[data-cameras] {
-  --corner-camera-bottom: calc(var(--space-3) + 92px);
+  --corner-camera-bottom: var(--controls-clearance);
 }
 
 .container[data-cameras][data-controls="hidden"] {

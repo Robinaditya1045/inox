@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
 import { usePresence } from "../../hooks/usePresence";
 import { useAuth } from "../../hooks/useAuth";
+import { useKnownAvatars } from "../../hooks/useKnownAvatars";
 import type { RoomRole } from "../../types/room";
 import {
   Shield,
@@ -40,6 +41,7 @@ export const MemberList: React.FC = () => {
   const { members, isLoadingMembers, kickMember, updateRole, canModerate } =
     usePresence();
   const { user } = useAuth();
+  const avatarOf = useKnownAvatars();
   const { permissions, inviteUser, activeRoom } = useRoom();
   const {
     peers: voicePeers,
@@ -116,7 +118,7 @@ export const MemberList: React.FC = () => {
   );
 
   const groups = [
-    { key: "voice", label: "In Voice", members: inVoice },
+    { key: "voice", label: "In voice", members: inVoice },
     {
       key: "online",
       label: "Online",
@@ -135,11 +137,7 @@ export const MemberList: React.FC = () => {
       {(permissions?.can_invite_users || activeRoom?.is_private) && (
         <div className={styles.inviteSection}>
           <label className={styles.inviteHeader} htmlFor="member-invite-input">
-            <UserPlus
-              size={14}
-              className={styles.inviteIcon}
-              aria-hidden="true"
-            />
+            <UserPlus size={14} aria-hidden="true" />
             Invite to room
           </label>
           <form onSubmit={handleInvite} className={styles.inviteForm}>
@@ -158,6 +156,7 @@ export const MemberList: React.FC = () => {
             <Button
               type="submit"
               size="sm"
+              variant="secondary"
               isLoading={isInviting}
               disabled={!inviteUsername.trim()}
             >
@@ -199,7 +198,8 @@ export const MemberList: React.FC = () => {
               aria-label={`${group.label}, ${group.members.length}`}
             >
               <div className={styles.groupLabel} aria-hidden="true">
-                {group.label} — {group.members.length}
+                <span>{group.label}</span>
+                <span>{group.members.length}</span>
               </div>
               {group.members.map((member, i) => {
                 const isSelf = member.user_id === user?.id;
@@ -238,7 +238,7 @@ export const MemberList: React.FC = () => {
                     >
                       <Avatar
                         username={member.username}
-                        src={isSelf ? user?.avatar_url : undefined}
+                        src={avatarOf(member.user_id)}
                         size="sm"
                         status={member.isOnline ? "online" : "offline"}
                       />
@@ -368,7 +368,7 @@ export const MemberList: React.FC = () => {
                                 <ShieldAlert size={15} />
                               </span>
                               <span className={menuStyles.itemLabel}>
-                                Promote to Mod
+                                Promote to mod
                               </span>
                               {member.role === "moderator" && (
                                 <span className={menuStyles.itemCheck}>
@@ -387,7 +387,7 @@ export const MemberList: React.FC = () => {
                                 <UserCheck size={15} />
                               </span>
                               <span className={menuStyles.itemLabel}>
-                                Set as Member
+                                Set as member
                               </span>
                               {member.role === "member" && (
                                 <span className={menuStyles.itemCheck}>
@@ -406,7 +406,7 @@ export const MemberList: React.FC = () => {
                                 <Shield size={15} />
                               </span>
                               <span className={menuStyles.itemLabel}>
-                                Demote to Guest
+                                Demote to guest
                               </span>
                               {member.role === "guest" && (
                                 <span className={menuStyles.itemCheck}>
@@ -427,7 +427,7 @@ export const MemberList: React.FC = () => {
                                 <UserMinus size={15} />
                               </span>
                               <span className={menuStyles.itemLabel}>
-                                Kick from Room
+                                Kick from room
                               </span>
                             </DropdownMenu.Item>
                           </DropdownMenu.Content>

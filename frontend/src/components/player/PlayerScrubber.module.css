@@ -1,31 +1,30 @@
 .scrubber {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--space-3);
 }
 
 .time {
-  min-width: 40px;
   font-size: var(--text-label);
-  font-weight: 600;
-  color: var(--color-text-secondary);
+  font-weight: 500;
+  color: var(--color-on-media);
   font-variant-numeric: tabular-nums;
 }
 
-.timeCurrent {
-  text-align: right;
-}
-
 .timeTotal {
-  color: var(--color-text-muted);
+  color: var(--color-media-meta);
 }
 
-/* The track thickens and the thumb appears on hover — the timeline stays quiet
-   until you reach for it. */
+/* The heat tint lies across the whole track and the playhead uncovers it, so
+   its colour says how far in the film is. The unplayed part is an opaque cover
+   on top, pinned to the right; the tint stops just short of the rounded end
+   until the film does, or it would fringe the cover's edge. */
 .range {
   --fill: 0%;
+  --track-height: 4px;
   flex: 1;
-  height: 18px;
+  min-width: 0;
+  height: 20px;
   appearance: none;
   background: transparent;
   cursor: pointer;
@@ -36,35 +35,35 @@
 }
 
 .range::-webkit-slider-runnable-track {
-  height: 4px;
+  height: var(--track-height);
   border-radius: var(--radius-full);
-  background: linear-gradient(
-    to right,
-    var(--color-accent) var(--fill),
-    var(--color-media-track) var(--fill)
-  );
+  background:
+    linear-gradient(var(--color-track), var(--color-track)) right /
+      calc(100% - var(--fill)) 100% no-repeat,
+    var(--gradient-heat) left / max(var(--fill), calc(100% - 4px)) 100%
+      no-repeat,
+    var(--color-track);
 }
 
 .range::-moz-range-track {
-  height: 4px;
+  height: var(--track-height);
   border-radius: var(--radius-full);
-  background: var(--color-media-track);
-}
-
-.range::-moz-range-progress {
-  height: 4px;
-  border-radius: var(--radius-full);
-  background: var(--color-accent);
+  background:
+    linear-gradient(var(--color-track), var(--color-track)) right /
+      calc(100% - var(--fill)) 100% no-repeat,
+    var(--gradient-heat) left / max(var(--fill), calc(100% - 4px)) 100%
+      no-repeat,
+    var(--color-track);
 }
 
 .range::-webkit-slider-thumb {
   appearance: none;
   width: 14px;
   height: 14px;
-  margin-top: -5px;
+  margin-top: calc((var(--track-height) - 14px) / 2);
   border-radius: var(--radius-full);
   background: var(--color-on-media);
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-accent) 35%, transparent);
+  box-shadow: 0 1px 4px var(--color-media-scrim-strong);
   transform: scale(0);
   transition: transform var(--duration-normal) var(--ease-spring);
 }

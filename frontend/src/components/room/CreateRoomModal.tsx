@@ -93,12 +93,9 @@ export const CreateRoomModal: React.FC<CreateRoomModalProps> = ({
           onClick={() => setIsPrivate(!isPrivate)}
         >
           <span className={styles.privacyContent}>
-            <span
-              className={`${styles.privacyIcon} ${isPrivate ? styles.privacyIconPrivate : styles.privacyIconPublic}`}
-              aria-hidden="true"
-            >
+            <span className={styles.privacyIcon} aria-hidden="true">
               <span key={String(isPrivate)} className={styles.privacyIconGlyph}>
-                {isPrivate ? <Lock size={17} /> : <Globe size={17} />}
+                {isPrivate ? <Lock size={18} /> : <Globe size={18} />}
               </span>
             </span>
             <span className={styles.privacyText}>
@@ -126,7 +123,7 @@ export const CreateRoomModal: React.FC<CreateRoomModalProps> = ({
             Cancel
           </Button>
           <Button type="submit" variant="primary" isLoading={isLoadingRoom}>
-            Create & Join
+            Create and join
           </Button>
         </div>
       </form>

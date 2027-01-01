@@ -15,6 +15,20 @@ body,
   overflow-x: hidden;
 }
 
+/* The app is a fixed frame with scrolling panes inside it. A page meant to be
+   read top to bottom (the landing page) scrolls the document instead, which is
+   what sticky headers and a phone's collapsing address bar expect. */
+:root[data-scroll="document"],
+:root[data-scroll="document"] body,
+:root[data-scroll="document"] #root {
+  height: auto;
+  overflow: visible;
+}
+
+:root[data-scroll="document"] {
+  overflow-x: clip;
+}
+
 body {
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;

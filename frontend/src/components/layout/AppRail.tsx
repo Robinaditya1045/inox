@@ -1,9 +1,10 @@
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { NavLink, useLocation } from "react-router-dom";
 import { useRoom } from "../../hooks/useRoom";
 import { useFriends } from "../../hooks/useFriends";
 import { useAuth } from "../../hooks/useAuth";
 import { useCommunityUnread } from "../../hooks/useCommunityUnread";
+import { useMediaQuery } from "../../hooks/useMediaQuery";
 import { Megaphone, Plus, Users } from "lucide-react";
 import { Tooltip } from "../common/Tooltip";
 import { Avatar } from "../common/Avatar";
@@ -11,15 +12,8 @@ import { Logo } from "../common/Logo";
 import { CreateRoomModal } from "../room/CreateRoomModal";
 import { SettingsShell } from "../profile/SettingsShell";
 import { stagger } from "../../utils/motion";
+import { roomInitials } from "../../utils/roomInitials";
 import styles from "./AppRail.module.css";
-
-/** Two-letter monogram for a room, e.g. "Friday Night Sci-Fi" -> "FN". */
-function roomInitials(name: string): string {
-  const words = name.trim().split(/\s+/).filter(Boolean);
-  if (words.length === 0) return "??";
-  if (words.length === 1) return words[0].slice(0, 2).toUpperCase();
-  return (words[0][0] + words[1][0]).toUpperCase();
-}
 
 interface AppRailProps {
   /** In a room on tablet, the room sidebar already carries the user tray */
@@ -41,6 +35,16 @@ export const AppRail: React.FC<AppRailProps> = ({ variant = "home" }) => {
   const hasPendingInvites = invitations.length > 0;
   const hasFriendRequests = incomingRequests.length > 0;
 
+  // The rail scrolls when there are many rooms, sideways on a phone. Keep the
+  // one you are in in view.
+  const isBottomBar = useMediaQuery("(max-width: 767px)");
+  const railRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    railRef.current
+      ?.querySelector("[data-active]")
+      ?.scrollIntoView({ block: "nearest", inline: "center" });
+  }, [location.pathname, rooms.length, isBottomBar]);
+
   // Labels open to the right, like a server list. (Touch devices never show
   // tooltips, so the phone's bottom bar is unaffected.)
   const side = "right" as const;
@@ -49,6 +53,7 @@ export const AppRail: React.FC<AppRailProps> = ({ variant = "home" }) => {
   return (
     <>
       <nav
+        ref={railRef}
         className={styles.rail}
         data-variant={variant}
         aria-label="Main navigation"
@@ -59,10 +64,15 @@ export const AppRail: React.FC<AppRailProps> = ({ variant = "home" }) => {
           data-active={isHome || undefined}
           style={stagger(slotIndex++)}
         >
-          <span className={styles.pill} aria-hidden="true" />
+          <span className={styles.marker} aria-hidden="true" />
           <Tooltip content="Lobby" side={side}>
-            <NavLink to="/" end className={styles.item} aria-label="Lobby">
-              <Logo size={26} glyphOnly />
+            <NavLink
+              to="/"
+              end
+              className={`${styles.item} ${styles.itemHome}`}
+              aria-label="Lobby"
+            >
+              <Logo size={36} />
               {hasPendingInvites && (
                 <span
                   className={styles.badge}
@@ -75,13 +85,13 @@ export const AppRail: React.FC<AppRailProps> = ({ variant = "home" }) => {
           </Tooltip>
         </div>
 
-        {/* Friends — a lobby-level destination, so it sits above the room list */}
+        {/* Friends: a lobby-level destination, so it sits above the room list */}
         <div
           className={styles.slot}
           data-active={isFriends || undefined}
           style={stagger(slotIndex++)}
         >
-          <span className={styles.pill} aria-hidden="true" />
+          <span className={styles.marker} aria-hidden="true" />
           <Tooltip content="Friends" side={side}>
             <NavLink to="/friends" className={styles.item} aria-label="Friends">
               <Users size={20} />
@@ -103,7 +113,7 @@ export const AppRail: React.FC<AppRailProps> = ({ variant = "home" }) => {
           data-active={isCommunity || undefined}
           style={stagger(slotIndex++)}
         >
-          <span className={styles.pill} aria-hidden="true" />
+          <span className={styles.marker} aria-hidden="true" />
           <Tooltip content="Community" side={side}>
             <NavLink
               to="/community"
@@ -135,11 +145,11 @@ export const AppRail: React.FC<AppRailProps> = ({ variant = "home" }) => {
               data-active={isActive || undefined}
               style={stagger(slotIndex++)}
             >
-              <span className={styles.pill} aria-hidden="true" />
+              <span className={styles.marker} aria-hidden="true" />
               <Tooltip content={room.name} side={side}>
                 <NavLink
                   to={`/room/${room.id}`}
-                  className={styles.item}
+                  className={`${styles.item} ${styles.itemRoom}`}
                   aria-label={room.name}
                 >
                   {roomInitials(room.name)}
@@ -151,7 +161,6 @@ export const AppRail: React.FC<AppRailProps> = ({ variant = "home" }) => {
 
         {/* Create a room — lives in the rail so it is reachable from inside a room too */}
         <div className={styles.slot} style={stagger(slotIndex++)}>
-          <span className={styles.pill} aria-hidden="true" />
           <Tooltip content="Create a room" side={side}>
             <button
               type="button"
@@ -159,7 +168,7 @@ export const AppRail: React.FC<AppRailProps> = ({ variant = "home" }) => {
               aria-label="Create a room"
               onClick={() => setIsCreateOpen(true)}
             >
-              <Plus size={22} />
+              <Plus size={20} />
             </button>
           </Tooltip>
         </div>

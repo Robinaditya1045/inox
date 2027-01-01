@@ -1,6 +1,7 @@
 /* ── VideoRoomShell ─────────────────────────────────────
-   Channel sidebar | workspace | member list. Below desktop widths the two side
-   panels become drawers that slide over the workspace. */
+   Channel sidebar | workspace | side panel. The sidebar is part of the dark
+   shell; the workspace and the side panel are plates set into it. Below desktop
+   widths the panel becomes a drawer, and on phones the sidebar does too. */
 
 .shell {
   position: relative;
@@ -11,14 +12,13 @@
   height: 100%;
   width: 100%;
   overflow: hidden;
-  background: var(--color-canvas);
   animation: var(--animate-fade-in);
 }
 
-/* When the member list is open */
+/* When the side panel is open */
 .shellPanelOpen {
-  grid-template-columns: var(--room-sidebar-width) minmax(0, 1fr) var(
-      --panel-right-width
+  grid-template-columns: var(--room-sidebar-width) minmax(0, 1fr) calc(
+      var(--panel-right-width) + var(--shell-gap)
     );
   grid-template-areas: "roomsidebar workspace panel";
 }
@@ -29,27 +29,28 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  background: var(--color-canvas);
+}
+
+.workspaceArea,
+.panelArea {
+  min-width: 0;
+  min-height: 0;
+  flex-direction: column;
+  overflow: hidden;
+  margin: var(--shell-gap) var(--shell-gap) var(--shell-gap) 0;
+  background: var(--color-surface-1);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-2xl);
 }
 
 .workspaceArea {
   grid-area: workspace;
   display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  min-width: 0;
-  min-height: 0;
-  background: var(--color-surface-1);
 }
 
 .panelArea {
   grid-area: panel;
-  min-height: 0;
   display: none;
-  flex-direction: column;
-  border-left: 1px solid var(--color-border-subtle);
-  background: var(--color-canvas);
-  overflow: hidden;
 }
 
 .shellPanelOpen .panelArea {
@@ -57,12 +58,13 @@
   animation: var(--animate-fade-in);
 }
 
-/* The watch-party player fills the workspace below the header */
+/* The picture runs to the plate's edges, inset just enough for the corners to
+   stay concentric (plate 18 less 8 is the player's 10). */
 .playerArea {
   flex: 1;
   min-height: 0;
   overflow: hidden;
-  padding: var(--space-3);
+  padding: 0 var(--space-2) var(--space-2);
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
@@ -111,8 +113,10 @@
     right: 0;
     bottom: 0;
     width: min(92vw, var(--panel-right-width));
+    margin: 0;
     z-index: var(--z-drawer);
-    border-left: 1px solid var(--color-border-default);
+    border-width: 0 0 0 1px;
+    border-radius: var(--radius-2xl) 0 0 var(--radius-2xl);
     box-shadow: var(--shadow-modal);
     transform: translateX(100%);
     visibility: hidden;
@@ -155,6 +159,11 @@
     grid-template-areas: "workspace";
   }
 
+  .workspaceArea {
+    border: none;
+    border-radius: 0;
+  }
+
   .roomSidebarArea {
     position: fixed;
     top: 0;
@@ -162,7 +171,9 @@
     bottom: 0;
     width: var(--drawer-width);
     z-index: var(--z-drawer);
-    border-right: 1px solid var(--color-border-default);
+    background: var(--color-canvas);
+    border-right: 1px solid var(--color-border-subtle);
+    border-radius: 0 var(--radius-2xl) var(--radius-2xl) 0;
     box-shadow: var(--shadow-modal);
     transform: translateX(-100%);
     visibility: hidden;
@@ -184,6 +195,58 @@
   }
 }
 
+/* ── Docked (tablet and phone held upright, while watching) ──
+   The film takes the top at its own height and the side panel sits under it,
+   so faces and chat stay in view without a drawer over the picture. */
+.shellDocked {
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-areas:
+    "roomsidebar workspace"
+    "roomsidebar panel";
+}
+
+.shellDocked .channelView,
+.shellDocked .playerArea {
+  flex: none;
+}
+
+.shellDocked .playerSlot {
+  flex: none;
+  aspect-ratio: 16 / 9;
+}
+
+/* A settings menu taller than the film may reach up over the room's header */
+.shellDocked .playerArea {
+  position: relative;
+  z-index: calc(var(--z-sticky) + 1);
+  overflow: visible;
+}
+
+.shellDocked .panelArea {
+  position: static;
+  width: auto;
+  margin: 0 var(--shell-gap) var(--shell-gap) 0;
+  border-width: 1px;
+  border-radius: var(--radius-2xl);
+  box-shadow: none;
+  transform: none;
+  visibility: visible;
+  transition: none;
+}
+
+@media (max-width: 767px) {
+  .shellDocked {
+    grid-template-areas:
+      "workspace"
+      "panel";
+  }
+
+  .shellDocked .panelArea {
+    border: none;
+    border-radius: 0;
+  }
+}
+
 /* ── Side panel: tab bar + body ─────────────────────────────
    The bar sits at the same height as the room header so the two read as one
    line across the top of the room. */
@@ -195,14 +258,16 @@
   gap: var(--space-2);
   padding: 0 var(--space-2);
   border-bottom: 1px solid var(--color-border-subtle);
-  box-shadow: 0 1px 0 rgba(2, 4, 12, 0.35);
 }
 
 .panelTitle {
   flex: 1;
   padding-left: var(--space-2);
+  font-family: var(--font-display);
   font-size: var(--text-subhead);
-  font-weight: 700;
+  font-weight: 600;
+  font-stretch: var(--stretch-title);
+  letter-spacing: var(--tracking-tight);
   color: var(--color-text-primary);
 }
 
@@ -231,5 +296,9 @@
 @media (max-width: 1023px) {
   .panelBar .panelClose {
     display: inline-flex;
+  }
+
+  .shellDocked .panelBar .panelClose {
+    display: none;
   }
 }

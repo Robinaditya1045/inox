@@ -3,7 +3,12 @@ import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
 import { Captions, Check, ChevronUp, Gauge } from "lucide-react";
 import type { MediaCaption } from "../../types/media";
 import menuStyles from "../common/Menu.module.css";
-import { PLAYBACK_RATES, formatRate, type QualityLevel } from "./playerOptions";
+import {
+  PLAYBACK_RATES,
+  formatRate,
+  qualityLabel,
+  type QualityLevel,
+} from "./playerOptions";
 import styles from "./WatchPartyPlayer.module.css";
 
 interface PlayerSettingsMenusProps {
@@ -27,7 +32,8 @@ interface PlayerSettingsMenusProps {
 /**
  * The captions, speed and quality menus in the player's action row. None is
  * portalled: in fullscreen only the player's own subtree is visible, so the
- * menus have to live inside it.
+ * menus have to live inside it. They always open upwards, scrolling if they must:
+ * under a player docked above the chat they would be cut off.
  */
 export const PlayerSettingsMenus: React.FC<PlayerSettingsMenusProps> = ({
   isLive,
@@ -55,7 +61,7 @@ export const PlayerSettingsMenus: React.FC<PlayerSettingsMenusProps> = ({
             title="Captions (c)"
             className={`${styles.qualityBtn} ${captionTrack ? styles.captionsBtnOn : ""}`}
           >
-            <Captions size={15} aria-hidden="true" />
+            <Captions size={18} aria-hidden="true" />
           </button>
         </DropdownMenu.Trigger>
         <DropdownMenu.Content
@@ -63,6 +69,7 @@ export const PlayerSettingsMenus: React.FC<PlayerSettingsMenusProps> = ({
           side="top"
           align="end"
           sideOffset={8}
+          avoidCollisions={false}
         >
           <DropdownMenu.Label className={menuStyles.label}>
             Captions
@@ -110,7 +117,7 @@ export const PlayerSettingsMenus: React.FC<PlayerSettingsMenusProps> = ({
             }
             className={`${styles.qualityBtn} ${playbackRate !== 1 ? styles.speedBtnActive : ""}`}
           >
-            <Gauge size={13} aria-hidden="true" />
+            <Gauge size={15} className={styles.speedIcon} aria-hidden="true" />
             {formatRate(playbackRate)}
           </button>
         </DropdownMenu.Trigger>
@@ -119,6 +126,7 @@ export const PlayerSettingsMenus: React.FC<PlayerSettingsMenusProps> = ({
           side="top"
           align="end"
           sideOffset={8}
+          avoidCollisions={false}
         >
           <DropdownMenu.Label className={menuStyles.label}>
             Speed
@@ -153,7 +161,7 @@ export const PlayerSettingsMenus: React.FC<PlayerSettingsMenusProps> = ({
             className={styles.qualityBtn}
           >
             <ChevronUp
-              size={12}
+              size={14}
               aria-hidden="true"
               className={styles.qualityChevron}
             />
@@ -165,6 +173,7 @@ export const PlayerSettingsMenus: React.FC<PlayerSettingsMenusProps> = ({
           side="top"
           align="end"
           sideOffset={8}
+          avoidCollisions={false}
         >
           <DropdownMenu.Label className={menuStyles.label}>
             Quality
@@ -173,7 +182,7 @@ export const PlayerSettingsMenus: React.FC<PlayerSettingsMenusProps> = ({
             className={menuStyles.item}
             onSelect={() => onSelectLevel(-1)}
           >
-            <span className={menuStyles.itemLabel}>Auto ABR</span>
+            <span className={menuStyles.itemLabel}>Auto</span>
             {currentLevel === -1 && (
               <span className={menuStyles.itemCheck}>
                 <Check size={14} />
@@ -187,10 +196,9 @@ export const PlayerSettingsMenus: React.FC<PlayerSettingsMenusProps> = ({
               onSelect={() => onSelectLevel(l.index)}
             >
               <span className={menuStyles.itemLabel}>
-                {l.height ? `${l.height}p` : `Level ${l.index}`}
+                {qualityLabel(l) ?? `Level ${l.index}`}
                 <span className={styles.bitrate}>
-                  {" "}
-                  · {Math.round(l.bitrate / 1000)}k
+                  {Math.round(l.bitrate / 1000)} kbps
                 </span>
               </span>
               {currentLevel === l.index && (

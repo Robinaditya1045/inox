@@ -57,6 +57,11 @@ function stripQuery(url: string): string {
   return url.split(/[?#]/)[0];
 }
 
+/** Named here rather than by a library entry, so nothing needs looking up. */
+export function isWellKnownMedia(url: string): boolean {
+  return stripQuery(url) in KNOWN_TITLES;
+}
+
 /** "…/bunny/movie.mp4" → "movie"; "…/big-buck-bunny/master.m3u8" → "big buck bunny". */
 function titleFromUrl(url: string): string {
   try {

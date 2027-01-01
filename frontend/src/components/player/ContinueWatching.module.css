@@ -6,7 +6,7 @@
   padding: var(--space-4);
   border: 1px solid var(--color-border-subtle);
   border-radius: var(--radius-xl);
-  background: var(--color-surface-2);
+  background: var(--color-canvas);
   animation: var(--animate-rise-in);
 }
 
@@ -21,13 +21,15 @@
   bottom: 0;
   left: 0;
   height: 4px;
-  background: var(--color-media-track);
+  background: var(--gradient-heat);
 }
 
-.fill {
+/* Covers what is left to watch, so the heat stops where the room did */
+.rest {
   display: block;
   height: 100%;
-  background: var(--color-accent);
+  margin-left: auto;
+  background: var(--color-track);
 }
 
 .info {
@@ -41,20 +43,20 @@
 .eyebrow {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-1);
-  font-size: var(--text-micro);
-  font-weight: 700;
-  letter-spacing: var(--tracking-caps);
-  text-transform: uppercase;
-  color: var(--color-accent-text);
+  gap: var(--space-1-5);
+  font-size: var(--text-meta);
+  color: var(--color-text-secondary);
 }
 
 .title {
   max-width: 100%;
   margin: 0;
   overflow: hidden;
+  font-family: var(--font-display);
   font-size: var(--text-title);
-  font-weight: 700;
+  font-weight: 600;
+  font-stretch: var(--stretch-title);
+  letter-spacing: var(--tracking-tight);
   line-height: 1.25;
   color: var(--color-text-primary);
   text-overflow: ellipsis;

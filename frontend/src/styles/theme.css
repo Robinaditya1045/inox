@@ -1,9 +1,22 @@
 /* ============================================================
-   INOX Design System — CSS Custom Properties
+   INOX design system: "Stainless"
    The single source of truth for colour, type, space, radius,
    elevation and motion. Components reference these tokens; they
    should not introduce raw values of their own.
-   Figtree is loaded once, from index.html (with preconnect).
+
+   Inox is stainless steel. Surfaces are neutral graphite, so the
+   film is the only real colour on screen, and colour in the
+   interface has three jobs that never swap:
+
+     primary  polished steel. What you press: the main action,
+              a switch that is on.
+     accent   temper blue. What is true right now: selected,
+              focused, speaking, linked, waiting for you.
+     heat     the tint steel takes as it is heated, straw to blue.
+              Time and nothing else: scrubbers and progress.
+
+   Red means live or destructive, green means present, amber means
+   owner or caution. Fonts are declared in fonts.css.
    ============================================================ */
 
 :root {
@@ -11,102 +24,157 @@
 
   /* ── Fonts ──────────────────────────────────────────────── */
   --font-sans:
-    "Figtree", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui,
-    sans-serif;
-  --font-display: var(--font-sans);
+    "Archivo Variable", "Archivo Fallback", -apple-system, BlinkMacSystemFont,
+    "Segoe UI", system-ui, sans-serif;
+  /* Same family. Pair it with a --stretch-* token; the fallback is widened. */
+  --font-display:
+    "Archivo Variable", "Archivo Expanded Fallback", -apple-system,
+    BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
   --font-mono:
     ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
 
+  /* Widths for font-stretch: page-level display, then titles inside the app */
+  --stretch-display: 125%;
+  --stretch-title: 112%;
+
   /* ── Surfaces (darkest → lightest) ──────────────────────────
-     canvas-deep: the rail and trays · canvas: sidebars and pages
+     canvas-deep: the shell everything sits in · canvas: wells and trays
      surface-1: the workspace · surface-2/3: raised and hovered */
-  --color-canvas-deep: #0a0d14;
-  --color-canvas: #0f1117;
-  --color-surface-1: #161b27;
-  --color-surface-2: #1b2133;
-  --color-surface-3: #222a40;
-  --color-surface-4: #2a3350;
-  --color-surface-overlay: rgba(9, 12, 19, 0.82);
-  --color-backdrop: rgba(5, 7, 12, 0.72);
-  --color-tooltip-bg: #05070c;
+  --color-canvas-deep: #08090a;
+  --color-canvas: #0e0f10;
+  --color-surface-1: #141617;
+  --color-surface-2: #1c1e1f;
+  --color-surface-3: #252729;
+  --color-surface-4: #313436;
+  --color-surface-overlay: rgba(8, 9, 10, 0.86);
+  --color-backdrop: rgba(4, 5, 5, 0.68);
+  /* Dark in either light, so its text does not follow --color-text-primary */
+  --color-tooltip-bg: #26292b;
+  --color-tooltip-text: #ecedee;
+  --color-menu-bg: #1c1e1f;
 
   /* Row-level interaction fills, layered over any surface */
-  --color-fill-hover: rgba(148, 163, 204, 0.08);
-  --color-fill-active: rgba(148, 163, 204, 0.14);
-  --color-fill-selected: rgba(148, 163, 204, 0.18);
+  --color-fill-hover: rgba(236, 240, 244, 0.05);
+  --color-fill-active: rgba(236, 240, 244, 0.09);
+  --color-fill-selected: rgba(236, 240, 244, 0.08);
 
   /* ── Borders ────────────────────────────────────────────── */
-  --color-border-subtle: rgba(255, 255, 255, 0.06);
-  --color-border-default: rgba(255, 255, 255, 0.1);
-  --color-border-strong: rgba(255, 255, 255, 0.18);
+  --color-border-subtle: rgba(236, 240, 244, 0.07);
+  --color-border-default: rgba(236, 240, 244, 0.11);
+  --color-border-strong: rgba(236, 240, 244, 0.2);
 
   /* ── Text ───────────────────────────────────────────────── */
-  --color-text-primary: #e8eaf0;
-  --color-text-secondary: #a3acbd;
-  /* ≥4.5:1 on canvas and surface-1, so it is safe for meta text */
-  --color-text-muted: #7c8699;
-  --color-text-disabled: #555e70;
-  --color-text-on-accent: #ffffff;
+  --color-text-primary: #ecedee;
+  --color-text-secondary: #aeb1b5;
+  /* ≥4.5:1 up to surface-3, so it is safe for meta text */
+  --color-text-muted: #8a8e92;
+  --color-text-disabled: #585b5f;
 
-  /* ── Single Accent ──────────────────────────────────────────
-     --color-accent is for fills (white text on it clears 4.5:1).
-     --color-accent-text is for accent-coloured text and icons on
-     dark surfaces, where the fill colour would read too dim. */
-  --color-accent: #4a6bd9;
-  --color-accent-hover: #3f5fcc;
-  --color-accent-active: #3654bb;
-  --color-accent-text: #8ea6f2;
-  --color-accent-subtle: rgba(74, 107, 217, 0.14);
-  --color-accent-subtle-hover: rgba(74, 107, 217, 0.22);
-  --color-accent-border: rgba(110, 138, 230, 0.4);
+  /* ── Primary: polished steel, for actions ───────────────────
+     A light fill with dark ink. --primary-sheen is the light catching
+     the top edge; layer it as a background-image over the fill. */
+  --color-primary: #e4e6e8;
+  --color-primary-hover: #f4f5f6;
+  --color-primary-active: #ced1d4;
+  --color-text-on-primary: #0d0e10;
+  --primary-sheen: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.55),
+    rgba(255, 255, 255, 0) 52%,
+    rgba(13, 14, 16, 0.07)
+  );
+
+  /* ── Accent: temper blue, for state ─────────────────────────
+     Bright enough to be text, an icon or a hairline on any surface. */
+  --color-accent: #85bde5;
+  --color-accent-hover: #9dcff0;
+  --color-accent-text: #85bde5;
+  --color-text-on-accent: #0d0e10;
+  --color-accent-subtle: rgba(133, 189, 229, 0.12);
+  --color-accent-subtle-hover: rgba(133, 189, 229, 0.2);
+  --color-accent-border: rgba(133, 189, 229, 0.38);
+
+  /* ── Heat: time ─────────────────────────────────────────────
+     Always laid across the full length of a track and revealed by the
+     fill, so the colour at the playhead says how far in you are. The
+     track over it must be opaque, or the unplayed part shows through. */
+  --gradient-heat: linear-gradient(
+    90deg,
+    #ecd37d 0%,
+    #ecc46e 8.3%,
+    #ebb45e 16.7%,
+    #e79f53 25%,
+    #e1874d 33.3%,
+    #d27159 41.7%,
+    #b95d73 50%,
+    #9e598d 58.3%,
+    #7a69ae 66.7%,
+    #5f7dc8 75%,
+    #649fd3 83.3%,
+    #7fc0dd 91.7%,
+    #aadfe5 100%
+  );
+  --color-track: #3a3d40;
 
   /* ── Semantic states ────────────────────────────────────── */
-  --color-success: #2ecc71;
-  --color-success-hover: #27b463;
-  --color-success-subtle: rgba(46, 204, 113, 0.12);
-  --color-success-border: rgba(46, 204, 113, 0.3);
-  --color-warning: #e6a817;
-  --color-warning-subtle: rgba(230, 168, 23, 0.12);
-  --color-warning-border: rgba(230, 168, 23, 0.3);
-  --color-danger: #e05656;
-  --color-danger-hover: #c94848;
-  --color-danger-text: #f07a7a;
-  --color-danger-subtle: rgba(224, 86, 86, 0.12);
-  --color-danger-border: rgba(224, 86, 86, 0.3);
+  --color-success: #64d599;
+  --color-success-hover: #7ce0aa;
+  --color-success-subtle: rgba(100, 213, 153, 0.12);
+  --color-success-border: rgba(100, 213, 153, 0.3);
+  --color-warning: #ecbc5e;
+  --color-warning-subtle: rgba(236, 188, 94, 0.12);
+  --color-warning-border: rgba(236, 188, 94, 0.3);
+  /* --color-danger is a fill (light text on it clears 4.5:1); red text on a
+     dark surface is --color-danger-text */
+  --color-danger: #ce343a;
+  --color-danger-hover: #b8282f;
+  --color-danger-text: #f28482;
+  --color-text-on-danger: #fffafa;
+  --color-danger-subtle: rgba(226, 84, 84, 0.13);
+  --color-danger-border: rgba(226, 84, 84, 0.34);
 
   /* ── Presence / live ────────────────────────────────────── */
-  --color-live: #2ecc71;
-  --color-speaking: #5b8def;
-  --color-offline: #6b7585;
-  --color-recording: #e05656;
-  --color-role-owner: #e6a817;
-  --color-role-mod: #8ea6f2;
-  --color-mention: rgba(74, 107, 217, 0.22);
-  --color-mention-text: #a3b7f5;
+  --color-live: #64d599;
+  --color-speaking: var(--color-accent);
+  --color-offline: #6c7074;
+  --color-recording: var(--color-danger);
+  --color-role-owner: #ecbc5e;
+  --color-role-mod: var(--color-accent);
+  --color-mention: rgba(133, 189, 229, 0.13);
+  --color-mention-text: #a9d3f0;
 
-  /* Initials avatars: muted hues picked per user from their name */
-  --avatar-hue-0: #4a6bd9;
-  --avatar-hue-1: #2f9e8f;
-  --avatar-hue-2: #b0643a;
-  --avatar-hue-3: #8a5bc4;
-  --avatar-hue-4: #c2476b;
-  --avatar-hue-5: #3d8fb8;
-  --avatar-hue-6: #6f8a3c;
-  --avatar-hue-7: #b8862e;
+  /* Initials avatars: eight metals at one lightness and low chroma, picked per
+     user from their name. Distinct, but never louder than the picture. */
+  --avatar-hue-0: #385571;
+  --avatar-hue-1: #255d5c;
+  --avatar-hue-2: #6d4936;
+  --avatar-hue-3: #574b6e;
+  --avatar-hue-4: #6e454c;
+  --avatar-hue-5: #2b596b;
+  --avatar-hue-6: #485936;
+  --avatar-hue-7: #634f2b;
+  --color-on-avatar: #f4f5f6;
 
   /* ── Over video & artwork ──────────────────────────────────
      Chrome laid on top of a picture has to stay legible whatever the
      picture is, so it uses its own dark scrims and white, not surfaces. */
   --color-media-bg: #000000;
-  --color-on-media: #ffffff;
-  --color-media-glyph: rgba(255, 255, 255, 0.55);
-  --color-media-scrim: rgba(3, 5, 10, 0.55);
-  --color-media-scrim-strong: rgba(3, 5, 10, 0.72);
-  --color-media-edge: rgba(255, 255, 255, 0.12);
-  --color-media-track: rgba(255, 255, 255, 0.2);
+  --color-on-media: #f7f8f9;
+  /* Secondary text on a scrim; the glyph tone is for icons only */
+  --color-media-meta: rgba(247, 248, 249, 0.76);
+  --color-media-glyph: rgba(247, 248, 249, 0.5);
+  --color-media-scrim: rgba(6, 7, 8, 0.52);
+  --color-media-scrim-strong: rgba(6, 7, 8, 0.74);
+  --color-media-scrim-heavy: rgba(6, 7, 8, 0.88);
+  --color-media-edge: rgba(247, 248, 249, 0.12);
+  --color-media-track: rgba(247, 248, 249, 0.22);
+  /* Polished steel lying on a picture, so it does not turn dark when the
+     landing page's lights are up */
+  --media-steel: linear-gradient(180deg, #fbfcfc, #e9ebed 52%, #d3d6d9);
+  --color-text-on-media-steel: #0d0e10;
 
   /* ── Focus / a11y ───────────────────────────────────────── */
-  --focus-ring-color: #7d98ee;
+  --focus-ring-color: #9dcff0;
   --focus-ring-width: 2px;
   --focus-ring-offset: 2px;
   /* Box-shadow variant, for elements that clip their outline */
@@ -114,19 +182,21 @@
     0 0 0 2px var(--color-canvas), 0 0 0 4px var(--focus-ring-color);
 
   /* ── Elevation ──────────────────────────────────────────────
-     Shadows are tinted with the canvas hue rather than pure black,
-     and all imply the same light source from above. */
-  --shadow-card: 0 1px 2px rgba(2, 4, 12, 0.4);
+     One light source from above. Raised things also carry a machined
+     edge: a one-pixel highlight along the top, never a glow. */
+  --shadow-card: 0 1px 2px rgba(3, 4, 5, 0.36);
   --shadow-raised:
-    0 1px 2px rgba(2, 4, 12, 0.35), 0 8px 24px -6px rgba(2, 4, 12, 0.55);
+    0 1px 2px rgba(3, 4, 5, 0.36), 0 10px 28px -8px rgba(3, 4, 5, 0.6);
   --shadow-menu:
-    0 12px 32px -4px rgba(2, 4, 12, 0.6), 0 2px 8px rgba(2, 4, 12, 0.4);
+    0 16px 40px -8px rgba(3, 4, 5, 0.7), 0 2px 8px rgba(3, 4, 5, 0.36);
   --shadow-modal:
-    0 24px 64px -8px rgba(2, 4, 12, 0.75), 0 8px 24px rgba(2, 4, 12, 0.45);
-  --shadow-tooltip: 0 6px 16px -2px rgba(2, 4, 12, 0.6);
+    0 32px 80px -12px rgba(3, 4, 5, 0.8), 0 8px 24px rgba(3, 4, 5, 0.4);
+  --shadow-tooltip: 0 6px 18px -4px rgba(3, 4, 5, 0.6);
   --shadow-dropdown: var(--shadow-menu);
   --shadow-floating: var(--shadow-raised);
-  --shadow-inset-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  --shadow-inset-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.055);
+  /* The same light falling down a whole page */
+  --light-from-above: linear-gradient(180deg, #fbfcfc, transparent 70dvh);
 
   /* ── Spacing (4px grid) ─────────────────────────────────── */
   --space-0-5: 2px;
@@ -141,23 +211,31 @@
   --space-10: 40px;
   --space-12: 48px;
   --space-16: 64px;
+  --space-24: 96px;
+  --space-32: 128px;
 
   /* ── Border Radius ──────────────────────────────────────────
-     Tighter on inner elements, softer on containers. */
-  --radius-xs: 3px;
-  --radius-sm: 4px;
-  --radius-md: 6px;
-  --radius-lg: 8px;
-  --radius-xl: 12px;
-  --radius-2xl: 16px;
+     Concentric: rows and chips 6, controls 8, tiles and menus 10,
+     cards 14, panels and dialogs 18. Full rounds are only for people,
+     counts, switches and the play button. */
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --radius-xl: 14px;
+  --radius-2xl: 18px;
   --radius-full: 9999px;
   --radius-avatar: 50%;
-  --radius-tile: 6px;
-  --radius-modal: 14px;
+  --radius-tile: 10px;
+  --radius-modal: 18px;
 
   /* ── Typography ─────────────────────────────────────────── */
-  --text-display: 1.75rem;
-  --text-title: 1.375rem;
+  --text-hero: clamp(2.5rem, 1.1rem + 5.4vw, 5.5rem);
+  --text-section: clamp(1.75rem, 1.15rem + 2.3vw, 3rem);
+  --text-statement: clamp(1.75rem, 0.9rem + 3.3vw, 3.875rem);
+  --text-lede: clamp(1.0625rem, 0.98rem + 0.32vw, 1.25rem);
+  --text-display: 2rem;
+  --text-title: 1.5rem;
   --text-heading: 1.25rem;
   --text-subhead: 1rem;
   --text-body: 0.9375rem;
@@ -167,25 +245,24 @@
   --text-micro: 0.6875rem;
   --text-button: 0.875rem;
 
-  --leading-tight: 1.25;
+  --leading-tight: 1.2;
   --leading-snug: 1.375;
   --leading-normal: 1.5;
 
-  --tracking-tight: -0.015em;
+  --tracking-tight: -0.01em;
   --tracking-display: -0.025em;
-  --tracking-caps: 0.06em;
 
   /* ── Motion ─────────────────────────────────────────────────
      One vocabulary for the whole app:
        ease-standard  hover/press/state changes
        ease-out       things arriving (entrances, drawers opening)
        ease-in        things leaving (exits are shorter than entrances)
-       ease-spring    small, playful settles: pills, badges, toggles */
+       ease-spring    a small settle, like a part seating: badges, toggles */
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-in: cubic-bezier(0.4, 0, 1, 1);
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
-  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-spring: cubic-bezier(0.3, 1.3, 0.5, 1);
 
   --duration-instant: 80ms;
   --duration-fast: 140ms;
@@ -194,6 +271,8 @@
   --duration-enter: 240ms;
   --duration-exit: 150ms;
   --stagger-step: 28ms;
+  /* The landing page's lights going down, about as slowly as real ones */
+  --duration-lights: 900ms;
 
   --transition-instant: var(--duration-instant) var(--ease-standard);
   --transition-fast: var(--duration-fast) var(--ease-standard);
@@ -222,18 +301,22 @@
   --animate-pulse-ring: inx-pulse-ring 1.6s var(--ease-out) infinite;
 
   /* ── Layout ─────────────────────────────────────────────── */
-  --sidebar-left-width: 240px;
-  --room-sidebar-width: 240px;
-  --rail-width: 72px;
-  --rail-item-size: 44px;
-  --header-height: 48px;
+  --sidebar-left-width: 248px;
+  --room-sidebar-width: 248px;
+  --rail-width: 68px;
+  --rail-item-size: 42px;
+  --header-height: 52px;
   --call-bar-height: 64px;
-  --user-tray-height: 54px;
+  --user-tray-height: 56px;
+  /* The workspace is a panel set into the shell; this is the shell showing
+     around it. Zero on phones, where the panel is the whole screen. */
+  --shell-gap: 8px;
   /* One width for both side-panel tabs, so switching members ↔ chat never
      resizes the player. Wide enough for chat, roomy for the member list. */
   --panel-right-width: 320px;
   --mobile-nav-height: 60px;
-  --content-max-width: 1120px;
+  --content-max-width: 1160px;
+  --landing-max-width: 1360px;
   --drawer-width: min(86vw, 300px);
   /* The round cameras in the corners of a full-screen picture */
   --corner-camera-size: clamp(88px, 18vmin, 220px);
@@ -250,23 +333,6 @@
   --z-popover: 600;
   --z-tooltip: 700;
   --z-toast: 800;
-
-  /* ── Legacy aliases ─────────────────────────────────────────
-     Kept so nothing unmigrated renders unstyled. New code should
-     use the semantic tokens above. */
-  --color-bg-base: var(--color-canvas);
-  --color-bg-obsidian: var(--color-canvas);
-  --color-bg-surface: var(--color-surface-1);
-  --color-bg-surface-hover: var(--color-surface-2);
-  --color-bg-glass: var(--color-surface-2);
-  --color-border-glass: var(--color-border-default);
-  --color-border-hover: var(--color-border-strong);
-  --color-accent-purple: var(--color-accent);
-  --color-accent-purple-glow: var(--color-accent-subtle);
-  --color-accent-cyan: var(--color-accent-text);
-  --color-accent-emerald: var(--color-success);
-  --color-accent-rose: var(--color-danger);
-  --shadow-lg: var(--shadow-modal);
 }
 
 /* Laptop widths: give the player back some room. Still one width for both
@@ -275,6 +341,158 @@
   :root {
     --panel-right-width: 280px;
   }
+}
+
+@media (max-width: 767px) {
+  :root {
+    --shell-gap: 0px;
+  }
+}
+
+/* ── House lights ──────────────────────────────────────────────
+   The landing page is the one place that is not always dark: it opens in lit,
+   brushed steel and dims to the graphite above when the film starts. It sets
+   data-lights on <html>; the app itself never does, so it stays dark. Primary
+   turns to dark metal here, because a steel button on steel would vanish. */
+:root[data-lights="up"] {
+  color-scheme: light;
+
+  --color-canvas-deep: #cacccf;
+  --color-canvas: #e2e4e6;
+  --color-surface-1: #eff0f1;
+  --color-surface-2: #f7f8f9;
+  --color-surface-3: #dbdcdf;
+  --color-surface-4: #cfd1d3;
+  --color-tooltip-bg: #151719;
+  --color-menu-bg: #f7f8f9;
+
+  --color-fill-hover: rgba(13, 14, 16, 0.06);
+  --color-fill-active: rgba(13, 14, 16, 0.1);
+  --color-fill-selected: rgba(13, 14, 16, 0.08);
+
+  --color-border-subtle: rgba(13, 14, 16, 0.09);
+  --color-border-default: rgba(13, 14, 16, 0.16);
+  --color-border-strong: rgba(13, 14, 16, 0.3);
+
+  --color-text-primary: #131517;
+  --color-text-secondary: #46494d;
+  --color-text-muted: #595d61;
+
+  --color-primary: #151719;
+  --color-primary-hover: #282a2d;
+  --color-primary-active: #0a0b0d;
+  --color-text-on-primary: #f1f2f3;
+  --primary-sheen: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.14),
+    rgba(255, 255, 255, 0) 52%
+  );
+
+  --color-accent: #1c5a8e;
+  --color-accent-hover: #164a76;
+  --color-accent-text: #1c5a8e;
+  --color-text-on-accent: #f7f8f9;
+  --focus-ring-color: #1c5a8e;
+
+  --gradient-heat: linear-gradient(
+    90deg,
+    #ddb54c 0%,
+    #dea741 8.3%,
+    #de9836 16.7%,
+    #d78333 25%,
+    #cc6b35 33.3%,
+    #ba5646 41.7%,
+    #a0445e 50%,
+    #844275 58.3%,
+    #5f5097 66.7%,
+    #3f60af 75%,
+    #3b7cb7 83.3%,
+    #4997bd 91.7%,
+    #69b2bf 100%
+  );
+  --color-track: #bbbec1;
+
+  --shadow-card: 0 1px 2px rgba(40, 46, 52, 0.12);
+  --shadow-raised:
+    0 1px 2px rgba(40, 46, 52, 0.14), 0 18px 40px -16px rgba(40, 46, 52, 0.35);
+  --shadow-inset-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.7);
+}
+
+/* Registered as colours, these can be animated where they are declared, on the
+   root, so everything drawn with them changes together as the lights go. */
+@property --color-canvas-deep {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #08090a;
+}
+@property --color-canvas {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #0e0f10;
+}
+@property --color-surface-1 {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #141617;
+}
+@property --color-fill-hover {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: transparent;
+}
+@property --color-fill-active {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: transparent;
+}
+@property --color-border-subtle {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: transparent;
+}
+@property --color-border-default {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: transparent;
+}
+@property --color-text-primary {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #ecedee;
+}
+@property --color-text-secondary {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #aeb1b5;
+}
+@property --color-text-muted {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #8a8e92;
+}
+@property --color-primary {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #e4e6e8;
+}
+@property --color-text-on-primary {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #0d0e10;
+}
+@property --color-track {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #3a3d40;
+}
+
+:root[data-lights] {
+  transition: var(--duration-lights) var(--ease-in-out);
+  transition-property:
+    --color-canvas-deep, --color-canvas, --color-surface-1, --color-fill-hover,
+    --color-fill-active, --color-border-subtle, --color-border-default,
+    --color-text-primary, --color-text-secondary, --color-text-muted,
+    --color-primary, --color-text-on-primary, --color-track;
 }
 
 /* Reduced motion: collapse every duration. Entrances still land on their
@@ -288,6 +506,7 @@
     --duration-slow: 1ms;
     --duration-enter: 1ms;
     --duration-exit: 1ms;
+    --duration-lights: 1ms;
     --stagger-step: 0ms;
   }
 

@@ -2,7 +2,13 @@ import React from "react";
 import styles from "./Badge.module.css";
 
 export type BadgeVariant =
-  "default" | "accent" | "success" | "warning" | "danger" | "live";
+  | "default"
+  | "accent"
+  | "attention"
+  | "success"
+  | "warning"
+  | "danger"
+  | "live";
 
 interface BadgeProps {
   children: React.ReactNode;

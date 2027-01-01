@@ -25,8 +25,8 @@ export const LiveStatusBar: React.FC<LiveStatusBarProps> = ({
     <span
       className={`${styles.livePill} ${behindEdge > 8 ? styles.livePillBehind : ""}`}
     >
-      <Radio size={10} aria-hidden="true" />
-      LIVE
+      <Radio size={11} aria-hidden="true" />
+      Live
     </span>
     {behindEdge > 1 && (
       <span className={styles.liveMeta}>

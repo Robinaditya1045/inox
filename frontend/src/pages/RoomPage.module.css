@@ -13,15 +13,13 @@
   display: grid;
   grid-template-columns: var(--room-sidebar-width) minmax(0, 1fr);
   min-height: 0;
-  background: var(--color-surface-1);
 }
 
 .joiningSidebar {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-  padding: var(--space-4) var(--space-3);
-  background: var(--color-canvas);
+  padding: calc(var(--shell-gap) + var(--space-4)) var(--space-3);
 }
 
 .joiningHeader {
@@ -33,6 +31,10 @@
   display: flex;
   flex-direction: column;
   min-width: 0;
+  margin: var(--shell-gap) var(--shell-gap) var(--shell-gap) 0;
+  background: var(--color-surface-1);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-2xl);
 }
 
 .joiningBar {
@@ -40,7 +42,6 @@
   display: flex;
   align-items: center;
   padding: 0 var(--space-4);
-  border-bottom: 1px solid var(--color-border-subtle);
 }
 
 .joiningStage {
@@ -50,8 +51,8 @@
   align-items: center;
   justify-content: center;
   gap: var(--space-3);
-  margin: var(--space-3);
-  border-radius: var(--radius-xl);
+  margin: 0 var(--space-2) var(--space-2);
+  border-radius: var(--radius-lg);
   background: var(--color-canvas-deep);
   color: var(--color-text-secondary);
   font-size: var(--text-compact);
@@ -65,5 +66,15 @@
 
   .joiningSidebar {
     display: none;
+  }
+
+  .joiningMain {
+    border: none;
+    border-radius: 0;
+  }
+
+  .joiningStage {
+    margin: 0;
+    border-radius: 0;
   }
 }

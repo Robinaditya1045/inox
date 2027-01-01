@@ -20,7 +20,7 @@
   padding: var(--space-6) var(--space-8) var(--space-10);
   display: flex;
   flex-direction: column;
-  gap: var(--space-5);
+  gap: var(--space-4);
   animation: var(--animate-fade-in);
 }
 
@@ -31,8 +31,12 @@
 }
 
 .introTitle {
-  font-size: var(--text-subhead);
-  font-weight: 700;
+  font-family: var(--font-display);
+  font-size: var(--text-title);
+  font-weight: 600;
+  font-stretch: var(--stretch-title);
+  letter-spacing: var(--tracking-display);
+  line-height: var(--leading-tight);
   color: var(--color-text-primary);
 }
 
@@ -41,20 +45,21 @@
   color: var(--color-text-secondary);
 }
 
+/* Posts are one column of reading, told apart by a hairline rather than boxed */
 .feed {
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
 }
 
 .skeletonCard {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-  padding: var(--space-5) var(--space-6);
-  border-radius: var(--radius-xl);
-  background: var(--color-surface-1);
-  border: 1px solid var(--color-border-subtle);
+  padding: var(--space-8) 0;
+}
+
+.skeletonCard + .skeletonCard {
+  border-top: 1px solid var(--color-border-subtle);
 }
 
 .errorRow {
@@ -76,6 +81,6 @@
   }
 
   .skeletonCard {
-    padding: var(--space-4);
+    padding: var(--space-6) 0;
   }
 }

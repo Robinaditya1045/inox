@@ -21,22 +21,13 @@
   gap: 2px;
 }
 
-.sectionTitle {
-  padding: 0 var(--space-3) var(--space-1);
-  font-size: var(--text-micro);
-  font-weight: 700;
-  letter-spacing: var(--tracking-caps);
-  text-transform: uppercase;
-  color: var(--color-text-muted);
-}
-
 .tabBtn {
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  height: 34px;
+  height: 36px;
   padding: 0 var(--space-3);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-sm);
   color: var(--color-text-secondary);
   font-size: var(--text-compact);
   font-weight: 500;
@@ -56,7 +47,6 @@
 .tabBtn[aria-selected="true"] {
   background-color: var(--color-fill-selected);
   color: var(--color-text-primary);
-  font-weight: 600;
 }
 
 .logout {
@@ -90,8 +80,10 @@
 }
 
 .contentTitle {
+  font-family: var(--font-display);
   font-size: var(--text-heading);
-  font-weight: 700;
+  font-weight: 600;
+  font-stretch: var(--stretch-title);
   letter-spacing: var(--tracking-tight);
   color: var(--color-text-primary);
 }
@@ -100,11 +92,7 @@
 .profileCard {
   display: flex;
   align-items: center;
-  gap: var(--space-4);
-  padding: var(--space-4);
-  border-radius: var(--radius-lg);
-  background: var(--color-canvas);
-  border: 1px solid var(--color-border-subtle);
+  gap: var(--space-5);
 }
 
 /* Clicking (or dropping an image on) the avatar uploads a new one */
@@ -133,7 +121,6 @@
   width: 80px;
   height: 80px;
   font-size: 1.75rem;
-  box-shadow: 0 0 0 4px var(--color-canvas);
   transition: filter var(--duration-fast) var(--ease-standard);
 }
 
@@ -143,8 +130,8 @@
 
 .avatarPreview[data-dragging] > div {
   box-shadow:
-    0 0 0 4px var(--color-canvas),
-    0 0 0 6px var(--color-accent);
+    0 0 0 3px var(--color-surface-1),
+    0 0 0 5px var(--color-accent);
 }
 
 .avatarBusy {
@@ -177,9 +164,9 @@
   display: grid;
   place-items: center;
   border-radius: var(--radius-full);
-  background: var(--color-accent);
-  color: var(--color-text-on-accent);
-  box-shadow: 0 0 0 3px var(--color-canvas);
+  background: var(--color-primary) var(--primary-sheen);
+  color: var(--color-text-on-primary);
+  box-shadow: 0 0 0 3px var(--color-surface-1);
 }
 
 .identity {
@@ -191,7 +178,7 @@
 
 .identityName {
   font-size: var(--text-subhead);
-  font-weight: 700;
+  font-weight: 600;
   color: var(--color-text-primary);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -250,10 +237,6 @@
   .sidebarSection {
     flex-direction: row;
     gap: var(--space-1);
-  }
-
-  .sectionTitle {
-    display: none;
   }
 
   .logout {

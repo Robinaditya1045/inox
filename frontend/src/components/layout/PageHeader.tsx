@@ -9,7 +9,7 @@ interface PageHeaderProps {
   actions?: ReactNode;
 }
 
-/** The 48px bar at the top of every workspace page, matching the room header. */
+/** The bar at the top of every workspace page, matching the room header. */
 export const PageHeader: React.FC<PageHeaderProps> = ({
   icon,
   title,

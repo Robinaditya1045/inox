@@ -15,10 +15,10 @@ interface MediaPosterProps {
 }
 
 /**
- * A 16:9 poster for a library item. Anything without a poster of its own —
- * live channels, external links, videos whose frame could not be captured, or
- * an image that fails to load — gets one shared default, so the grid reads as
- * a single set rather than a scatter of differently broken tiles.
+ * A 16:9 poster for a library item. Anything without a poster of its own (live
+ * channels, external links, videos whose frame could not be captured, or an
+ * image that fails to load) gets one shared default, so the grid reads as a
+ * single set rather than a scatter of differently broken tiles.
  */
 export const MediaPoster: React.FC<MediaPosterProps> = ({
   src,
@@ -46,7 +46,7 @@ export const MediaPoster: React.FC<MediaPosterProps> = ({
         <span className={styles.fallback} aria-hidden="true">
           <span className={styles.fallbackGlyph}>
             {kind === "live" ? (
-              <Radio size={26} strokeWidth={1.75} />
+              <Radio size={28} strokeWidth={1.75} />
             ) : (
               <Logo size={34} glyphOnly />
             )}

@@ -21,20 +21,22 @@
   box-shadow: var(--color-focus-ring);
 }
 
-/* Two sheets peeking out above the poster mark it as a collection */
+/* Two sheets peeking out from behind the poster mark it as a collection */
 .stack {
   position: relative;
   display: block;
   padding-top: var(--space-2);
+  isolation: isolate;
 }
 
 .stack::before,
 .stack::after {
   content: "";
   position: absolute;
+  z-index: -1;
   left: 50%;
   translate: -50% 0;
-  height: var(--space-2);
+  height: var(--space-6);
   border-radius: var(--radius-md) var(--radius-md) 0 0;
   transition: translate var(--duration-normal) var(--ease-out);
 }
@@ -60,14 +62,7 @@
 }
 
 .poster {
-  box-shadow: 0 0 0 1px var(--color-border-subtle);
   transition: box-shadow var(--transition-fast);
-}
-
-.card:hover .poster {
-  box-shadow:
-    0 0 0 1px var(--color-border-default),
-    var(--shadow-raised);
 }
 
 .count {
@@ -77,10 +72,10 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
-  padding: 2px 7px;
-  border-radius: var(--radius-sm);
+  padding: 2px 6px;
+  border-radius: var(--radius-xs);
   font-size: var(--text-label);
-  font-weight: 700;
+  font-weight: 500;
   color: var(--color-on-media);
   background: var(--color-media-scrim-strong);
 }
@@ -115,8 +110,8 @@
   aspect-ratio: 16 / 9;
   margin-top: var(--space-2);
   border-radius: var(--radius-lg);
-  border: 1.5px dashed var(--color-border-strong);
-  color: var(--color-text-muted);
+  border: 1px solid var(--color-border-default);
+  color: var(--color-text-secondary);
   transition:
     border-color var(--transition-fast),
     background-color var(--transition-fast),
@@ -124,21 +119,17 @@
 }
 
 .newIcon {
-  width: 44px;
-  height: 44px;
   display: grid;
   place-items: center;
-  border-radius: var(--radius-full);
-  background: var(--color-surface-2);
-  transition: transform var(--duration-normal) var(--ease-spring);
+  transition: transform var(--duration-normal) var(--ease-out);
 }
 
 .newCard:hover .newTile {
-  border-color: var(--color-accent-border);
-  background: var(--color-accent-subtle);
-  color: var(--color-accent-text);
+  border-color: var(--color-border-strong);
+  background: var(--color-fill-hover);
+  color: var(--color-text-primary);
 }
 
 .newCard:hover .newIcon {
-  transform: scale(1.08) rotate(90deg);
+  transform: rotate(90deg);
 }

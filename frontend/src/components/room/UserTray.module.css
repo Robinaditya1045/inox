@@ -1,15 +1,19 @@
 /* Always-present identity + self-controls strip. Sits at the same pixel in the lobby
    sidebar and in every room sidebar so mute/deafen never move. */
 .tray {
-  --avatar-ring: var(--color-canvas-deep);
-  height: calc(var(--user-tray-height) + env(safe-area-inset-bottom));
+  --avatar-ring: var(--color-surface-1);
+  height: var(--user-tray-height);
   flex-shrink: 0;
-  padding: 0 var(--space-2) env(safe-area-inset-bottom) var(--space-2);
+  margin: 0 var(--space-2)
+    calc(max(var(--shell-gap), var(--space-2)) + env(safe-area-inset-bottom))
+    var(--space-1);
+  padding: 0 var(--space-1-5);
   display: flex;
   align-items: center;
   gap: 2px;
-  background: var(--color-canvas-deep);
-  border-top: 1px solid var(--color-border-subtle);
+  background: var(--color-surface-1);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-xl);
 }
 
 .identity {
@@ -28,7 +32,7 @@
 
 .identity:hover {
   background: var(--color-fill-hover);
-  --avatar-ring: color-mix(in srgb, var(--color-canvas-deep) 92%, white);
+  --avatar-ring: color-mix(in srgb, var(--color-surface-1) 95%, white);
 }
 
 .names {
@@ -41,7 +45,7 @@
 
 .username {
   font-size: var(--text-compact);
-  font-weight: 700;
+  font-weight: 600;
   line-height: var(--leading-tight);
   color: var(--color-text-primary);
   overflow: hidden;
@@ -51,7 +55,7 @@
 
 .status {
   font-size: var(--text-label);
-  font-weight: 500;
+  font-weight: 400;
   line-height: var(--leading-tight);
   color: var(--color-text-muted);
   overflow: hidden;

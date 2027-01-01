@@ -1,4 +1,4 @@
-/* Top-centre, just under the 48px header bar: clear of the header's own
+/* Top-centre, just under the header bar: clear of the header's own
    controls, and of the player controls and chat composer at the bottom. */
 .viewport {
   position: fixed;
@@ -18,8 +18,8 @@
   align-items: flex-start;
   gap: var(--space-3);
   padding: var(--space-3) var(--space-3) var(--space-3) var(--space-4);
-  border-radius: var(--radius-lg);
-  background: var(--color-surface-3);
+  border-radius: var(--radius-xl);
+  background: var(--color-menu-bg);
   border: 1px solid var(--color-border-default);
   box-shadow: var(--shadow-menu), var(--shadow-inset-highlight);
   pointer-events: auto;

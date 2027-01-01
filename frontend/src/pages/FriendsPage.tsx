@@ -112,14 +112,17 @@ export const FriendsPage: React.FC = () => {
               label: "Pending",
               badge:
                 totalPending > 0 ? (
-                  <Badge variant={pendingCount > 0 ? "danger" : "default"} pop>
+                  <Badge
+                    variant={pendingCount > 0 ? "attention" : "default"}
+                    pop
+                  >
                     {totalPending}
                   </Badge>
                 ) : null,
             },
             {
               id: "add",
-              label: "Add Friend",
+              label: "Add friend",
               icon: <UserPlus size={14} />,
               accent: true,
             },
@@ -154,14 +157,15 @@ export const FriendsPage: React.FC = () => {
                     icon={<UserPlus size={14} />}
                     onClick={() => setTab("add")}
                   >
-                    Add Friend
+                    Add friend
                   </Button>
                 }
               />
             ) : (
               <section aria-label="All friends">
                 <div className={styles.sectionLabel}>
-                  All friends — {friends.length}
+                  All friends
+                  <span className={styles.sectionCount}>{friends.length}</span>
                 </div>
                 <div className={styles.list}>
                   {friends.map((friend, i) => {
@@ -278,8 +282,10 @@ export const FriendsPage: React.FC = () => {
               {incomingRequests.length > 0 && (
                 <section aria-label="Incoming requests">
                   <div className={styles.sectionLabel}>
-                    <Inbox size={12} aria-hidden="true" /> Incoming —{" "}
-                    {incomingRequests.length}
+                    Incoming
+                    <span className={styles.sectionCount}>
+                      {incomingRequests.length}
+                    </span>
                   </div>
                   <div className={styles.list}>
                     {incomingRequests.map((req, i) => (
@@ -321,8 +327,10 @@ export const FriendsPage: React.FC = () => {
               {outgoingRequests.length > 0 && (
                 <section aria-label="Sent requests">
                   <div className={styles.sectionLabel}>
-                    <UserPlus size={12} aria-hidden="true" /> Sent —{" "}
-                    {outgoingRequests.length}
+                    Sent
+                    <span className={styles.sectionCount}>
+                      {outgoingRequests.length}
+                    </span>
                   </div>
                   <div className={styles.list}>
                     {outgoingRequests.map((req, i) => (
@@ -330,7 +338,7 @@ export const FriendsPage: React.FC = () => {
                         key={req.id}
                         username={req.username}
                         avatarUrl={req.avatar_url}
-                        meta={`Sent ${relativeTime(req.created_at)} · awaiting reply`}
+                        meta={`Sent ${relativeTime(req.created_at)}, awaiting a reply`}
                         style={stagger(i)}
                       >
                         <Button

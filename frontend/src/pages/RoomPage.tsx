@@ -6,6 +6,7 @@ import { useRTC } from "../hooks/useRTC";
 import { usePlayerSync } from "../hooks/usePlayerSync";
 import { useRoomSocket } from "../hooks/useRoomSocket";
 import { usePresence } from "../hooks/usePresence";
+import { useMediaPreview } from "../hooks/useMediaPreview";
 import { useMediaQuery } from "../hooks/useMediaQuery";
 import { useAuth } from "../hooks/useAuth";
 import { useToast } from "../hooks/useToast";
@@ -38,6 +39,9 @@ import styles from "./RoomPage.module.css";
 // The side panel (members / chat) is a column on desktop and a drawer below it;
 // a drawer that opened by itself would cover the room on arrival.
 const DESKTOP_QUERY = "(min-width: 1024px)";
+// Held upright, the film only needs the top of the screen. While watching, the
+// side panel docks under it instead of hiding in a drawer over it.
+const UPRIGHT_QUERY = "(max-width: 1023px) and (orientation: portrait)";
 const PANEL_TABS_ID = "room-panel";
 
 export const RoomPage: React.FC = () => {
@@ -58,11 +62,17 @@ export const RoomPage: React.FC = () => {
   const [activeChannel, setActiveChannel] =
     useState<RoomChannel>("watch-party");
   const isDesktop = useMediaQuery(DESKTOP_QUERY);
+  const isUpright = useMediaQuery(UPRIGHT_QUERY);
+  const isDocked = isUpright && activeChannel === "watch-party";
   // Tracked separately so narrowing the window never pops a drawer open over
   // the room just because the column happened to be showing.
   const [showMemberColumn, setShowMemberColumn] = useState(true);
   const [isMemberDrawerOpen, setIsMemberDrawerOpen] = useState(false);
-  const showMembers = isDesktop ? showMemberColumn : isMemberDrawerOpen;
+  // Docked, the panel is on show whatever the drawer was doing. Left open behind
+  // it, the drawer would cover the next view the moment the panel undocks.
+  if (isDocked && isMemberDrawerOpen) setIsMemberDrawerOpen(false);
+  const showMembers =
+    isDocked || (isDesktop ? showMemberColumn : isMemberDrawerOpen);
   const setShowMembers = isDesktop
     ? setShowMemberColumn
     : setIsMemberDrawerOpen;
@@ -86,7 +96,9 @@ export const RoomPage: React.FC = () => {
   // The side panel holds the member list and a second view of #general, so the
   // conversation stays in reach while watching or in a call. When #general is
   // already the main view the chat tab would only duplicate it.
-  const [panelTab, setPanelTab] = useState<SidePanelTab>("members");
+  const [panelTab, setPanelTab] = useState<SidePanelTab>(
+    isUpright ? "chat" : "members",
+  );
   const chatInMain = activeChannel === "general";
   const effectivePanelTab: SidePanelTab = chatInMain ? "members" : panelTab;
   const openPanel: SidePanelTab | null = showMembers ? effectivePanelTab : null;
@@ -96,7 +108,8 @@ export const RoomPage: React.FC = () => {
   const [unread, setUnread] = useState<{ roomId?: string; count: number }>({
     count: 0,
   });
-  const chatUnread = unread.roomId === roomId ? unread.count : 0;
+  const chatUnread =
+    !isChatVisible && unread.roomId === roomId ? unread.count : 0;
   const clearChatUnread = () => setUnread({ roomId, count: 0 });
   const { user } = useAuth();
 
@@ -112,10 +125,12 @@ export const RoomPage: React.FC = () => {
     setMediaUrl,
     mediaUrl,
     isPlaying,
+    queue,
     playQueue,
     arrival,
     resumePlayback,
   } = usePlayerSync();
+  const nowPlaying = useMediaPreview(mediaUrl, queue);
   const { members, onlineCount } = usePresence();
 
   // Full screen hides the side panel, so two of its cameras move into the
@@ -207,7 +222,7 @@ export const RoomPage: React.FC = () => {
 
   // Escape closes whichever drawer is open (only drawers exist below desktop).
   const anyDrawerOpen =
-    isChannelDrawerOpen || (!isDesktop && isMemberDrawerOpen);
+    isChannelDrawerOpen || (!isDesktop && !isDocked && isMemberDrawerOpen);
   const closeDrawers = () => {
     setIsChannelDrawerOpen(false);
     setIsMemberDrawerOpen(false);
@@ -223,10 +238,10 @@ export const RoomPage: React.FC = () => {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [anyDrawerOpen]);
 
-  // Count messages from others that land while no chat is on screen. The badge is
-  // cleared by whatever brings a chat back into view (the handlers below).
+  // Count messages from others that land while no chat is on screen, starting
+  // over each time the chat goes out of view.
   useEffect(() => {
-    if (isChatVisible) return;
+    if (isChatVisible) return () => setUnread({ roomId, count: 0 });
     return subscribe("CHAT_MESSAGE", (msg) => {
       // A frame still in flight from the previous room's socket is not ours.
       if (msg.room_id && msg.room_id !== roomId) return;
@@ -341,7 +356,13 @@ export const RoomPage: React.FC = () => {
       />
 
       <div
-        className={`${shellStyles.shell} ${showMembers ? shellStyles.shellPanelOpen : ""}`}
+        className={[
+          shellStyles.shell,
+          showMembers ? shellStyles.shellPanelOpen : "",
+          isDocked ? shellStyles.shellDocked : "",
+        ]
+          .filter(Boolean)
+          .join(" ")}
       >
         <div
           className={`${shellStyles.roomSidebarArea} ${isChannelDrawerOpen ? shellStyles.roomSidebarOpen : ""}`}
@@ -361,11 +382,12 @@ export const RoomPage: React.FC = () => {
             activeChannel={activeChannel}
             openPanel={openPanel}
             onTogglePanel={togglePanel}
+            showPanelToggles={!isDocked}
             showChatToggle={!chatInMain}
             chatUnread={chatUnread}
             onLeave={handleLeave}
             onOpenChannels={() => setIsChannelDrawerOpen(true)}
-            mediaUrl={mediaUrl}
+            mediaTitle={nowPlaying?.title}
             memberCount={members.length}
             onlineCount={onlineCount}
           />
@@ -438,7 +460,7 @@ export const RoomPage: React.FC = () => {
                     icon: <MessageSquare size={14} />,
                     badge:
                       chatUnread > 0 ? (
-                        <Badge variant="danger" pop>
+                        <Badge variant="attention" pop>
                           {chatUnread > 99 ? "99+" : chatUnread}
                         </Badge>
                       ) : null,

@@ -1,15 +1,35 @@
 <!doctype html>
-<html lang="en" class="dark" style="color-scheme: dark">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#0a0d14" />
-    <meta name="description" content="Watch together in sync, with chat, voice and screen sharing in every room." />
-    <title>Inox — Watch parties with voice & chat</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#08090a" />
+    <meta name="description" content="Watch films in sync with your friends, wherever they are, with voice, cameras and chat in the same room." />
+    <title>Inox: watch parties with voice and chat</title>
+    <!-- The same file fonts.css asks for: fetched early so headings do not swap late -->
+    <link rel="preload" as="font" type="font/woff2" href="/node_modules/@fontsource-variable/archivo/files/archivo-latin-wdth-normal.woff2" crossorigin />
+    <!-- The landing page's opening picture. Not fetched until the script below asks for it -->
+    <link rel="preload" as="image" type="image/avif" href="/src/assets/landing/strip.avif" media="not all" data-landing="(min-width: 768px)" />
+    <link rel="preload" as="image" type="image/avif" href="/src/assets/landing/strip-phone.avif" media="not all" data-landing="(max-width: 767px)" />
+    <script>
+      // Signed-out visitors get the landing page, which opens with the lights up
+      // unless their system is dark. Decided before the first paint so it does
+      // not flash dark. hooks/useHouseLights.ts takes over from here.
+      try {
+        if (location.pathname === "/" && !localStorage.getItem("inox_session_id")) {
+          for (const link of document.querySelectorAll("[data-landing]")) {
+            link.media = link.dataset.landing;
+          }
+          if (!matchMedia("(prefers-color-scheme: dark)").matches) {
+            document.documentElement.dataset.lights = "up";
+            document.querySelector('[name="color-scheme"]').content = "light";
+            document.querySelector('[name="theme-color"]').content = "#e2e4e6";
+          }
+        }
+      } catch {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

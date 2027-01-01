@@ -1,0 +1,204 @@
+.section {
+  width: var(--landing-column);
+  margin-inline: auto;
+}
+
+.title {
+  font-family: var(--font-display);
+  font-size: var(--text-section);
+  font-stretch: var(--stretch-title);
+  letter-spacing: var(--tracking-display);
+  line-height: 1.08;
+}
+
+/* One wide cell on the left, two stacked beside it */
+.grid {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  grid-template-rows: auto auto;
+  grid-template-areas:
+    "captions resume"
+    "captions private";
+  gap: var(--space-4);
+  margin-top: var(--space-10);
+}
+
+.cell {
+  position: relative;
+  min-width: 0;
+  border-radius: var(--radius-2xl);
+  background: var(--color-surface-1);
+  box-shadow: inset 0 0 0 1px var(--color-border-subtle);
+  overflow: hidden;
+}
+
+.words {
+  padding: var(--space-6);
+}
+
+.name {
+  font-family: var(--font-display);
+  font-size: var(--text-title);
+  font-stretch: var(--stretch-title);
+  letter-spacing: var(--tracking-tight);
+}
+
+.body {
+  margin-top: var(--space-2);
+  color: var(--color-text-secondary);
+}
+
+/* ── Captions ─────────────────────────────────────────────── */
+.captions {
+  grid-area: captions;
+  display: flex;
+  flex-direction: column;
+}
+
+.frame {
+  position: relative;
+  flex: 1;
+  min-height: 320px;
+  background: var(--color-media-bg);
+}
+
+.frame img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 62% 50%;
+}
+
+/* Drawn the way the player draws them */
+.line {
+  position: absolute;
+  right: var(--space-4);
+  bottom: var(--space-6);
+  left: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-0-5);
+  animation: var(--animate-fade-in);
+}
+
+.line span {
+  padding: var(--space-0-5) var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--color-media-scrim-strong);
+  color: var(--color-on-media);
+  font-size: clamp(1.0625rem, 0.8rem + 0.9vw, 1.5rem);
+  font-weight: 500;
+  line-height: 1.35;
+  text-align: center;
+}
+
+.languages {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-5);
+}
+
+.language span {
+  display: flex;
+  align-items: center;
+  height: 36px;
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-fill-hover);
+  font-size: var(--text-compact);
+  font-weight: 500;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  transition:
+    background-color var(--transition-fast),
+    color var(--transition-fast);
+}
+
+.language span:hover {
+  background: var(--color-fill-active);
+  color: var(--color-text-primary);
+}
+
+.language input:checked + span {
+  background: var(--color-primary) var(--primary-sheen);
+  color: var(--color-text-on-primary);
+}
+
+.language input:focus-visible + span {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
+}
+
+/* ── The two smaller cells: words, then the real thing ────── */
+.resume,
+.private {
+  display: flex;
+  flex-direction: column;
+}
+
+.resume {
+  grid-area: resume;
+}
+
+.private {
+  grid-area: private;
+}
+
+/* Side by side, the two line up along the bottom */
+.card {
+  margin: auto var(--space-3) var(--space-3);
+  border-radius: var(--radius-xl);
+  overflow: hidden;
+  box-shadow:
+    0 0 0 1px var(--color-border-subtle),
+    var(--shadow-raised);
+}
+
+.card img {
+  width: 100%;
+  height: auto;
+}
+
+@media (max-width: 1023px) {
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-areas:
+      "captions captions"
+      "resume private";
+  }
+
+  .frame {
+    flex: none;
+    height: clamp(240px, 42vw, 420px);
+    min-height: 0;
+  }
+}
+
+@media (max-width: 767px) {
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "captions"
+      "resume"
+      "private";
+    margin-top: var(--space-6);
+  }
+
+  .words {
+    padding: var(--space-5);
+  }
+
+  .languages {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .language span {
+    justify-content: center;
+    height: 40px;
+  }
+}

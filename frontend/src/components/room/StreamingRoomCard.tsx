@@ -1,18 +1,20 @@
 import React, { type CSSProperties, useState } from "react";
 import { Link } from "react-router-dom";
-import { Film, Lock, Play, Radio, Users } from "lucide-react";
+import { Film, Lock, Play, Radio } from "lucide-react";
 import type { Room } from "../../types/room";
 import type { MediaPreview } from "../../utils/roomActivity";
 import { viewersOf } from "../../utils/roomActivity";
 import { hueFor } from "../../utils/avatarHue";
 import { stagger } from "../../utils/motion";
-import { Avatar } from "../common/Avatar";
+import { PlayingBars } from "../common/PlayingBars";
 import styles from "./StreamingRoomCard.module.css";
 
 interface StreamingRoomCardProps {
   room: Room;
   preview: MediaPreview;
   index: number;
+  /** The only thing on: the picture and its details sit side by side, larger */
+  featured?: boolean;
 }
 
 /** Lobby card for a room that is playing something right now. */
@@ -20,6 +22,7 @@ export const StreamingRoomCard: React.FC<StreamingRoomCardProps> = ({
   room,
   preview,
   index,
+  featured = false,
 }) => {
   // Artwork that fails to load falls back to the placeholder, not a broken image.
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
@@ -30,7 +33,7 @@ export const StreamingRoomCard: React.FC<StreamingRoomCardProps> = ({
   return (
     <Link
       to={`/room/${room.id}`}
-      className={styles.card}
+      className={`${styles.card} ${featured ? styles.featured : ""}`}
       style={
         { ...stagger(index), "--room-hue": hueFor(room.name) } as CSSProperties
       }
@@ -42,8 +45,8 @@ export const StreamingRoomCard: React.FC<StreamingRoomCardProps> = ({
             className={styles.image}
             src={preview.thumbnailUrl}
             alt=""
-            width={320}
-            height={180}
+            width={640}
+            height={360}
             loading="lazy"
             decoding="async"
             onError={() => setFailedSrc(preview.thumbnailUrl ?? null)}
@@ -51,27 +54,10 @@ export const StreamingRoomCard: React.FC<StreamingRoomCardProps> = ({
         ) : (
           <div className={styles.placeholder} aria-hidden="true">
             <span className={styles.placeholderIcon}>
-              {preview.isLive ? <Radio size={34} /> : <Film size={34} />}
+              {preview.isLive ? <Radio size={32} /> : <Film size={32} />}
             </span>
           </div>
         )}
-
-        <div className={styles.chips} aria-hidden="true">
-          <span
-            className={`${styles.status} ${preview.isLive ? styles.statusLive : styles.statusPlaying}`}
-          >
-            <span className={styles.eq}>
-              <span />
-              <span />
-              <span />
-            </span>
-            {preview.isLive ? "Live" : "Playing"}
-          </span>
-          <span className={styles.viewers}>
-            <Users size={12} />
-            {viewers} watching
-          </span>
-        </div>
 
         <span className={styles.playHint} aria-hidden="true">
           <Play size={20} fill="currentColor" />
@@ -79,17 +65,21 @@ export const StreamingRoomCard: React.FC<StreamingRoomCardProps> = ({
       </div>
 
       <div className={styles.body}>
-        <Avatar username={room.name} shape="square" size="md" />
-        <div className={styles.text}>
-          <span className={styles.mediaTitle} title={preview.title}>
-            {preview.title}
-          </span>
-          <span className={styles.roomLine}>
-            <span className={styles.roomName}>{room.name}</span>
-            {room.is_private && <Lock size={11} aria-label="Private" />}
-            {preview.source && <span>· {preview.source}</span>}
-          </span>
-        </div>
+        <span className={styles.mediaTitle} title={preview.title}>
+          {preview.title}
+        </span>
+        <span className={styles.roomLine}>
+          <span className={styles.roomName}>{room.name}</span>
+          {room.is_private && <Lock size={12} aria-label="Private" />}
+        </span>
+        <span className={styles.status} aria-hidden="true">
+          {preview.isLive ? (
+            <span className={styles.live}>Live</span>
+          ) : (
+            <PlayingBars />
+          )}
+          {viewers} watching
+        </span>
       </div>
     </Link>
   );

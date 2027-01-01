@@ -32,7 +32,7 @@
   gap: var(--space-4);
   padding: var(--space-3) var(--space-4);
   border-radius: var(--radius-lg);
-  background: var(--color-canvas-deep);
+  background: var(--color-canvas);
   border: 1px solid var(--color-border-default);
   text-align: left;
   cursor: pointer;
@@ -43,11 +43,6 @@
 
 .privacyBtn:hover {
   border-color: var(--color-border-strong);
-  background: color-mix(
-    in srgb,
-    var(--color-canvas-deep) 70%,
-    var(--color-surface-2)
-  );
 }
 
 .privacyContent {
@@ -58,25 +53,11 @@
 }
 
 .privacyIcon {
-  width: 36px;
-  height: 36px;
+  width: 24px;
   flex-shrink: 0;
   display: grid;
   place-items: center;
-  border-radius: var(--radius-md);
-  transition:
-    background-color var(--transition-normal),
-    color var(--transition-normal);
-}
-
-.privacyIconPrivate {
-  background: var(--color-warning-subtle);
-  color: var(--color-warning);
-}
-
-.privacyIconPublic {
-  background: var(--color-success-subtle);
-  color: var(--color-success);
+  color: var(--color-text-secondary);
 }
 
 .privacyIconGlyph {
@@ -92,7 +73,7 @@
 }
 
 .privacyTitle {
-  font-weight: 600;
+  font-weight: 500;
   font-size: var(--text-compact);
   color: var(--color-text-primary);
 }
@@ -113,7 +94,7 @@
 }
 
 .switchTrackOn {
-  background: var(--color-accent);
+  background: var(--color-primary);
 }
 
 .switchThumb {
@@ -123,13 +104,16 @@
   width: 18px;
   height: 18px;
   border-radius: 50%;
-  background: #fff;
-  box-shadow: 0 1px 3px rgba(2, 4, 12, 0.4);
-  transition: transform var(--duration-normal) var(--ease-spring);
+  background: var(--color-text-primary);
+  box-shadow: var(--shadow-card);
+  transition:
+    transform var(--duration-normal) var(--ease-spring),
+    background-color var(--transition-normal);
 }
 
 .switchTrackOn .switchThumb {
   transform: translateX(16px);
+  background: var(--color-text-on-primary);
 }
 
 .footer {

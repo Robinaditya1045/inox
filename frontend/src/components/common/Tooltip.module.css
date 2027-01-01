@@ -4,9 +4,9 @@
   padding: 6px 10px;
   border-radius: var(--radius-md);
   background: var(--color-tooltip-bg);
-  color: var(--color-text-primary);
+  color: var(--color-tooltip-text);
   font-size: var(--text-meta);
-  font-weight: 600;
+  font-weight: 500;
   line-height: var(--leading-snug);
   box-shadow: var(--shadow-tooltip);
   user-select: none;

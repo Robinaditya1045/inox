@@ -83,15 +83,15 @@ export const ContinueWatching: React.FC<ContinueWatchingProps> = ({
         {progress !== null && (
           <span className={styles.track} aria-hidden="true">
             <span
-              className={styles.fill}
-              style={{ width: `${progress * 100}%` }}
+              className={styles.rest}
+              style={{ width: `${(1 - progress) * 100}%` }}
             />
           </span>
         )}
       </MediaPoster>
       <div className={styles.info}>
         <span className={styles.eyebrow}>
-          <History size={12} aria-hidden="true" />
+          <History size={14} aria-hidden="true" />
           {eyebrow}
         </span>
         <h3 id={titleId} className={styles.title} title={preview.title}>

@@ -26,28 +26,19 @@
 }
 
 .poster {
-  box-shadow: 0 0 0 1px var(--color-border-subtle);
-  transition:
-    box-shadow var(--transition-fast),
-    transform var(--duration-normal) var(--ease-out);
-}
-
-.card:hover .poster {
-  transform: translateY(-2px);
-  box-shadow:
-    0 0 0 1px var(--color-border-default),
-    var(--shadow-raised);
+  transition: box-shadow var(--transition-fast);
 }
 
 .card:hover .poster img,
 .card:hover .poster > span:first-child {
-  transform: scale(1.04);
+  transform: scale(1.03);
 }
 
+/* A gap of surface between the picture and its ring keeps the two apart */
 .card[data-selected] .poster {
   box-shadow:
-    0 0 0 2px var(--color-accent),
-    var(--shadow-raised);
+    0 0 0 2px var(--color-surface-1),
+    0 0 0 4px var(--color-accent);
 }
 
 .card[data-disabled] {
@@ -56,21 +47,6 @@
 
 .card[data-disabled] .hit {
   cursor: not-allowed;
-}
-
-.card[data-disabled]:hover .poster {
-  transform: none;
-}
-
-/* Darkens the picture's edges so the chips stay legible on any frame */
-.scrim {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background:
-    linear-gradient(to bottom, var(--color-media-scrim), transparent 34%),
-    linear-gradient(to top, var(--color-media-scrim), transparent 30%);
-  opacity: 0.85;
 }
 
 .badges {
@@ -87,9 +63,9 @@
   right: var(--space-2);
   bottom: var(--space-2);
   padding: 2px 6px;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-xs);
   font-size: var(--text-label);
-  font-weight: 700;
+  font-weight: 500;
   font-variant-numeric: tabular-nums;
   color: var(--color-on-media);
   background: var(--color-media-scrim-strong);
@@ -98,39 +74,7 @@
 .nowPlaying {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  background: var(--color-accent);
-}
-
-/* Three bars bouncing, the universal "this is playing" sign */
-.eq {
-  display: inline-flex;
-  align-items: flex-end;
-  gap: 1.5px;
-  height: 10px;
-}
-
-.eq i {
-  width: 2px;
-  height: 100%;
-  border-radius: 1px;
-  background: currentColor;
-  transform-origin: bottom;
-  animation: eq 0.9s var(--ease-in-out) infinite alternate;
-}
-
-.eq i:nth-child(2) {
-  animation-delay: -0.3s;
-}
-
-.eq i:nth-child(3) {
-  animation-delay: -0.6s;
-}
-
-@keyframes eq {
-  from {
-    transform: scaleY(0.3);
-  }
+  gap: var(--space-1-5);
 }
 
 .check {
@@ -167,9 +111,9 @@
   display: grid;
   place-items: center;
   border-radius: var(--radius-full);
-  color: var(--color-on-media);
-  background: var(--color-accent);
-  box-shadow: var(--shadow-raised);
+  color: var(--color-text-on-primary);
+  background: var(--color-primary) var(--primary-sheen);
+  box-shadow: var(--shadow-menu);
   cursor: pointer;
   opacity: 0;
   transform: scale(0.85);
@@ -180,7 +124,7 @@
 }
 
 .play:hover {
-  background: var(--color-accent-hover);
+  background-color: var(--color-primary-hover);
 }
 
 .play svg {
@@ -241,10 +185,6 @@
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
-}
-
-.card[data-selected] .title {
-  color: var(--color-accent-text);
 }
 
 .meta {

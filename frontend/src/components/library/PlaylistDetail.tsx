@@ -60,10 +60,7 @@ export const PlaylistDetail: React.FC<PlaylistDetailProps> = ({
         All playlists
       </button>
       <div className={styles.hero}>
-        <MediaPoster
-          src={playlist.items[0]?.media.thumbnail_url}
-          className={styles.cover}
-        />
+        <MediaPoster src={playlist.items[0]?.media.thumbnail_url} />
         <div className={styles.summary}>
           <h3 className={styles.name}>{playlist.name}</h3>
           {playlist.description && (
@@ -71,7 +68,7 @@ export const PlaylistDetail: React.FC<PlaylistDetailProps> = ({
           )}
           <p className={styles.meta}>
             {count === 1 ? "1 video" : `${count} videos`}
-            {total && <> · {total}</>}
+            {total && <>, {total}</>}
           </p>
 
           {confirmDelete ? (

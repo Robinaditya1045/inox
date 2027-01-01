@@ -14,6 +14,8 @@ interface MessageItemProps {
   authorRole?: RoomRole;
   /** Current user's name, used to highlight @mentions of them. */
   currentUsername?: string;
+  /** Author's picture, when the viewer has it */
+  avatarUrl?: string;
   /** Tighter layout for the narrow side panel */
   compact?: boolean;
 }
@@ -46,7 +48,15 @@ function renderBody(text: string, currentUsername?: string): React.ReactNode {
 }
 
 export const MessageItem: React.FC<MessageItemProps> = React.memo(
-  ({ message, isOwn, isGroupLeader, authorRole, currentUsername, compact }) => {
+  ({
+    message,
+    isOwn,
+    isGroupLeader,
+    authorRole,
+    currentUsername,
+    avatarUrl,
+    compact,
+  }) => {
     const [copied, setCopied] = useState(false);
 
     const mentionsMe =
@@ -79,6 +89,7 @@ export const MessageItem: React.FC<MessageItemProps> = React.memo(
         <div className={styles.gutter}>
           {isGroupLeader ? (
             <Avatar
+              src={avatarUrl}
               username={message.username || "U"}
               size={compact ? "sm" : "md"}
             />
@@ -92,22 +103,21 @@ export const MessageItem: React.FC<MessageItemProps> = React.memo(
         <div className={styles.body}>
           {isGroupLeader && (
             <div className={styles.meta}>
-              <span
-                className={`${styles.username} ${isOwn ? styles.usernameOwn : ""}`}
-              >
+              <span className={styles.username}>
                 {message.username}
+                {isOwn && <span className="sr-only"> (you)</span>}
               </span>
 
               {authorRole === "owner" && (
                 <span className={`${styles.badge} ${styles.badgeOwner}`}>
-                  <Crown size={9} aria-hidden="true" />
-                  OWNER
+                  <Crown size={12} aria-hidden="true" />
+                  Owner
                 </span>
               )}
               {authorRole === "moderator" && (
                 <span className={`${styles.badge} ${styles.badgeMod}`}>
-                  <Shield size={9} aria-hidden="true" />
-                  MOD
+                  <Shield size={12} aria-hidden="true" />
+                  Mod
                 </span>
               )}
 

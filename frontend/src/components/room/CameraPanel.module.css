@@ -24,7 +24,7 @@
   aspect-ratio: 16 / 9;
   border-radius: var(--radius-lg);
   border: 2px solid transparent;
-  background: var(--color-surface-2);
+  background: var(--color-canvas);
   overflow: hidden;
   transition: border-color var(--transition-fast);
   animation: var(--animate-scale-in);
@@ -46,6 +46,26 @@
   }
 }
 
+/* Docked under the film on an upright phone, faces share one row that scrolls
+   sideways and leave the height to the chat */
+@media (max-width: 1023px) and (orientation: portrait) {
+  .grid,
+  .grid[data-count="2"],
+  .grid[data-count="many"] {
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: 124px;
+    max-height: none;
+    overflow: auto hidden;
+    scrollbar-width: none;
+  }
+
+  .grid .tile,
+  .grid[data-count] .tile {
+    aspect-ratio: 4 / 3;
+  }
+}
+
 .speaking {
   border-color: var(--color-speaking);
 }
@@ -62,8 +82,8 @@
   border-radius: var(--radius-sm);
   background: var(--color-media-scrim-strong);
   color: var(--color-on-media);
-  font-size: var(--text-micro);
-  font-weight: 600;
+  font-size: var(--text-label);
+  font-weight: 500;
 }
 
 .name {

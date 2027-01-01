@@ -71,7 +71,7 @@ const TAB_PREFIX = "media-picker";
 
 const SORTS: { id: SortOrder; label: string }[] = [
   { id: "newest", label: "Newest" },
-  { id: "title", label: "A–Z" },
+  { id: "title", label: "A to Z" },
   { id: "longest", label: "Longest" },
 ];
 
@@ -352,7 +352,7 @@ export const MediaLibraryPicker: React.FC<MediaLibraryPickerProps> = ({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title={arrival ? "What are we watching?" : "Media Library"}
+      title={arrival ? "What are we watching?" : "Media library"}
       description={
         arrival
           ? arrival.leftOn
@@ -498,14 +498,9 @@ export const MediaLibraryPicker: React.FC<MediaLibraryPickerProps> = ({
                         isNowPlaying={currentUrl === playUrl}
                         onSelect={() => setSelected(playUrl)}
                         onPlay={() => choose(playUrl)}
-                        badges={
-                          quality && (
-                            <span className={styles.chip}>{quality}</span>
-                          )
-                        }
                         meta={
                           <>
-                            {asset.hls_master_url && <span>Adaptive</span>}
+                            {quality && <span>{quality}</span>}
                             {added && <span>{added}</span>}
                           </>
                         }

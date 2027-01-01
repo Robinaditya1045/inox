@@ -1,5 +1,6 @@
 import React from "react";
 import { Check, Play } from "lucide-react";
+import { PlayingBars } from "../common/PlayingBars";
 import { MediaPoster } from "./MediaPoster";
 import type { MediaAsset } from "../../types/media";
 import { formatDuration } from "../../utils/mediaAsset";
@@ -13,7 +14,7 @@ interface MediaCardProps {
   /** What the room is playing right now */
   isNowPlaying?: boolean;
   disabled?: boolean;
-  /** Small chips over the poster's top-left corner (quality, live status) */
+  /** Small chips over the poster's top-left corner (live status) */
   badges?: React.ReactNode;
   /** One line under the title */
   meta?: React.ReactNode;
@@ -24,10 +25,10 @@ interface MediaCardProps {
 }
 
 /**
- * A library tile in the YouTube / Netflix mould: the poster carries the running
- * time and a play affordance, with the title and a line of detail below. It is
- * a radio in the grid's radiogroup — a click selects, a double-click or the
- * play button plays straight away.
+ * A library tile: the poster carries the running time and a play affordance,
+ * with the title and a line of detail below. It is a radio in the grid's
+ * radiogroup: a click selects, a double-click or the play button plays
+ * straight away.
  */
 export const MediaCard: React.FC<MediaCardProps> = ({
   asset,
@@ -64,15 +65,10 @@ export const MediaCard: React.FC<MediaCardProps> = ({
           kind={asset.kind}
           className={styles.poster}
         >
-          <span className={styles.scrim} aria-hidden="true" />
           {badges && <span className={styles.badges}>{badges}</span>}
           {isNowPlaying && (
             <span className={styles.nowPlaying}>
-              <span className={styles.eq} aria-hidden="true">
-                <i />
-                <i />
-                <i />
-              </span>
+              <PlayingBars />
               Now playing
             </span>
           )}

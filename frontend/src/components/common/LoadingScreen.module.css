@@ -6,13 +6,7 @@
   align-items: center;
   justify-content: center;
   gap: var(--space-5);
-  background:
-    radial-gradient(
-      60% 50% at 50% 42%,
-      rgba(74, 107, 217, 0.1),
-      transparent 70%
-    ),
-    var(--color-canvas);
+  background: var(--color-canvas-deep);
   animation: var(--animate-fade-in);
 }
 
@@ -24,10 +18,6 @@
   background: none;
 }
 
-.mark {
-  animation: breathe 2.4s var(--ease-in-out) infinite;
-}
-
 .status {
   display: flex;
   align-items: center;
@@ -37,14 +27,42 @@
   color: var(--color-text-secondary);
 }
 
-@keyframes breathe {
-  0%,
-  100% {
-    transform: scale(1);
-    opacity: 1;
+/* The wait is time passing, so it is drawn the way time is drawn everywhere
+   else: a track whose heat tint is uncovered from the left. */
+.track {
+  position: relative;
+  width: 112px;
+  height: 2px;
+  border-radius: var(--radius-full);
+  background: var(--color-track);
+  overflow: hidden;
+}
+
+.track::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--gradient-heat);
+  animation: heat 1.5s var(--ease-in-out) infinite;
+}
+
+@keyframes heat {
+  0% {
+    clip-path: inset(0 100% 0 0);
   }
-  50% {
-    transform: scale(0.94);
-    opacity: 0.85;
+  60%,
+  72% {
+    clip-path: inset(0 0 0 0);
+  }
+  100% {
+    clip-path: inset(0 0 0 100%);
+  }
+}
+
+/* A loading indicator is essential motion: keep it moving, just slower. */
+@media (prefers-reduced-motion: reduce) {
+  .track::after {
+    animation-duration: 4s !important;
+    animation-iteration-count: infinite !important;
   }
 }

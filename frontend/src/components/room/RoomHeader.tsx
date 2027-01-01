@@ -25,6 +25,8 @@ interface RoomHeaderProps {
   openPanel: SidePanelTab | null;
   /** Opens the side panel on a tab, or closes it if that tab is already showing */
   onTogglePanel: (tab: SidePanelTab) => void;
+  /** Off while the panel is docked under the film, where it is always open */
+  showPanelToggles?: boolean;
   /** Hidden while the main view is already #general */
   showChatToggle?: boolean;
   /** Messages that arrived while the chat was out of sight */
@@ -32,24 +34,14 @@ interface RoomHeaderProps {
   onLeave: () => void;
   /** Opens the channel drawer on phones */
   onOpenChannels?: () => void;
-  mediaUrl?: string;
+  /** What the room is watching */
+  mediaTitle?: string;
   memberCount?: number;
   /** Members connected right now */
   onlineCount?: number;
 }
 
 export type SidePanelTab = "members" | "chat";
-
-/** File name from a media URL. A malformed escape (e.g. "50%off.mp4") must not
- *  throw during render and blank the room for everyone playing it. */
-function fileNameOf(url: string): string {
-  const last = url.split(/[?#]/)[0].split("/").pop() || "";
-  try {
-    return decodeURIComponent(last);
-  } catch {
-    return last;
-  }
-}
 
 const CHANNEL_ICON: Record<RoomChannel, LucideIcon> = {
   general: Hash,
@@ -62,11 +54,12 @@ export const RoomHeader: React.FC<RoomHeaderProps> = ({
   activeChannel,
   openPanel,
   onTogglePanel,
+  showPanelToggles = true,
   showChatToggle = true,
   chatUnread = 0,
   onLeave,
   onOpenChannels,
-  mediaUrl,
+  mediaTitle,
   memberCount,
   onlineCount,
 }) => {
@@ -81,15 +74,15 @@ export const RoomHeader: React.FC<RoomHeaderProps> = ({
     topic = memberCount
       ? `${memberCount} member${memberCount === 1 ? "" : "s"}`
       : "";
-    if (memberCount && onlineCount) topic += ` · ${onlineCount} online`;
+    if (memberCount && onlineCount) topic += `, ${onlineCount} online`;
   } else if (activeChannel === "voice") {
-    topic = "Voice & screen share";
-  } else if (mediaUrl) {
-    topic = fileNameOf(mediaUrl);
+    topic = "Voice, cameras and screen share";
+  } else if (mediaTitle) {
+    topic = mediaTitle;
   }
 
   return (
-    <header className={styles.header}>
+    <header className={styles.header} data-channel={activeChannel}>
       {onOpenChannels && (
         <IconButton
           label="Open channels"
@@ -103,7 +96,7 @@ export const RoomHeader: React.FC<RoomHeaderProps> = ({
 
       <div className={styles.context}>
         <span className={styles.channelIcon} aria-hidden="true">
-          <Icon size={22} />
+          <Icon size={19} />
         </span>
         <h1 key={activeChannel} className={styles.channelName}>
           {activeChannel}
@@ -119,7 +112,7 @@ export const RoomHeader: React.FC<RoomHeaderProps> = ({
       </div>
 
       <div className={styles.actions}>
-        {showChatToggle && (
+        {showPanelToggles && showChatToggle && (
           <IconButton
             label={
               openPanel === "chat"
@@ -148,20 +141,26 @@ export const RoomHeader: React.FC<RoomHeaderProps> = ({
           </IconButton>
         )}
 
-        <IconButton
-          label={
-            openPanel === "members" ? "Hide member list" : "Show member list"
-          }
-          tooltip={openPanel === "members" ? "Hide members" : "Members"}
-          isActive={openPanel === "members"}
-          onClick={() => onTogglePanel("members")}
-          aria-pressed={openPanel === "members"}
-          tooltipSide="bottom"
-        >
-          <Users size={19} />
-        </IconButton>
+        {showPanelToggles && (
+          <>
+            <IconButton
+              label={
+                openPanel === "members"
+                  ? "Hide member list"
+                  : "Show member list"
+              }
+              tooltip={openPanel === "members" ? "Hide members" : "Members"}
+              isActive={openPanel === "members"}
+              onClick={() => onTogglePanel("members")}
+              aria-pressed={openPanel === "members"}
+              tooltipSide="bottom"
+            >
+              <Users size={19} />
+            </IconButton>
 
-        <span className={styles.divider} aria-hidden="true" />
+            <span className={styles.divider} aria-hidden="true" />
+          </>
+        )}
 
         <Tooltip content="Copy a link to this room" side="bottom">
           <button

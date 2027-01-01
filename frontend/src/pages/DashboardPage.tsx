@@ -1,5 +1,4 @@
 import React, { useMemo, useState } from "react";
-import { Link } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth";
 import { useRoom } from "../hooks/useRoom";
 import { useInvitationActions } from "../hooks/useInvitationActions";
@@ -12,25 +11,16 @@ import { Skeleton } from "../components/common/Skeleton";
 import { EmptyState } from "../components/common/EmptyState";
 import { PageHeader } from "../components/layout/PageHeader";
 import { CreateRoomModal } from "../components/room/CreateRoomModal";
+import { RoomCard } from "../components/room/RoomCard";
 import { StreamingRoomCard } from "../components/room/StreamingRoomCard";
 import { Logo } from "../components/common/Logo";
-import {
-  Tv,
-  Plus,
-  Check,
-  X,
-  Bell,
-  Globe,
-  Lock,
-  ArrowRight,
-  Radio,
-} from "lucide-react";
+import { Tv, Plus, Check, X } from "lucide-react";
+import type { Room } from "../types/room";
 import { stagger } from "../utils/motion";
 import {
   describeMedia,
   isStreaming,
   sortRoomsByActivity,
-  viewersOf,
 } from "../utils/roomActivity";
 import styles from "./DashboardPage.module.css";
 
@@ -57,9 +47,28 @@ export const DashboardPage: React.FC = () => {
     };
   }, [rooms]);
 
+  const previewOf = (room: Room) =>
+    describeMedia(
+      room.activity?.media_url || room.current_media_url || "",
+      library,
+      room.activity?.kind,
+    );
+
   return (
     <div className={styles.page}>
-      <PageHeader icon={<Logo size={22} glyphOnly />} title="Lobby" />
+      <PageHeader
+        icon={<Logo size={22} glyphOnly />}
+        title="Lobby"
+        actions={
+          <Button
+            size="sm"
+            icon={<Plus size={15} />}
+            onClick={() => setIsCreateOpen(true)}
+          >
+            Create room
+          </Button>
+        }
+      />
 
       <div className={styles.scroll}>
         <div className={styles.content}>
@@ -80,14 +89,12 @@ export const DashboardPage: React.FC = () => {
                   {rooms.length === 1 ? "room" : "rooms"} open
                   {streaming.length > 0 && (
                     <>
-                      {" · "}
-                      <strong>{streaming.length}</strong> streaming now
+                      , <strong>{streaming.length}</strong> streaming now
                     </>
                   )}
                   {invitations.length > 0 && (
                     <>
-                      {" · "}
-                      <strong>{invitations.length}</strong>{" "}
+                      , <strong>{invitations.length}</strong>{" "}
                       {invitations.length === 1 ? "invite" : "invites"} waiting
                     </>
                   )}
@@ -100,9 +107,8 @@ export const DashboardPage: React.FC = () => {
           {invitations.length > 0 && (
             <section className={styles.section} aria-labelledby="lobby-invites">
               <div className={styles.sectionHeader}>
-                <Bell size={13} aria-hidden="true" />
-                <h2 id="lobby-invites">Pending Invitations</h2>
-                <Badge variant="danger" pop>
+                <h2 id="lobby-invites">Pending invitations</h2>
+                <Badge variant="attention" pop>
                   {invitations.length}
                 </Badge>
               </div>
@@ -132,7 +138,7 @@ export const DashboardPage: React.FC = () => {
                       <Button
                         variant="secondary"
                         size="sm"
-                        icon={<X size={12} />}
+                        icon={<X size={14} />}
                         isLoading={invites.isBusy(inv, "decline")}
                         disabled={invites.isBusy(inv, "accept")}
                         onClick={() => invites.decline(inv)}
@@ -142,7 +148,7 @@ export const DashboardPage: React.FC = () => {
                       <Button
                         variant="primary"
                         size="sm"
-                        icon={<Check size={12} />}
+                        icon={<Check size={14} />}
                         isLoading={invites.isBusy(inv, "accept")}
                         disabled={invites.isBusy(inv, "decline")}
                         onClick={() => invites.accept(inv)}
@@ -163,9 +169,7 @@ export const DashboardPage: React.FC = () => {
               aria-labelledby="lobby-streaming"
             >
               <div className={styles.sectionHeader}>
-                <Radio size={13} aria-hidden="true" />
-                <h2 id="lobby-streaming">Now Streaming</h2>
-                <Badge variant="live">{streaming.length}</Badge>
+                <h2 id="lobby-streaming">Now streaming</h2>
               </div>
               <div className={styles.streamGrid}>
                 {streaming.map((room, i) => (
@@ -173,11 +177,8 @@ export const DashboardPage: React.FC = () => {
                     key={room.id}
                     room={room}
                     index={i}
-                    preview={describeMedia(
-                      room.activity?.media_url || room.current_media_url || "",
-                      library,
-                      room.activity?.kind,
-                    )}
+                    preview={previewOf(room)}
+                    featured={streaming.length === 1}
                   />
                 ))}
               </div>
@@ -188,9 +189,8 @@ export const DashboardPage: React.FC = () => {
           {(others.length > 0 || streaming.length === 0) && (
             <section className={styles.section} aria-labelledby="lobby-rooms">
               <div className={styles.sectionHeader}>
-                <Tv size={13} aria-hidden="true" />
                 <h2 id="lobby-rooms">
-                  {streaming.length > 0 ? "Other Rooms" : "Active Rooms"}
+                  {streaming.length > 0 ? "Other rooms" : "Active rooms"}
                 </h2>
               </div>
 
@@ -202,18 +202,15 @@ export const DashboardPage: React.FC = () => {
                 >
                   {[0, 1, 2].map((i) => (
                     <div key={i} className={styles.skeletonCard}>
-                      <div className={styles.skeletonRow}>
-                        <Skeleton
-                          width={36}
-                          height={36}
-                          radius="var(--radius-lg)"
-                        />
-                        <div className={styles.skeletonLines}>
-                          <Skeleton width={`${72 - i * 14}%`} height={12} />
-                          <Skeleton width="30%" height={9} />
-                        </div>
+                      <Skeleton
+                        width={116}
+                        height={65}
+                        radius="var(--radius-md)"
+                      />
+                      <div className={styles.skeletonLines}>
+                        <Skeleton width={`${72 - i * 14}%`} height={12} />
+                        <Skeleton width="30%" height={9} />
                       </div>
-                      <Skeleton width="42%" height={10} />
                     </div>
                   ))}
                 </div>
@@ -230,64 +227,20 @@ export const DashboardPage: React.FC = () => {
                       icon={<Plus size={14} />}
                       onClick={() => setIsCreateOpen(true)}
                     >
-                      Create Room
+                      Create room
                     </Button>
                   }
                 />
               ) : (
                 <div className={styles.grid}>
-                  {others.map((room, i) => {
-                    const memberCount = room.members?.length ?? 0;
-                    const here = viewersOf(room);
-                    return (
-                      <Link
-                        key={room.id}
-                        to={`/room/${room.id}`}
-                        className={styles.card}
-                        style={stagger(i)}
-                        aria-label={`Join ${room.name}`}
-                      >
-                        <div className={styles.cardTop}>
-                          <Avatar
-                            username={room.name}
-                            shape="square"
-                            size="md"
-                          />
-                          <div className={styles.cardTitle}>
-                            <span className={styles.cardName}>{room.name}</span>
-                            <span className={styles.cardPrivacy}>
-                              {room.is_private ? (
-                                <>
-                                  <Lock size={11} aria-hidden="true" /> Private
-                                </>
-                              ) : (
-                                <>
-                                  <Globe size={11} aria-hidden="true" /> Public
-                                </>
-                              )}
-                            </span>
-                          </div>
-                        </div>
-
-                        <div className={styles.cardFooter}>
-                          <span className={styles.presence}>
-                            <span
-                              className={`${styles.presenceDot} ${here > 0 ? styles.presenceDotLive : ""}`}
-                              aria-hidden="true"
-                            />
-                            {here > 0
-                              ? `${here} here now`
-                              : memberCount > 0
-                                ? `${memberCount} ${memberCount === 1 ? "member" : "members"}`
-                                : "No one here yet"}
-                          </span>
-                          <span className={styles.joinChip} aria-hidden="true">
-                            Join <ArrowRight size={12} />
-                          </span>
-                        </div>
-                      </Link>
-                    );
-                  })}
+                  {others.map((room, i) => (
+                    <RoomCard
+                      key={room.id}
+                      room={room}
+                      index={i}
+                      preview={previewOf(room)}
+                    />
+                  ))}
                 </div>
               )}
             </section>

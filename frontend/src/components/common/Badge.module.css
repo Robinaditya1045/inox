@@ -9,8 +9,7 @@
   border-radius: var(--radius-full);
   border: 1px solid transparent;
   font-size: var(--text-micro);
-  font-weight: 700;
-  letter-spacing: 0.02em;
+  font-weight: 600;
   line-height: 1;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
@@ -40,9 +39,15 @@
   border-color: var(--color-warning-border);
 }
 
-/* Counts that need attention read as a solid red pill, like an unread badge */
 .danger {
   background: var(--color-danger);
+  color: var(--color-text-on-danger);
+}
+
+/* Something is waiting for you: solid, but in the state colour. Red is kept for
+   live and destructive, so a friend request never looks like a fault. */
+.attention {
+  background: var(--color-accent);
   color: var(--color-text-on-accent);
 }
 

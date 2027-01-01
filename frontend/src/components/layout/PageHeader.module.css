@@ -6,7 +6,6 @@
   gap: var(--space-3);
   padding: 0 var(--space-4);
   border-bottom: 1px solid var(--color-border-subtle);
-  box-shadow: 0 1px 0 rgba(2, 4, 12, 0.35);
   background: var(--color-surface-1);
   position: relative;
   z-index: var(--z-raised);
@@ -25,8 +24,10 @@
 }
 
 .title {
+  font-family: var(--font-display);
   font-size: var(--text-subhead);
-  font-weight: 700;
+  font-weight: 600;
+  font-stretch: var(--stretch-title);
   letter-spacing: var(--tracking-tight);
   color: var(--color-text-primary);
   white-space: nowrap;
@@ -34,7 +35,7 @@
 
 .rule {
   width: 1px;
-  height: 24px;
+  height: 20px;
   background: var(--color-border-default);
   flex-shrink: 0;
 }

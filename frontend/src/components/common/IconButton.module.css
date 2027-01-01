@@ -73,7 +73,7 @@
   color: var(--color-danger-text);
 }
 
-/* Toggled on — accent tone (e.g. member list open, screen share on) */
+/* Toggled on, accent tone (e.g. member list open, screen share on) */
 .active {
   background-color: var(--color-accent-subtle);
   color: var(--color-accent-text);
@@ -83,12 +83,12 @@
   color: var(--color-text-primary);
 }
 
-/* Toggled on — danger tone (muted, deafened) */
+/* Toggled on, danger tone (muted, deafened) */
 .activeDanger {
   background-color: var(--color-danger-subtle);
   color: var(--color-danger-text);
 }
 .activeDanger:hover:not(:disabled) {
   background-color: var(--color-danger);
-  color: var(--color-text-on-accent);
+  color: var(--color-text-on-danger);
 }

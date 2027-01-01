@@ -4,7 +4,7 @@
   overflow: hidden;
   flex-shrink: 0;
   background: var(--color-surface-2);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-xs);
 }
 
 .skeleton::after {
@@ -15,7 +15,7 @@
   background: linear-gradient(
     90deg,
     transparent,
-    rgba(255, 255, 255, 0.05),
+    var(--color-fill-hover),
     transparent
   );
   animation: var(--animate-shimmer);

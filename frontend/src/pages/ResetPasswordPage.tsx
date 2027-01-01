@@ -76,7 +76,7 @@ export const ResetPasswordPage: React.FC = () => {
           description="Your password has been reset. Taking you to sign in…"
         />
         <Button size="lg" fullWidth onClick={() => navigate("/login")}>
-          Go to Sign In
+          Go to sign in
         </Button>
       </AuthLayout>
     );
@@ -146,7 +146,7 @@ export const ResetPasswordPage: React.FC = () => {
           disabled={!token}
           trailingIcon={<ArrowRight size={16} />}
         >
-          Reset Password
+          Reset password
         </Button>
       </form>
     </AuthLayout>

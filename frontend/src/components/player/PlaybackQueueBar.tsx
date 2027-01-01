@@ -8,8 +8,8 @@ import { formatDuration } from "../../utils/mediaAsset";
 import styles from "./PlaybackQueueBar.module.css";
 
 /**
- * The playlist the room is playing through: where it is, what is next, and —
- * for members who control playback — skipping and stopping. Expands into a
+ * The playlist the room is playing through: where it is, what is next, and,
+ * for members who control playback, skipping and stopping. Expands into a
  * strip of every video in the queue, like a series' episode row.
  */
 export const PlaybackQueueBar: React.FC = () => {
@@ -48,13 +48,13 @@ export const PlaybackQueueBar: React.FC = () => {
           aria-expanded={isOpen}
         >
           <span className={styles.icon} aria-hidden="true">
-            <ListVideo size={16} />
+            <ListVideo size={18} />
           </span>
           <span className={styles.text}>
             <span className={styles.title}>
               {queue.title || "Playlist"}
               <span className={styles.position}>
-                {queue.index + 1} / {total}
+                {queue.index + 1} of {total}
               </span>
             </span>
             <span className={styles.next}>

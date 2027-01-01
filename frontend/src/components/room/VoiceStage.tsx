@@ -1,7 +1,15 @@
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { useRTC } from "../../hooks/useRTC";
 import { usePermissions } from "../../hooks/usePermissions";
 import { useVideoStream } from "../../hooks/useVideoStream";
+import { useKnownAvatars } from "../../hooks/useKnownAvatars";
+import { galleryTileWidth } from "../../utils/galleryLayout";
 import { Avatar } from "../common/Avatar";
 import { Tooltip } from "../common/Tooltip";
 import { CameraVideo } from "../rtc/CameraVideo";
@@ -54,6 +62,7 @@ const ScreenView: React.FC<{ stream: MediaStream; isLocal: boolean }> = ({
 
 interface TileProps {
   peer: VoicePeer;
+  avatarUrl?: string;
   isSpeaking: boolean;
   isPinned?: boolean;
   onTogglePin?: () => void;
@@ -62,6 +71,7 @@ interface TileProps {
 
 const ParticipantTile: React.FC<TileProps> = ({
   peer,
+  avatarUrl,
   isSpeaking,
   isPinned,
   onTogglePin,
@@ -84,6 +94,7 @@ const ParticipantTile: React.FC<TileProps> = ({
       ) : (
         <span className={styles.avatarWrap}>
           <Avatar
+            src={avatarUrl}
             username={peer.username}
             size={compact ? "lg" : "xl"}
             className={peer.isMuted ? styles.avatarMuted : undefined}
@@ -110,35 +121,55 @@ const ParticipantTile: React.FC<TileProps> = ({
 
       <span className={styles.nameplate}>
         {peer.isMuted ? (
-          <MicOff
-            size={12}
-            style={{ color: "var(--color-danger)", flexShrink: 0 }}
-            aria-label="Muted"
-          />
+          <MicOff size={13} className={styles.micOff} aria-label="Muted" />
         ) : (
           <Mic
-            size={12}
-            style={{
-              color: isSpeaking
-                ? "var(--color-speaking)"
-                : "var(--color-text-muted)",
-              flexShrink: 0,
-            }}
+            size={13}
+            className={isSpeaking ? styles.micLive : styles.micOn}
             aria-hidden="true"
           />
         )}
         <span className={styles.nameplateText}>
           {peer.username}
-          {peer.isLocal ? " (You)" : ""}
+          {peer.isLocal ? " (you)" : ""}
         </span>
         {peer.isScreenSharing && (
           <ScreenShare
-            size={12}
-            style={{ color: "var(--color-accent)", flexShrink: 0 }}
+            size={13}
+            className={styles.sharing}
             aria-label="Sharing screen"
           />
         )}
       </span>
+    </div>
+  );
+};
+
+/** Everyone at once, on the largest tiles that still fit the stage. */
+const Gallery: React.FC<{ count: number; children: React.ReactNode }> = ({
+  count,
+  children,
+}) => {
+  const ref = useRef<HTMLDivElement | null>(null);
+
+  useLayoutEffect(() => {
+    const grid = ref.current;
+    if (!grid) return;
+    const fit = () => {
+      const gap = parseFloat(getComputedStyle(grid).columnGap) || 0;
+      const { clientWidth, clientHeight } = grid;
+      const tile = galleryTileWidth(count, clientWidth, clientHeight, gap);
+      grid.style.setProperty("--tile-width", `${tile}px`);
+    };
+    fit();
+    const observer = new ResizeObserver(fit);
+    observer.observe(grid);
+    return () => observer.disconnect();
+  }, [count]);
+
+  return (
+    <div ref={ref} className={styles.gallery}>
+      {children}
     </div>
   );
 };
@@ -163,6 +194,7 @@ export const VoiceStage: React.FC<VoiceStageProps> = ({
     toggleScreenShare,
   } = useRTC(roomId);
   const permissions = usePermissions();
+  const avatarOf = useKnownAvatars();
 
   const [pinnedId, setPinnedId] = useState<string | null>(null);
   const [isFullscreen, setIsFullscreen] = useState(false);
@@ -372,7 +404,7 @@ export const VoiceStage: React.FC<VoiceStageProps> = ({
             <span className={styles.presenterChip}>
               <ScreenShare
                 size={13}
-                style={{ color: "var(--color-accent)" }}
+                className={styles.sharing}
                 aria-hidden="true"
               />
               <span className={styles.nameplateText}>
@@ -442,6 +474,7 @@ export const VoiceStage: React.FC<VoiceStageProps> = ({
           <div className={styles.filmstrip}>
             <ParticipantTile
               peer={presenter}
+              avatarUrl={avatarOf(presenter.userId)}
               isSpeaking={speakingIds.has(presenter.userId)}
               isPinned={activePin === presenter.userId}
               onTogglePin={() =>
@@ -455,6 +488,7 @@ export const VoiceStage: React.FC<VoiceStageProps> = ({
               <ParticipantTile
                 key={peer.userId}
                 peer={peer}
+                avatarUrl={avatarOf(peer.userId)}
                 isSpeaking={speakingIds.has(peer.userId)}
                 isPinned={activePin === peer.userId}
                 onTogglePin={() =>
@@ -476,18 +510,16 @@ export const VoiceStage: React.FC<VoiceStageProps> = ({
   return (
     <div className={styles.shell}>
       <div className={styles.body}>
-        <div
-          className={styles.grid}
-          data-count={peers.length > 4 ? "many" : peers.length}
-        >
+        <Gallery count={peers.length}>
           {peers.map((peer) => (
             <ParticipantTile
               key={peer.userId}
               peer={peer}
+              avatarUrl={avatarOf(peer.userId)}
               isSpeaking={speakingIds.has(peer.userId)}
             />
           ))}
-        </div>
+        </Gallery>
       </div>
       {controls}
     </div>

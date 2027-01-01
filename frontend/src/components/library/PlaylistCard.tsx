@@ -44,7 +44,7 @@ export const PlaylistCard: React.FC<PlaylistCardProps> = ({
           {playlist.items.length === 0
             ? "Empty"
             : total
-              ? `${countLabel(playlist.items.length)} · ${total}`
+              ? `${countLabel(playlist.items.length)}, ${total}`
               : countLabel(playlist.items.length)}
         </span>
       </span>
@@ -65,7 +65,7 @@ export const NewPlaylistCard: React.FC<{
   >
     <span className={styles.newTile}>
       <span className={styles.newIcon} aria-hidden="true">
-        <Plus size={20} />
+        <Plus size={24} />
       </span>
     </span>
     <span className={styles.body}>

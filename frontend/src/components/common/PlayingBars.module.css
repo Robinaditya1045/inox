@@ -1,0 +1,35 @@
+/* Three bars moving out of step */
+.bars {
+  display: inline-flex;
+  align-items: flex-end;
+  flex-shrink: 0;
+  gap: 2px;
+  height: 10px;
+  color: var(--color-live);
+}
+
+.bars > span {
+  width: 2px;
+  height: 100%;
+  border-radius: 1px;
+  background: currentColor;
+  transform-origin: bottom;
+  animation: bars 900ms var(--ease-in-out) infinite alternate;
+}
+
+.bars > span:nth-child(2) {
+  animation-delay: -300ms;
+}
+
+.bars > span:nth-child(3) {
+  animation-delay: -600ms;
+}
+
+@keyframes bars {
+  from {
+    transform: scaleY(0.3);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}

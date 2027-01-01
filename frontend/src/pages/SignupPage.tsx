@@ -163,7 +163,7 @@ export const SignupPage: React.FC = () => {
           fullWidth
           isLoading={isLoading}
         >
-          Create Account
+          Create account
         </Button>
       </form>
     </AuthLayout>

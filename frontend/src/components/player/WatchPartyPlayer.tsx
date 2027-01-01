@@ -36,6 +36,7 @@ import {
   PLAYBACK_RATES,
   SKIP_SECONDS,
   type QualityLevel,
+  qualityLabel,
 } from "./playerOptions";
 import { useCaptionCues, useCaptionTracks } from "../../hooks/useCaptionTracks";
 import { pickCaptionTrack } from "../../utils/captions";
@@ -304,6 +305,7 @@ export const WatchPartyPlayer: React.FC<WatchPartyPlayerProps> = ({
       hls.on(Hls.Events.MANIFEST_PARSED, (_, data) => {
         const parsedLevels = data.levels.map((l, i) => ({
           index: i,
+          width: l.width || 0,
           height: l.height || 0,
           bitrate: l.bitrate || 0,
         }));
@@ -760,10 +762,9 @@ export const WatchPartyPlayer: React.FC<WatchPartyPlayerProps> = ({
     }
   };
 
+  const playingLevel = levels.find((l) => l.index === currentLevel);
   const currentQualityLabel =
-    currentLevel === -1 || levels.length === 0
-      ? "Auto"
-      : `${levels.find((l) => l.index === currentLevel)?.height ?? "?"}p`;
+    (playingLevel && qualityLabel(playingLevel)) || "Auto";
 
   const controlsVisible = showControls || !isPlayingLocal;
   const canControl = permissions.can_control_playback;
@@ -787,14 +788,9 @@ export const WatchPartyPlayer: React.FC<WatchPartyPlayerProps> = ({
           <div
             className={`${styles.statusIndicator} ${isConnected ? styles.statusSynced : styles.statusOffline}`}
           >
-            {isConnected ? <Wifi size={11} /> : <WifiOff size={11} />}
+            {isConnected ? <Wifi size={13} /> : <WifiOff size={13} />}
             <span>{isConnected ? "Synced" : "Offline"}</span>
           </div>
-          {levels.length > 0 && (
-            <div className={styles.abrIndicator}>
-              ABR · {currentQualityLabel}
-            </div>
-          )}
         </div>
 
         {canControl && onOpenLibrary && (

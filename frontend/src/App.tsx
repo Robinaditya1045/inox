@@ -1,10 +1,11 @@
 import React, { Suspense } from "react";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Navigate, Routes, Route } from "react-router-dom";
 import { AuthProvider } from "./providers/AuthProvider";
 import { RoomProvider } from "./providers/RoomProvider";
 import { FriendsProvider } from "./providers/FriendsProvider";
 import { RTCProvider } from "./providers/RTCProvider";
 import { PlayerSyncProvider } from "./providers/PlayerSyncProvider";
+import { HomeRoute } from "./routes/HomeRoute";
 import { ProtectedRoute } from "./routes/ProtectedRoute";
 import { ToastProvider } from "./providers/ToastProvider";
 import { AppLayout } from "./components/layout/AppLayout";
@@ -17,9 +18,6 @@ const LoginPage = React.lazy(() =>
 );
 const SignupPage = React.lazy(() =>
   import("./pages/SignupPage").then((m) => ({ default: m.SignupPage })),
-);
-const DashboardPage = React.lazy(() =>
-  import("./pages/DashboardPage").then((m) => ({ default: m.DashboardPage })),
 );
 const RoomPage = React.lazy(() =>
   import("./pages/RoomPage").then((m) => ({ default: m.RoomPage })),
@@ -65,17 +63,8 @@ function App() {
                           element={<ResetPasswordPage />}
                         />
 
-                        {/* Dashboard — AppLayout with HomeSidebar */}
-                        <Route
-                          path="/"
-                          element={
-                            <ProtectedRoute>
-                              <AppLayout variant="home">
-                                <DashboardPage />
-                              </AppLayout>
-                            </ProtectedRoute>
-                          }
-                        />
+                        {/* The lobby when signed in, the landing page when not */}
+                        <Route path="/" element={<HomeRoute />} />
 
                         {/* Friends — AppLayout with HomeSidebar, same shell as the lobby */}
                         <Route
@@ -112,6 +101,9 @@ function App() {
                             </ProtectedRoute>
                           }
                         />
+
+                        {/* An address that leads nowhere goes home */}
+                        <Route path="*" element={<Navigate to="/" replace />} />
                       </Routes>
                     </Suspense>
                   </BrowserRouter>

@@ -3,8 +3,8 @@
   inset: 0;
   z-index: var(--z-modal);
   background-color: var(--color-backdrop);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
 }
 
 .overlay[data-state="open"] {
@@ -61,8 +61,10 @@
 }
 
 .title {
+  font-family: var(--font-display);
   font-size: var(--text-heading);
-  font-weight: 700;
+  font-weight: 600;
+  font-stretch: var(--stretch-title);
   letter-spacing: var(--tracking-tight);
   color: var(--color-text-primary);
 }

@@ -68,7 +68,7 @@ export const AddFriendPanel: React.FC = () => {
         const outcome = await sendRequest(username);
         setNotice(
           outcome.status === "accepted"
-            ? `You and ${username} are now friends — they had already added you.`
+            ? `You and ${username} are now friends. They had already added you.`
             : `Friend request sent to ${username}.`,
         );
         setQuery("");
@@ -140,7 +140,7 @@ export const AddFriendPanel: React.FC = () => {
           isLoading={isSubmitting}
           disabled={!query.trim()}
         >
-          Send Request
+          Send request
         </Button>
       </form>
 
@@ -158,7 +158,8 @@ export const AddFriendPanel: React.FC = () => {
         {!isSearching && results.length > 0 && (
           <section aria-label="Search results">
             <div className={styles.sectionLabel}>
-              <Search size={12} aria-hidden="true" /> Results — {results.length}
+              Results
+              <span className={styles.sectionCount}>{results.length}</span>
             </div>
             <div className={styles.list}>
               {results.map((result, i) => (
@@ -211,7 +212,7 @@ export const AddFriendPanel: React.FC = () => {
               compact
               icon={<SearchX size={20} />}
               title={<>No one matches “{query.trim()}”</>}
-              description="Check the spelling — usernames are case sensitive."
+              description="Check the spelling. Usernames are case sensitive."
             />
           )}
       </div>

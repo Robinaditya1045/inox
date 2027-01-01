@@ -41,6 +41,13 @@ export const Modal: React.FC<ModalProps> = ({
         <Dialog.Content
           className={styles.content}
           style={{ "--modal-max-width": maxWidth } as CSSProperties}
+          // The dialog itself takes focus, not its first control: that is the
+          // close button, and a dialog that opens by itself should not lead with
+          // a highlighted way out. A field with autoFocus still wins.
+          onOpenAutoFocus={(e) => {
+            e.preventDefault();
+            (e.currentTarget as HTMLElement | null)?.focus();
+          }}
           {...(description ? {} : { "aria-describedby": undefined })}
         >
           <div className={styles.header}>

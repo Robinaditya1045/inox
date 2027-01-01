@@ -11,8 +11,8 @@
 
 .card {
   border-radius: var(--radius-xl);
-  border: 1px dashed var(--color-border-default);
-  background: color-mix(in srgb, var(--color-surface-1) 60%, transparent);
+  border: 1px solid var(--color-border-subtle);
+  background: var(--color-canvas);
 }
 
 .compact {
@@ -21,32 +21,16 @@
 }
 
 .icon {
-  width: 56px;
-  height: 56px;
   display: grid;
   place-items: center;
-  border-radius: var(--radius-2xl);
-  background: var(--color-surface-2);
-  border: 1px solid var(--color-border-subtle);
-  color: var(--color-text-secondary);
-  box-shadow: var(--shadow-inset-highlight);
-}
-
-.compact .icon {
-  width: 44px;
-  height: 44px;
-  border-radius: var(--radius-xl);
+  color: var(--color-text-muted);
 }
 
 .danger .icon {
-  background: var(--color-danger-subtle);
-  border-color: var(--color-danger-border);
   color: var(--color-danger-text);
 }
 
 .accent .icon {
-  background: var(--color-accent-subtle);
-  border-color: var(--color-accent-border);
   color: var(--color-accent-text);
 }
 
@@ -58,8 +42,10 @@
 }
 
 .title {
+  font-family: var(--font-display);
   font-size: var(--text-subhead);
-  font-weight: 700;
+  font-weight: 600;
+  font-stretch: var(--stretch-title);
   letter-spacing: var(--tracking-tight);
   color: var(--color-text-primary);
 }

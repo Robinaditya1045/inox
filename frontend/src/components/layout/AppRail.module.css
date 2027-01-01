@@ -4,9 +4,8 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--space-1-5);
   padding: var(--space-3) 0;
-  background: var(--color-canvas-deep);
   overflow-y: auto;
   overflow-x: hidden;
   scrollbar-width: none;
@@ -16,13 +15,9 @@
   display: none;
 }
 
-.list {
-  display: contents;
-}
-
-/* Each slot carries the edge pill plus the icon itself */
+/* Each slot carries the edge marker plus the icon itself */
 .slot {
-  --pill-scale: 0;
+  --marker-scale: 0;
   position: relative;
   width: 100%;
   display: flex;
@@ -32,28 +27,24 @@
   animation-delay: calc(var(--i, 0) * var(--stagger-step));
 }
 
-/* The pill grows with interest: a nub on hover, full height when you are here.
-   Height is animated with scaleY so it stays on the compositor. */
-.pill {
+/* The steel edge beside the place you are in. Height is animated with scaleY so
+   it stays on the compositor. */
+.marker {
   position: absolute;
   left: 0;
   top: 50%;
-  width: 4px;
-  height: 40px;
-  margin-top: -20px;
-  border-radius: 0 4px 4px 0;
-  background: var(--color-text-primary);
-  transform: scaleY(var(--pill-scale));
+  width: 3px;
+  height: 22px;
+  margin-top: -11px;
+  border-radius: 0 3px 3px 0;
+  background: var(--color-primary);
+  transform: scaleY(var(--marker-scale));
   transition: transform var(--duration-normal) var(--ease-out);
   pointer-events: none;
 }
 
-.slot:hover {
-  --pill-scale: 0.5;
-}
-
 .slot[data-active] {
-  --pill-scale: 1;
+  --marker-scale: 1;
 }
 
 .item {
@@ -63,45 +54,51 @@
   justify-content: center;
   width: var(--rail-item-size);
   height: var(--rail-item-size);
-  border-radius: 50%;
-  color: var(--color-text-primary);
-  background: var(--color-surface-2);
-  font-size: var(--text-compact);
-  font-weight: 700;
-  letter-spacing: -0.01em;
+  border-radius: var(--radius-tile);
+  color: var(--color-text-secondary);
+  font-size: var(--text-meta);
+  font-weight: 600;
+  font-stretch: var(--stretch-title);
   cursor: pointer;
   text-decoration: none;
   transition:
-    border-radius var(--duration-normal) var(--ease-out),
     background-color var(--transition-fast),
+    box-shadow var(--transition-fast),
     color var(--transition-fast),
     transform var(--transition-instant);
 }
 
 .item:active {
-  transform: translateY(1px);
+  transform: scale(0.95);
 }
 
-/* Circle → squircle is the affordance that says "you can go here" */
-.item:hover,
+.item:hover {
+  background: var(--color-fill-active);
+  color: var(--color-text-primary);
+}
+
+/* Rooms are places, so they get a tile; destinations are just their icon */
+.itemRoom {
+  background: var(--color-surface-1);
+  box-shadow: inset 0 0 0 1px var(--color-border-subtle);
+}
+
 .slot[data-active] .item {
-  border-radius: var(--radius-xl);
-  background: var(--color-accent);
-  color: var(--color-text-on-accent);
+  background: var(--color-surface-4);
+  box-shadow: inset 0 0 0 1px var(--color-border-default);
+  color: var(--color-text-primary);
 }
 
-/* The create action reads as an action, not a place */
-.itemCreate {
-  color: var(--color-success);
-}
-
-.itemCreate:hover {
-  background: var(--color-success);
-  color: var(--color-canvas-deep);
+/* The mark itself is the way home */
+.itemHome,
+.itemHome:hover,
+.slot[data-active] .itemHome {
+  background: transparent;
+  box-shadow: none;
 }
 
 .itemCreate svg {
-  transition: transform var(--duration-normal) var(--ease-spring);
+  transition: transform var(--duration-normal) var(--ease-out);
 }
 
 .itemCreate:hover svg {
@@ -110,7 +107,6 @@
 
 .itemYou {
   --avatar-ring: var(--color-canvas-deep);
-  background: transparent;
   padding: 0;
 }
 
@@ -119,10 +115,10 @@
 }
 
 .divider {
-  width: 32px;
-  height: 2px;
+  width: 24px;
+  height: 1px;
+  margin: var(--space-1-5) 0;
   flex-shrink: 0;
-  border-radius: var(--radius-full);
   background: var(--color-border-default);
 }
 
@@ -138,19 +134,20 @@
 
 .badge {
   position: absolute;
-  right: -4px;
-  bottom: -4px;
-  min-width: 20px;
-  height: 20px;
-  padding: 0 5px;
+  right: -3px;
+  top: -3px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
   border-radius: var(--radius-full);
-  background: var(--color-danger);
-  color: #fff;
+  background: var(--color-accent);
+  color: var(--color-text-on-accent);
   font-size: var(--text-micro);
-  font-weight: 800;
+  font-weight: 700;
+  font-stretch: 100%;
   line-height: 14px;
   text-align: center;
-  border: 3px solid var(--color-canvas-deep);
+  border: 2px solid var(--color-canvas-deep);
   font-variant-numeric: tabular-nums;
   animation: var(--animate-pop-in);
 }
@@ -166,15 +163,16 @@
 }
 
 /* Phone: a bottom navigation bar that scrolls sideways when there are many
-   rooms. The pill moves to the top edge and grows horizontally. */
+   rooms. The marker moves to the top edge and grows horizontally. */
 @media (max-width: 767px) {
   .rail {
     width: 100%;
     height: auto;
     flex-direction: row;
     gap: var(--space-1);
-    padding: var(--space-2) var(--space-3)
-      calc(var(--space-2) + env(safe-area-inset-bottom));
+    /* No padding on the right: the last cell brings its own (see below) */
+    padding: var(--space-2) 0 calc(var(--space-2) + env(safe-area-inset-bottom))
+      var(--space-3);
     border-top: 1px solid var(--color-border-subtle);
     overflow-x: auto;
     overflow-y: hidden;
@@ -185,41 +183,39 @@
     padding: 0 2px;
   }
 
-  .pill {
+  .marker {
     left: 50%;
     top: calc(var(--space-2) * -1);
-    width: 28px;
-    height: 3px;
-    margin: 0 0 0 -14px;
-    border-radius: 0 0 3px 3px;
-    transform: scaleX(var(--pill-scale));
-  }
-
-  .item {
-    width: 40px;
-    height: 40px;
+    width: 24px;
+    height: 2px;
+    margin: 0 0 0 -12px;
+    border-radius: 0 0 2px 2px;
+    transform: scaleX(var(--marker-scale));
   }
 
   .divider {
-    width: 2px;
+    width: 1px;
     height: 24px;
     align-self: center;
-    margin: 0 var(--space-1);
+    margin: 0 var(--space-1-5);
   }
 
   .spacer {
     display: none;
   }
 
+  /* You are always in reach: the rooms scroll under this one, not past it. It
+     spans the bar's full height and reaches its very end, so nothing of a room
+     shows above it or beyond it. */
   .compactOnly,
   .rail[data-variant="room"] .compactOnly {
+    position: sticky;
+    right: 0;
+    z-index: var(--z-raised);
     display: flex;
-    margin-left: auto;
-  }
-
-  .badge {
-    right: -6px;
-    bottom: auto;
-    top: -4px;
+    margin: calc(var(--space-2) * -1) 0 calc(var(--space-2) * -1) auto;
+    padding: var(--space-2) var(--space-3) var(--space-2) var(--space-2);
+    background: var(--color-canvas-deep);
+    box-shadow: -10px 0 10px var(--color-canvas-deep);
   }
 }

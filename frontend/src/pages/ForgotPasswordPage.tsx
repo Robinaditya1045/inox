@@ -56,7 +56,7 @@ export const ForgotPasswordPage: React.FC = () => {
   // reset from here, and the page says so rather than promise a message.
   if (success && !token) {
     return (
-      <AuthLayout title="Password reset unavailable" footer={backToLogin}>
+      <AuthLayout title="Password reset unavailable">
         <EmptyState
           compact
           icon={<MailX size={22} />}
@@ -70,7 +70,7 @@ export const ForgotPasswordPage: React.FC = () => {
           trailingIcon={<ArrowRight size={16} />}
           onClick={() => navigate("/login")}
         >
-          Return to Sign In
+          Return to sign in
         </Button>
       </AuthLayout>
     );
@@ -98,7 +98,7 @@ export const ForgotPasswordPage: React.FC = () => {
           trailingIcon={<ArrowRight size={16} />}
           onClick={() => navigate(`/reset-password?token=${token}`)}
         >
-          Continue to Reset
+          Continue to reset
         </Button>
       </AuthLayout>
     );
@@ -136,7 +136,7 @@ export const ForgotPasswordPage: React.FC = () => {
           isLoading={loading}
           trailingIcon={<ArrowRight size={16} />}
         >
-          Send Reset Link
+          Send reset link
         </Button>
       </form>
     </AuthLayout>

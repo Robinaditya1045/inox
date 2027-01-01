@@ -4,15 +4,14 @@
   min-height: 0;
   display: flex;
   flex-direction: column;
-  background: var(--color-canvas-deep);
 }
 
 .body {
   flex: 1;
   min-height: 0;
   display: flex;
-  gap: var(--space-3);
-  padding: var(--space-3);
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-2) 0;
 }
 
 /* ── Presentation ──────────────────────────────────────────── */
@@ -24,8 +23,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: var(--radius-xl);
-  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-lg);
   background: var(--color-canvas-deep);
   overflow: hidden;
   animation: var(--animate-scale-in);
@@ -56,14 +54,13 @@
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  height: 26px;
-  padding: 0 var(--space-3);
-  border-radius: var(--radius-full);
-  background: var(--color-surface-overlay);
-  border: 1px solid var(--color-border-subtle);
+  height: 28px;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--color-media-scrim-strong);
   font-size: var(--text-label);
-  font-weight: 600;
-  color: var(--color-text-primary);
+  font-weight: 500;
+  color: var(--color-on-media);
   max-width: calc(100% - var(--space-6));
 }
 
@@ -93,10 +90,10 @@
   height: 32px;
   display: grid;
   place-items: center;
-  border: 1px solid var(--color-border-subtle);
+  border: 1px solid var(--color-media-edge);
   border-radius: var(--radius-md);
-  background: var(--color-surface-overlay);
-  color: var(--color-text-primary);
+  background: var(--color-media-scrim-strong);
+  color: var(--color-on-media);
   cursor: pointer;
   transition:
     background-color var(--transition-fast),
@@ -108,7 +105,7 @@
 }
 
 .stageBtn:hover {
-  background: var(--color-surface-3);
+  background: var(--color-media-scrim-heavy);
 }
 
 .filmstrip {
@@ -123,20 +120,23 @@
 
 /* ── Gallery ───────────────────────────────────────────────── */
 
-.grid {
+/* Rows of equal tiles, the last one centred. VoiceStage.tsx sets --tile-width
+   from the number of people and the size of the stage. */
+.gallery {
   flex: 1;
+  min-width: 0;
   min-height: 0;
-  display: grid;
-  align-content: center;
+  display: flex;
+  flex-wrap: wrap;
+  align-content: safe center;
   justify-content: center;
-  gap: var(--space-3);
-  grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
+  gap: var(--space-2);
   overflow-y: auto;
 }
 
-/* One person alone should not be blown up to the full width of the room. */
-.grid[data-count="1"] {
-  grid-template-columns: minmax(0, min(560px, 100%));
+.gallery .tile {
+  flex: none;
+  width: var(--tile-width);
 }
 
 /* ── Tiles ─────────────────────────────────────────────────── */
@@ -148,68 +148,39 @@
   justify-content: center;
   aspect-ratio: 16 / 9;
   max-height: 100%;
-  border-radius: var(--radius-xl);
-  background: radial-gradient(
-    80% 90% at 50% 40%,
-    var(--color-surface-3),
-    var(--color-surface-2)
-  );
+  border-radius: var(--radius-lg);
+  background: var(--color-canvas);
   border: 2px solid transparent;
   overflow: hidden;
-  transition:
-    border-color var(--transition-fast),
-    box-shadow var(--transition-normal);
+  transition: border-color var(--transition-fast);
   animation: var(--animate-scale-in);
 }
 
 .tileCompact {
   flex-shrink: 0;
-  border-radius: var(--radius-lg);
 }
 
 /* The ring follows who is actually talking, not who is connected: a room of
    idle tiles all outlined the same tells you nothing. */
 .tileSpeaking {
   border-color: var(--color-speaking);
-  box-shadow: 0 0 0 4px
-    color-mix(in srgb, var(--color-speaking) 22%, transparent);
-}
-
-/* The avatar breathes while its owner talks */
-.tileSpeaking .avatarWrap {
-  animation: speakPulse 1.2s var(--ease-in-out) infinite;
-}
-
-@keyframes speakPulse {
-  0%,
-  100% {
-    transform: scale(1);
-  }
-  50% {
-    transform: scale(1.04);
-  }
 }
 
 .avatarWrap {
   display: block;
   border-radius: var(--radius-full);
-  transition:
-    opacity var(--transition-fast),
-    box-shadow var(--transition-fast);
-}
-
-.tileSpeaking .avatarWrap {
-  box-shadow: 0 0 0 3px var(--color-speaking);
 }
 
 /* The shared Avatar tops out at a size meant for lists. A call tile is mostly
-   empty space around it, so it is resized here rather than by adding a size to
-   the component that only this view would ever use. Two classes deep so the
-   override does not depend on which stylesheet the bundler emits first. */
-.tile .avatarWrap > * {
-  width: 88px;
-  height: 88px;
-  font-size: 2rem;
+   empty space around it, so it is resized here, along with its tile, rather than
+   by adding a size to the component that only this view would ever use. Two
+   classes deep so the override does not depend on which stylesheet the bundler
+   emits first. */
+.gallery .avatarWrap > * {
+  --face: clamp(44px, var(--tile-width) * 0.23, 112px);
+  width: var(--face);
+  height: var(--face);
+  font-size: calc(var(--face) * 0.36);
 }
 
 .tile.tileCompact .avatarWrap > * {
@@ -230,10 +201,9 @@
   height: 28px;
   display: grid;
   place-items: center;
-  border: 1px solid var(--color-border-subtle);
-  border-radius: var(--radius-md);
-  background: var(--color-surface-overlay);
-  color: var(--color-text-secondary);
+  border-radius: var(--radius-sm);
+  background: var(--color-media-scrim-strong);
+  color: var(--color-media-meta);
   cursor: pointer;
   opacity: 0;
   transition:
@@ -247,7 +217,7 @@
 }
 
 .tilePin:hover {
-  color: var(--color-text-primary);
+  color: var(--color-on-media);
 }
 
 .nameplate {
@@ -256,15 +226,38 @@
   bottom: var(--space-2);
   display: flex;
   align-items: center;
-  gap: var(--space-2);
-  height: 24px;
+  gap: var(--space-1-5);
+  height: 26px;
   padding: 0 var(--space-2);
-  border-radius: var(--radius-md);
-  background: var(--color-surface-overlay);
+  border-radius: var(--radius-sm);
+  background: var(--color-media-scrim-strong);
   font-size: var(--text-label);
-  font-weight: 600;
-  color: var(--color-text-primary);
+  font-weight: 500;
+  color: var(--color-on-media);
   max-width: calc(100% - var(--space-4));
+}
+
+.micOff,
+.micOn,
+.micLive,
+.sharing {
+  flex-shrink: 0;
+}
+
+.micOff {
+  color: var(--color-danger-text);
+}
+
+.micOn {
+  color: var(--color-media-meta);
+}
+
+.micLive {
+  color: var(--color-speaking);
+}
+
+.sharing {
+  color: var(--color-accent-text);
 }
 
 .nameplateText {
@@ -281,34 +274,30 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: var(--space-3);
+  gap: var(--space-2);
   padding: 0 var(--space-4);
-  border-top: 1px solid var(--color-border-subtle);
-  background: var(--color-canvas);
 }
 
 .ctrl {
-  width: 46px;
-  height: 46px;
+  width: 48px;
+  height: 44px;
   display: grid;
   place-items: center;
   border: 1px solid var(--color-border-default);
-  border-radius: var(--radius-full);
-  background: var(--color-surface-3);
+  border-radius: var(--radius-tile);
+  background: var(--color-fill-hover);
   color: var(--color-text-primary);
   cursor: pointer;
   transition:
     background-color var(--transition-fast),
     border-color var(--transition-fast),
     color var(--transition-fast),
-    border-radius var(--duration-normal) var(--ease-out),
     transform var(--transition-instant);
 }
 
-/* Same circle → squircle affordance as the rail */
 .ctrl:hover {
-  background: var(--color-surface-4);
-  border-radius: var(--radius-xl);
+  background: var(--color-fill-active);
+  border-color: var(--color-border-strong);
 }
 
 .ctrl:active {
@@ -318,20 +307,20 @@
 .ctrlAccent {
   background: var(--color-accent-subtle);
   border-color: var(--color-accent-border);
-  color: var(--color-accent);
+  color: var(--color-accent-text);
 }
 
 .ctrlDanger {
   background: var(--color-danger-subtle);
   border-color: var(--color-danger-border);
-  color: var(--color-danger);
+  color: var(--color-danger-text);
 }
 
 .ctrlLeave {
   width: 64px;
   background: var(--color-danger);
   border-color: var(--color-danger);
-  color: var(--color-text-on-accent);
+  color: var(--color-text-on-danger);
 }
 
 .ctrlLeave:hover {
@@ -345,11 +334,11 @@
   gap: var(--space-2);
   height: 42px;
   padding: 0 var(--space-6);
-  border-radius: var(--radius-full);
-  background: var(--color-success);
-  color: var(--color-canvas-deep);
+  border-radius: var(--radius-md);
+  background: var(--color-primary) var(--primary-sheen);
+  color: var(--color-text-on-primary);
   font-size: var(--text-button);
-  font-weight: 700;
+  font-weight: 600;
   cursor: pointer;
   transition:
     background-color var(--transition-fast),
@@ -357,7 +346,7 @@
 }
 
 .joinBtn:hover {
-  background: var(--color-success-hover);
+  background-color: var(--color-primary-hover);
 }
 
 .joinBtn:active {
@@ -372,7 +361,7 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: var(--space-3);
+  gap: var(--space-2);
   padding: var(--space-10) var(--space-4);
   color: var(--color-text-muted);
   text-align: center;
@@ -380,20 +369,17 @@
 }
 
 .emptyIcon {
-  width: 64px;
-  height: 64px;
   display: grid;
   place-items: center;
-  margin-bottom: var(--space-1);
-  border-radius: var(--radius-full);
-  background: var(--color-surface-2);
-  border: 1px solid var(--color-border-subtle);
-  color: var(--color-text-secondary);
+  margin-bottom: var(--space-2);
 }
 
 .emptyTitle {
-  font-size: var(--text-subhead);
-  font-weight: 700;
+  font-family: var(--font-display);
+  font-size: var(--text-heading);
+  font-weight: 600;
+  font-stretch: var(--stretch-title);
+  letter-spacing: var(--tracking-tight);
   color: var(--color-text-primary);
 }
 
@@ -438,16 +424,5 @@
   .ctrl {
     width: 44px;
     height: 44px;
-  }
-
-  .grid {
-    grid-template-columns: repeat(auto-fit, minmax(min(160px, 100%), 1fr));
-    gap: var(--space-2);
-  }
-
-  .tile .avatarWrap > * {
-    width: 64px;
-    height: 64px;
-    font-size: 1.5rem;
   }
 }

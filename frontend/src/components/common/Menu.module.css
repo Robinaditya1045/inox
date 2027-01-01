@@ -2,11 +2,15 @@
 .content {
   z-index: var(--z-popover);
   min-width: 188px;
+  /* Radix measures the room there is; a menu opened from a short player scrolls */
+  max-height: var(--radix-dropdown-menu-content-available-height);
   padding: var(--space-1-5);
+  overflow-y: auto;
+  overscroll-behavior: contain;
   border-radius: var(--radius-lg);
-  background: var(--color-tooltip-bg);
-  border: 1px solid var(--color-border-subtle);
-  box-shadow: var(--shadow-menu);
+  background: var(--color-menu-bg);
+  border: 1px solid var(--color-border-default);
+  box-shadow: var(--shadow-menu), var(--shadow-inset-highlight);
   transform-origin: var(--radix-dropdown-menu-content-transform-origin);
 }
 
@@ -20,10 +24,8 @@
 
 .label {
   padding: var(--space-1-5) var(--space-2) var(--space-1);
-  font-size: var(--text-micro);
-  font-weight: 700;
-  letter-spacing: var(--tracking-caps);
-  text-transform: uppercase;
+  font-size: var(--text-label);
+  font-weight: 500;
   color: var(--color-text-muted);
 }
 
@@ -46,8 +48,8 @@
 }
 
 .item[data-highlighted] {
-  background: var(--color-accent);
-  color: var(--color-text-on-accent);
+  background: var(--color-fill-active);
+  color: var(--color-text-primary);
 }
 
 .item[data-disabled] {
@@ -69,17 +71,13 @@
   color: var(--color-accent-text);
 }
 
-.item[data-highlighted] .itemCheck {
-  color: inherit;
-}
-
 .danger {
   color: var(--color-danger-text);
 }
 
 .danger[data-highlighted] {
-  background: var(--color-danger);
-  color: var(--color-text-on-accent);
+  background: var(--color-danger-subtle);
+  color: var(--color-danger-text);
 }
 
 .separator {
