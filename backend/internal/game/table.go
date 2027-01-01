@@ -155,6 +155,14 @@ func NewTable(id, name string, s Settings) *Table {
 // playing says whether a hand is being played, rather than over or not there.
 func (t *Table) playing() bool { return t.Hand != nil && t.Hand.Stage != poker.Over }
 
+// finished is the number of the last hand that is over.
+func (t *Table) finished() int {
+	if t.playing() {
+		return t.Number - 1
+	}
+	return t.Number
+}
+
 func (t *Table) frozen() bool { return !t.stopped.IsZero() }
 
 // clock is the time at the table, which stands still while the table does.

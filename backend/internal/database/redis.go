@@ -8,8 +8,12 @@ import (
 	"github.com/redis/go-redis/v9"
 )
 
+// KeepDeadlines makes a command end when its context does. Without it only the
+// connection's own timeouts count, and those are seconds long.
+func KeepDeadlines(o *redis.Options) { o.ContextTimeoutEnabled = true }
+
 // NewRedisClient initializes a production connection pool to Redis.
-func NewRedisClient(ctx context.Context, redisURL string) (*redis.Client, error) {
+func NewRedisClient(ctx context.Context, redisURL string, settings ...func(*redis.Options)) (*redis.Client, error) {
 	// 1. Parse connection URL (supports redis://, rediss:// for SSL, and password authentication)
 	opts, err := redis.ParseURL(redisURL)
 	if err != nil {
@@ -20,6 +24,9 @@ func NewRedisClient(ctx context.Context, redisURL string) (*redis.Client, error)
 	opts.PoolSize = 50     // Maximum number of concurrent socket connections
 	opts.MinIdleConns = 10 // Keep 10 warm sockets ready for immediate traffic spikes
 	opts.ConnMaxLifetime = 1 * time.Hour
+	for _, set := range settings {
+		set(opts)
+	}
 
 	// 3. Initialize the Redis client instance
 	client := redis.NewClient(opts)

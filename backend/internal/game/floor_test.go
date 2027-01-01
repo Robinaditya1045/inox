@@ -359,6 +359,20 @@ func (m *memHistory) Kept(_ context.Context, room string) (*Kept, error) {
 	return &Kept{Name: "Friday poker", Settings: Defaults()}, nil
 }
 
+// newest is what Postgres would know after the last record of a session with this many hands.
+func (m *memHistory) newest(hands int) *Kept {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	r := m.records[len(m.records)-1].Session
+	k := &Kept{Name: r.Name, Settings: Defaults(), Number: hands, Seats: map[string]int{}}
+	k.Session = &Session{ID: r.ID, Started: r.Started, Hands: r.Hands, Players: map[string]*Player{}}
+	for _, p := range r.Players {
+		k.Session.Players[p.User] = &Player{Name: p.Name, Taken: p.Taken, Chips: p.Chips, Hands: p.Hands}
+		k.Seats[p.User] = p.Seat
+	}
+	return k
+}
+
 func (m *memHistory) Unfinished(context.Context) ([]string, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -734,41 +748,89 @@ func TestAnOldCopyIsNoticed(t *testing.T) {
 	})
 }
 
-func TestAnOldCopyAndANewerSessionInPostgres(t *testing.T) {
+// Redis can come back with a copy from up to a minute before it lost power. What Postgres
+// knows to have happened since isn't played again, whether or not a page remembers it.
+func TestAnOldCopyAndANewerHandInPostgres(t *testing.T) {
+	for _, tt := range []struct {
+		name   string
+		marked bool
+	}{{"and a page that saw it", true}, {"and everybody reloaded", false}} {
+		t.Run(tt.name, func(t *testing.T) {
+			inHouse(t, func(t *testing.T, h *house) {
+				at := h.dealt("robin", "asha")
+				old := h.store.copyOf("room")
+				toAct(at).act(poker.Raise, 300)
+				toAct(at).act(poker.Call)
+				for at["robin"].state().Hand.Stage != poker.Over {
+					if p := toAct(at); p != nil {
+						p.act(poker.Check)
+					} else {
+						time.Sleep(time.Second)
+						synctest.Wait()
+					}
+				}
+				var mark string
+				if tt.marked {
+					mark = at["asha"].state().Mark
+				}
+				k := h.history.newest(1)
+				h.crash()
+				h.store.tables["room"] = old
+				h.history.kept["room"] = k
+
+				h.open()
+				h.join("asha", domain.RoleMember, mark)
+				p := h.join("robin", domain.RoleOwner)
+				s := p.state()
+				if s.Session.Hands != 1 || s.Cancelled != 0 || s.Hand != nil {
+					t.Fatalf("session %+v, cancelled %d, hand %+v", s.Session, s.Cancelled, s.Hand)
+				}
+				for _, p := range s.Session.Players {
+					if p.Chips != k.Session.Players[p.User].Chips {
+						t.Errorf("%s has %d chips", p.Name, p.Chips)
+					}
+				}
+				time.Sleep(10 * time.Second)
+				synctest.Wait()
+				if s := p.state(); s.Hand == nil || s.Hand.Number != 2 {
+					t.Errorf("the next hand should be number 2: %+v", s.Hand)
+				}
+			})
+		})
+	}
+}
+
+func TestAnOldCopyOfASessionThatEnded(t *testing.T) {
 	inHouse(t, func(t *testing.T, h *house) {
 		at := h.dealt("robin", "asha")
+		toAct(at).act(poker.Fold)
 		old := h.store.copyOf("room")
-		toAct(at).act(poker.Raise, 300)
-		toAct(at).act(poker.Call)
-		for at["robin"].state().Hand.Stage != poker.Over {
-			if p := toAct(at); p != nil {
-				p.act(poker.Check)
-			} else {
-				time.Sleep(time.Second)
-				synctest.Wait()
-			}
-		}
-		mark := at["asha"].state().Mark
-		r := h.history.records[len(h.history.records)-1]
-		k := &Kept{Name: "Friday poker", Settings: Defaults(), Number: 1, Seats: map[string]int{}}
-		k.Session = &Session{ID: r.Session.ID, Started: r.Session.Started, Hands: 1, Players: map[string]*Player{}}
-		for _, p := range r.Session.Players {
-			k.Session.Players[p.User] = &Player{Name: p.Name, Taken: p.Taken, Chips: p.Chips, Hands: p.Hands}
-			k.Seats[p.User] = p.Seat
-		}
+		k := h.history.newest(1)
+		k.Ended, k.Session, k.Seats = k.Session.ID, nil, nil
 		h.crash()
 		h.store.tables["room"] = old
 		h.history.kept["room"] = k
 
 		h.open()
-		s := h.join("asha", domain.RoleMember, mark).state()
-		if s.Session.Hands != 1 || s.Cancelled != 0 || s.Hand != nil {
-			t.Fatalf("session %+v, cancelled %d", s.Session, s.Cancelled)
+		if s := h.join("robin", domain.RoleOwner).state(); s.Session != nil || s.Running {
+			t.Errorf("the session goes on: %+v", s.Session)
 		}
-		for _, p := range s.Session.Players {
-			if p.Chips != k.Session.Players[p.User].Chips {
-				t.Errorf("%s has %d chips", p.Name, p.Chips)
-			}
+	})
+}
+
+// A copy that can't be compared with Postgres isn't played from.
+func TestACopyNobodyCanCheck(t *testing.T) {
+	inHouse(t, func(t *testing.T, h *house) {
+		h.dealt("robin", "asha")
+		h.crash()
+		h.Floor = NewFloor(Deps{Store: h.store, History: h.history, Members: h.members, Marks: h.marks})
+		h.history.fail(errors.New("down"))
+		if p := h.join("robin", domain.RoleOwner); p.closeCode() != websocket.CloseTryAgainLater {
+			t.Errorf("closed with %d", p.closeCode())
+		}
+		h.history.fail(nil)
+		if s := h.join("robin", domain.RoleOwner).state(); s.Hand == nil || s.Hand.Number != 1 {
+			t.Errorf("the hand is gone: %+v", s.Hand)
 		}
 	})
 }
@@ -799,6 +861,20 @@ func TestAMissingCopyComesBackFromPostgres(t *testing.T) {
 		synctest.Wait()
 		if got := p.state(); got.Hand == nil || got.Hand.Number != 9 || got.Hand.Stakes.Big != 50 {
 			t.Errorf("hand %+v", got.Hand)
+		}
+	})
+}
+
+// The room was deleted while the program was down, so nobody told it.
+func TestTheCopyOfADeletedRoomGoes(t *testing.T) {
+	inHouse(t, func(t *testing.T, h *house) {
+		h.dealt("robin", "asha")
+		h.crash()
+		h.history.fail(ErrRoomGone)
+		h.Floor = NewFloor(Deps{Store: h.store, History: h.history, Members: h.members, Marks: h.marks})
+		h.join("robin", domain.RoleOwner)
+		if h.store.copyOf("room") != nil {
+			t.Error("the copy is still there")
 		}
 	})
 }

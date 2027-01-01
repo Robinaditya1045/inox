@@ -56,10 +56,11 @@ func TestMain(m *testing.M) {
 
 // inox is both programs with a database of their own.
 type inox struct {
-	t     *testing.T
-	db    *pgxpool.Pool
-	redis *redis.Client
-	env   []string
+	t        *testing.T
+	db       *pgxpool.Pool
+	redis    *redis.Client
+	redisURL *url.URL
+	env      []string
 
 	games, server *program
 }
@@ -77,6 +78,7 @@ func startInox(t *testing.T, redisDB int) *inox {
 		t.Fatal(err)
 	}
 	at.Path = fmt.Sprint("/", redisDB)
+	x.redisURL = at
 	opts, err := redis.ParseURL(at.String())
 	if err != nil {
 		t.Fatal(err)
@@ -113,6 +115,7 @@ type program struct {
 	name, port, health string
 	addr               string
 	wrap               []string // a command to run it with
+	env                []string // settings of its own
 	cmd                *exec.Cmd
 	log                string
 }
@@ -147,7 +150,7 @@ func (p *program) start() {
 	args := append(slices.Clone(p.wrap), filepath.Join(bin, p.name))
 	p.cmd = exec.Command(args[0], args[1:]...)
 	p.cmd.Dir = filepath.Dir(p.log) // away from any .env
-	p.cmd.Env = append(slices.Clone(p.x.env), p.port)
+	p.cmd.Env = append(append(slices.Clone(p.x.env), p.port), p.env...)
 	p.cmd.Stdout, p.cmd.Stderr = log, log
 	if err := p.cmd.Start(); err != nil {
 		p.x.t.Fatal(err)
@@ -171,6 +174,73 @@ func (p *program) stop(s syscall.Signal) {
 		_ = p.cmd.Process.Signal(s)
 		_ = p.cmd.Wait()
 	}
+}
+
+// valve is a way to Redis that can be shut. Then nothing answers, and nothing breaks.
+type valve struct {
+	url  string
+	mu   sync.Mutex
+	shut bool
+	open *sync.Cond
+}
+
+func (x *inox) valve() *valve {
+	x.t.Helper()
+	l, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		x.t.Fatal(err)
+	}
+	v := &valve{}
+	v.open = sync.NewCond(&v.mu)
+	x.t.Cleanup(func() {
+		v.turn(true)
+		l.Close()
+	})
+	at := *x.redisURL
+	to := at.Host
+	at.Host = l.Addr().String()
+	v.url = at.String()
+	pass := func(dst, src net.Conn) {
+		defer dst.Close()
+		b := make([]byte, 64<<10)
+		for {
+			n, err := src.Read(b)
+			if err != nil {
+				return
+			}
+			v.mu.Lock()
+			for v.shut {
+				v.open.Wait()
+			}
+			v.mu.Unlock()
+			if _, err := dst.Write(b[:n]); err != nil {
+				return
+			}
+		}
+	}
+	go func() {
+		for {
+			from, err := l.Accept()
+			if err != nil {
+				return
+			}
+			redis, err := net.Dial("tcp", to)
+			if err != nil {
+				from.Close()
+				continue
+			}
+			go pass(redis, from)
+			go pass(from, redis)
+		}
+	}()
+	return v
+}
+
+func (v *valve) turn(open bool) {
+	v.mu.Lock()
+	defer v.mu.Unlock()
+	v.shut = !open
+	v.open.Broadcast()
 }
 
 func until(t *testing.T, most time.Duration, what string, is func() bool) {

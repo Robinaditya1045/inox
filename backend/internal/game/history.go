@@ -85,12 +85,18 @@ func writeHand(ctx context.Context, tx pgx.Tx, session string, h HandRecord) err
 	if board == nil {
 		board = []poker.Card{}
 	}
-	if _, err := tx.Exec(ctx, `
+	// A hand that was played again after a crash has the number of the first, which stays.
+	tag, err := tx.Exec(ctx, `
 		INSERT INTO game_hands (session_id, number, small, big, ante, button, board, pots, moves, started_at, ended_at)
 		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
-		ON CONFLICT (session_id, number) DO NOTHING
-	`, session, h.Number, h.Stakes.Small, h.Stakes.Big, h.Stakes.Ante, h.Button, asJSON(board), asJSON(h.Pots), asJSON(h.Moves), h.Started, h.Ended); err != nil {
+		ON CONFLICT (session_id, number) DO UPDATE SET ended_at = EXCLUDED.ended_at
+		WHERE game_hands.ended_at = EXCLUDED.ended_at
+	`, session, h.Number, h.Stakes.Small, h.Stakes.Big, h.Stakes.Ante, h.Button, asJSON(board), asJSON(h.Pots), asJSON(h.Moves), h.Started, h.Ended)
+	if err != nil {
 		return fmt.Errorf("hand: %w", err)
+	}
+	if tag.RowsAffected() == 0 {
+		return nil
 	}
 	for _, p := range h.Players {
 		// Written again once somebody shows their cards, and never the other way.
@@ -146,7 +152,11 @@ func (p *Postgres) Kept(ctx context.Context, id string) (*Kept, error) {
 		return nil, fmt.Errorf("game table: %w", err)
 	}
 	k.Settings = readSettings(settings)
-	if session == nil || ended != nil {
+	if session == nil {
+		return k, nil
+	}
+	if ended != nil {
+		k.Ended = *session
 		return k, nil
 	}
 

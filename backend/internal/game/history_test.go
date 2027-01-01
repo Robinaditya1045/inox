@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -188,6 +189,27 @@ func TestWritingAHandTwiceChangesNothing(t *testing.T) {
 	}
 }
 
+// After a crash an old copy of a table can play a hand again that was already over. What
+// was folded the first time isn't shown because of how it went the second time.
+func TestAHandPlayedAgainShowsNothingNew(t *testing.T) {
+	a := inPostgres(t)
+	table, now := a.evening()
+	a.write(table.Records...)
+	before := a.hands(a.cleo)
+
+	again := table.Records[0]
+	hand := *again.Hand
+	hand.Ended, hand.Players = now.Add(time.Minute), slices.Clone(hand.Players)
+	for i := range hand.Players {
+		hand.Players[i].Shown = true
+	}
+	again.Hand = &hand
+	a.write(again)
+	if after := a.hands(a.cleo); !reflect.DeepEqual(after, before) {
+		t.Errorf("the history was\n%+v\nand is\n%+v", before, after)
+	}
+}
+
 func TestASessionThatEndedStaysEnded(t *testing.T) {
 	a := inPostgres(t)
 	table, now := a.evening()
@@ -207,7 +229,7 @@ func TestASessionThatEndedStaysEnded(t *testing.T) {
 	if rooms, err := a.Unfinished(t.Context()); err != nil || len(rooms) != 0 {
 		t.Errorf("unfinished after the end: %v, %v", rooms, err)
 	}
-	if k, err := a.Kept(t.Context(), a.room); err != nil || k.Session != nil || k.Number != 1 {
+	if k, err := a.Kept(t.Context(), a.room); err != nil || k.Session != nil || k.Ended != table.Last.ID || k.Number != 1 {
 		t.Errorf("kept %+v, %v, want no session, and hand numbers that go on", k, err)
 	}
 

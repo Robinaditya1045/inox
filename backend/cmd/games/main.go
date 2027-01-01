@@ -50,7 +50,8 @@ func run() error {
 		return err
 	}
 	defer db.Close()
-	redis, err := database.NewRedisClient(ctx, cfg.RedisURL)
+	// A table waits only so long for its copy to be saved.
+	redis, err := database.NewRedisClient(ctx, cfg.RedisURL, database.KeepDeadlines)
 	if err != nil {
 		return err
 	}

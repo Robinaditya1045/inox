@@ -212,6 +212,61 @@ func TestTheRestOfInoxStops(t *testing.T) {
 	x.fine(ana, ben)
 }
 
+// A Redis that is there but doesn't answer holds up one move, for a quarter of a second,
+// and no other. Once it answers again it is told what it missed.
+func TestRedisStopsAnswering(t *testing.T) {
+	t.Parallel()
+	x := startInox(t, 15)
+	v := x.valve()
+	x.games.stop(syscall.SIGTERM)
+	x.games.env = []string{"REDIS_URL=" + v.url}
+	x.games.start()
+	x.games.ready()
+	ana, ben := x.person("ana"), x.person("ben")
+	slow := map[string]any{"small": 5, "start": 1000, "act": 30, "bank": 0, "seats": 2, "pause": 10}
+	table := x.table(slow, ana, ben)
+	ana.do("GAME_HOST", map[string]any{"do": "start"})
+	for _, p := range []*person{ana, ben} {
+		p.waits("a hand", 5*time.Second, func(s game.State) bool { return s.Hand != nil && s.Hand.Turn > 0 })
+	}
+
+	v.turn(false)
+	var at int
+	for i, most := range []time.Duration{time.Second, 100 * time.Millisecond, 100 * time.Millisecond} {
+		mover, other := ana, ben
+		if ben.state().Me.Options != nil {
+			mover, other = ben, ana
+		}
+		s := mover.state()
+		a := calm(s)
+		from := time.Now()
+		mover.do("GAME_ACTION", map[string]any{"hand": s.Hand.Number, "turn": s.Hand.Turn, "action": a.Kind, "to": a.To})
+		at = other.waits("the move", 10*time.Second, func(now game.State) bool { return now.Hand.Turn > s.Hand.Turn }).Hand.Turn
+		if took := time.Since(from); took > most {
+			t.Errorf("move %d took %v with Redis silent, want less than %v", i+1, took, most)
+		} else {
+			t.Logf("move %d took %v", i+1, took)
+		}
+		for _, p := range []*person{ana, ben} { // the next card may have to come first
+			p.waits("who is next", 5*time.Second, func(now game.State) bool { return now.Hand.Turn >= at && now.Hand.Actor >= 0 })
+		}
+		until(t, 5*time.Second, "somebody's turn", func() bool {
+			return ana.state().Me.Options != nil || ben.state().Me.Options != nil
+		})
+	}
+
+	v.turn(true)
+	until(t, 10*time.Second, "the copy to catch up", func() bool {
+		b, err := x.redis.HGet(t.Context(), "inox:game:tables", table).Bytes()
+		if err != nil {
+			t.Fatal(err)
+		}
+		saved, err := game.LoadTable(b, time.Now())
+		return err == nil && saved.Turn >= at
+	})
+	x.fine(ana, ben)
+}
+
 // Kicks, roles and deletions happen in the main backend, which tells nobody but Redis.
 func TestWhatHostsDoInTheRoom(t *testing.T) {
 	t.Parallel()

@@ -123,7 +123,9 @@ func (r *running) run() {
 	}
 }
 
-// load gets the table from its copy in Redis, or else from Postgres.
+// load gets the table from its copy in Redis. Postgres has to agree that nothing came
+// after that: when Redis loses power it can come back with a copy from a minute before. If
+// there is no good copy the table goes on from the last finished hand, which Postgres has.
 func (r *running) load() error {
 	ctx, cancel := context.WithTimeout(r.f.ctx, loadWait)
 	defer cancel()
@@ -131,17 +133,27 @@ func (r *running) load() error {
 	if err != nil {
 		return err
 	}
-	if b != nil {
-		if r.t, err = LoadTable(b, time.Now()); err == nil {
-			return nil
-		}
-		slog.Error("the copy of a game table can't be read", "room_id", r.id, "error", err)
-	}
 	k, err := r.f.History.Kept(ctx, r.id)
+	if errors.Is(err, ErrRoomGone) && b != nil {
+		err = errors.Join(err, r.f.Store.Delete(ctx, r.id))
+	}
 	if err != nil {
 		return err
 	}
-	r.t = Restore(r.id, k, time.Now())
+	now := time.Now()
+	if b != nil {
+		t, err := LoadTable(b, now)
+		switch {
+		case err != nil:
+			slog.Error("the copy of a game table can't be read", "room_id", r.id, "error", err)
+		case k.after(t):
+			slog.Warn("the copy of a game table is older than its last hand", "room_id", r.id, "hand", t.Number, "finished", k.Number)
+		default:
+			r.t = t
+			return nil
+		}
+	}
+	r.t = Restore(r.id, k, now)
 	return nil
 }
 
@@ -353,30 +365,15 @@ func (r *running) hear(c *Conn, kind string, payload json.RawMessage, now time.T
 	return err == nil
 }
 
-// rewind is for a table that was loaded from a copy older than what a page has seen: Redis
-// lost some of it. Nobody knows what happened since, so the hand is cancelled, and
-// Postgres may know of hands that were finished after the copy was made.
+// rewind is for a table that is behind what a page has seen, because Redis lost some of it
+// and Postgres, which knows finished hands, couldn't tell. Nobody knows what happened in
+// between, so that hand is cancelled.
 func (r *running) rewind(seen Position, now time.Time) {
-	slog.Warn("a game table was loaded from an old copy", "room_id", r.id, "hand", r.t.Number, "seen", seen.Hand)
-	old := r.t
-	old.Cancel(now)
-	kept := old.Number - 1
-
-	ctx, cancel := context.WithTimeout(r.f.ctx, loadWait)
-	defer cancel()
-	k, err := r.f.History.Kept(ctx, r.id)
-	if err != nil {
-		slog.Error("no newer state of an old game table", "room_id", r.id, "error", err)
-	} else if s := k.Session; s != nil && (old.Session == nil || s.ID == old.Session.ID && s.Hands > old.Session.Hands || s.ID != old.Session.ID && s.Started.After(old.Session.Started)) {
-		t := Restore(r.id, k, now)
-		t.people, t.back = old.people, old.back
-		t.Queue, t.Asking, t.Approved, t.Running = old.Queue, old.Asking, old.Approved, old.Running
-		t.Records, t.Recorded = old.Records, old.Recorded
-		r.t, kept = t, k.Number
-	}
+	slog.Warn("a game table is behind what somebody saw", "room_id", r.id, "hand", r.t.Number, "seen", seen.Hand)
+	finished := r.t.finished()
+	r.t.Cancel(now)
 	r.t.Number, r.t.Turn = max(r.t.Number, seen.Hand), max(r.t.Turn, seen.Turn)
-	r.t.Cancelled = 0
-	if seen.Hand > kept {
+	if seen.Hand > finished {
 		r.t.Cancelled = seen.Hand
 	}
 }

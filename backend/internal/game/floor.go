@@ -30,7 +30,13 @@ type Kept struct {
 	Settings Settings
 	Number   int            // of the last hand that was finished
 	Session  *Session       // if there is one that hasn't ended
+	Ended    string         // the last session, if that has
 	Seats    map[string]int // where its players were sitting after that hand, by user ID
+}
+
+// after says whether k knows of something that came after a table was saved.
+func (k *Kept) after(t *Table) bool {
+	return k.Number > t.finished() || t.Session != nil && t.Session.ID == k.Ended
 }
 
 // Roster is who is in a room.
