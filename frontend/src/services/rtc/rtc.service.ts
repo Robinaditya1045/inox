@@ -166,6 +166,23 @@ class RTCService {
     });
   }
 
+  /**
+   * Sends this client's offer again if it is still unanswered. One made while the
+   * socket was down went nowhere, and an answer can be lost the same way; until
+   * the exchange closes, nothing else can be negotiated.
+   */
+  public resendPendingOffer(): void {
+    void this.enqueue(async () => {
+      if (this.pc?.signalingState !== "have-local-offer") return;
+      if (!this.pc.localDescription) return;
+      this.callbacks?.onSignal(
+        "offer",
+        this.pc.localDescription.sdp,
+        this.describeStreams(),
+      );
+    });
+  }
+
   private describeStreams(): WSSfuStreamKinds {
     return Object.fromEntries(this.publishedStreams);
   }

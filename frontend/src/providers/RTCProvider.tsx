@@ -88,7 +88,7 @@ export const RTCProvider: React.FC<RTCProviderProps> = ({ children }) => {
     () => new Set(),
   );
 
-  const { send, subscribe } = useRoomSocket();
+  const { send, subscribe, isConnected: isSocketOpen } = useRoomSocket();
   const permissions = usePermissions();
   const { activeRoom } = useRoom();
   const { user } = useAuth();
@@ -210,13 +210,30 @@ export const RTCProvider: React.FC<RTCProviderProps> = ({ children }) => {
       });
     });
 
+    // The server holds one call per person, so joining from a second tab ends
+    // this one. Closing it here matters as much as saying so: left open, its
+    // next ICE restart would offer again and take the call back.
+    const unsubLeave = subscribe("SFU_LEAVE", () => {
+      if (!isConnectedRef.current) return;
+      teardown(false);
+      toast({
+        title: "Voice moved",
+        description: "You joined voice from another tab or device.",
+      });
+    });
+
     return () => {
       unsubAnswer();
       unsubOffer();
       unsubIce();
       unsubPeers();
+      unsubLeave();
     };
-  }, [roomId, subscribe]);
+  }, [roomId, subscribe, teardown, toast]);
+
+  useEffect(() => {
+    if (isSocketOpen) rtcService.resendPendingOffer();
+  }, [isSocketOpen]);
 
   const connectAudio = useCallback(async () => {
     if (!roomId || !permissions.can_stream_audio) {

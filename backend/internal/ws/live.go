@@ -56,6 +56,20 @@ func (h *Hub) kindForMediaURL(mediaURL string) domain.MediaKind {
 	return domain.MediaKindVOD
 }
 
+// stampMediaKind writes into a CHANGE_MEDIA whether the new media is live, which
+// decides the controls and the sync everyone in the room switches to. Whatever
+// the sender put there is replaced.
+func (h *Hub) stampMediaKind(event *Event) {
+	var payload VideoControlPayload
+	if err := json.Unmarshal(event.Payload, &payload); err != nil {
+		return
+	}
+	payload.Kind = string(h.kindForMediaURL(payload.MediaURL))
+	if stamped, err := json.Marshal(payload); err == nil {
+		event.Payload = stamped
+	}
+}
+
 // leaderRank orders candidates for sync leadership. Guests rank last but remain
 // eligible: a room of nothing but guests should still stay in sync with each other,
 // and having no leader at all would leave it permanently uncorrected.

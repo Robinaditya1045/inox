@@ -309,6 +309,31 @@ func (p *Peer) Usable() bool {
 	}
 }
 
+// PendingOffer returns the offer this peer is still waiting for an answer to, or
+// nil. It carries the candidates gathered since it was first sent.
+func (p *Peer) PendingOffer() *webrtc.SessionDescription {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.closed || p.PC.SignalingState() != webrtc.SignalingStateHaveLocalOffer {
+		return nil
+	}
+	return p.PC.PendingLocalDescription()
+}
+
+// SessionID returns the SDP session ID of a description, or 0 if it has none. A
+// browser keeps one for the life of an RTCPeerConnection, so it tells a
+// renegotiation of a call from the start of another.
+func SessionID(desc *webrtc.SessionDescription) uint64 {
+	if desc == nil {
+		return 0
+	}
+	parsed, err := desc.Unmarshal()
+	if err != nil {
+		return 0
+	}
+	return parsed.Origin.SessionID
+}
+
 // SetMuted records the browser's own microphone state and reports whether it
 // changed. Muting is local to the publisher -- the track keeps flowing, silent --
 // so the SFU cannot observe it and has to be told.

@@ -26,6 +26,7 @@ import type {
   WSQueueSetPayload,
   WSQueueStatePayload,
 } from "../types/ws";
+import { isLiveMediaUrl } from "../utils/liveSync";
 import { logger } from "../utils/logger";
 
 interface PlayerSyncProviderProps {
@@ -33,6 +34,9 @@ interface PlayerSyncProviderProps {
 }
 
 const DEFAULT_STREAM_URL = "https://media.w3.org/2010/05/bunny/movie.mp4";
+
+const kindOfUrl = (url: string): MediaKind =>
+  isLiveMediaUrl(url) ? "live" : "vod";
 
 /**
  * Owns playback state for the active room. This MUST be a single shared instance:
@@ -279,7 +283,7 @@ export const PlayerSyncProvider: React.FC<PlayerSyncProviderProps> = ({
         });
         isRemoteUpdateRef.current = true;
         setMediaUrlState(payload.media_url);
-        setKind(payload.kind ?? "vod");
+        setKind(payload.kind ?? kindOfUrl(payload.media_url));
         setLiveAnchor(null);
         setLeaderId(null);
         setLeaderName(null);
@@ -371,6 +375,7 @@ export const PlayerSyncProvider: React.FC<PlayerSyncProviderProps> = ({
       }
       // Apply locally first — playback must not depend on the server echoing the event back.
       setMediaUrlState(url);
+      setKind(kindOfUrl(url));
       setPlaybackRateState(1);
       setCurrentTime(0);
       setIsPlaying(false);

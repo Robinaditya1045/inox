@@ -19,6 +19,13 @@ func (h *Hub) dispatchEvent(event *Event) {
 		return
 	}
 
+	if event.refused {
+		if h.rooms[event.RoomID][event.From] {
+			h.sendToClient(event.From, h.playbackSyncEvent(event.From, false))
+		}
+		return
+	}
+
 	// Server-originated events carry no sender. They are not user input -- the hub
 	// itself produced them -- so there is no membership to verify, and running them
 	// through the check below drops every one of them: GetRoomAndMember("") always
@@ -111,6 +118,10 @@ func (h *Hub) dispatchLocal(event *Event) {
 	// one the room cannot take is dropped rather than half-applied by clients.
 	if event.Type == EventSetRate && !h.applyPlaybackRate(event) {
 		return
+	}
+
+	if event.Type == EventChangeMedia {
+		h.stampMediaKind(event)
 	}
 
 	data, err := json.Marshal(event)
@@ -253,23 +264,21 @@ func (h *Hub) dispatchLocal(event *Event) {
 	}
 }
 
-func (h *Hub) sendToTarget(event *Event) {
-	roomClients, ok := h.rooms[event.RoomID]
-	if !ok {
+// sendToClient delivers an event to one connection, if it is still in the room.
+// Like every other delivery it never waits: a full buffer loses the event.
+func (h *Hub) sendToClient(client *Client, event *Event) {
+	// A connection that has gone has had its Send channel closed.
+	if !h.rooms[client.RoomID][client] {
 		return
 	}
 	data, err := json.Marshal(event)
 	if err != nil {
+		slog.Error("failed to serialize event", "type", event.Type, "room_id", event.RoomID, "error", err)
 		return
 	}
-	for client := range roomClients {
-		if client.UserID == event.TargetID {
-			select {
-			case client.Send <- data:
-			default:
-			}
-			break
-		}
+	select {
+	case client.Send <- data:
+	default:
 	}
 }
 

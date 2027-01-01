@@ -4,6 +4,15 @@ import { logger } from "../../utils/logger";
 export type WSStatus = "CONNECTING" | "OPEN" | "CLOSED";
 type WSCallback = (msg: WSMessage<any>) => void;
 
+/**
+ * Names this page load to the server, which keeps a voice call with the tab it
+ * was joined from: it has to recognise that tab when its socket reconnects, and
+ * tell it from the same person's other tabs.
+ */
+const TAB_ID = Array.from(crypto.getRandomValues(new Uint32Array(4)), (n) =>
+  n.toString(36),
+).join("");
+
 class WSService {
   private socket: WebSocket | null = null;
   private status: WSStatus = "CLOSED";
@@ -49,7 +58,9 @@ class WSService {
         .replace("127.0.0.1", window.location.hostname);
     }
     const storedSessionId = localStorage.getItem("inox_session_id") || "";
-    const url = `${wsBase}/rooms/${this.roomId}/ws${storedSessionId ? `?session_id=${storedSessionId}` : ""}`;
+    const query = new URLSearchParams({ tab: TAB_ID });
+    if (storedSessionId) query.set("session_id", storedSessionId);
+    const url = `${wsBase}/rooms/${this.roomId}/ws?${query}`;
 
     logger.info("WSService: Initiating WebSocket handshake", {
       url,

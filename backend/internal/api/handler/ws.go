@@ -30,6 +30,9 @@ type WSHandler struct {
 	hub *ws.Hub
 }
 
+// maxTabIDLength is far more than the viewer's own IDs need.
+const maxTabIDLength = 64
+
 // NewWSHandler constructs a new WebSocket upgrade controller.
 func NewWSHandler(hub *ws.Hub) *WSHandler {
 	return &WSHandler{hub: hub}
@@ -64,6 +67,13 @@ func (h *WSHandler) ServeWS(w http.ResponseWriter, r *http.Request) {
 		role = member.Role
 	}
 
+	// Chosen by the viewer, once per page load. It only ever tells one person's tabs
+	// apart, so nothing rides on what they put there.
+	tab := r.URL.Query().Get("tab")
+	if len(tab) > maxTabIDLength {
+		tab = ""
+	}
+
 	client := &ws.Client{
 		Hub:      h.hub,
 		Conn:     conn,
@@ -74,6 +84,7 @@ func (h *WSHandler) ServeWS(w http.ResponseWriter, r *http.Request) {
 		Role:     role,
 		JoinedAt: time.Now(),
 		CanLead:  true,
+		Tab:      tab,
 	}
 
 	// Register client connection with central Hub dispatcher

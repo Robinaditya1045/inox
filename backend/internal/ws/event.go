@@ -27,7 +27,8 @@ const (
 	EventSFUICECandidate EventType = "SFU_ICE_CANDIDATE"
 	// SFU_LEAVE is the browser hanging up. Without it the SFU only notices when the
 	// websocket goes, so leaving voice while staying in the room would keep the peer
-	// -- and its tile -- alive for everyone else.
+	// -- and its tile -- alive for everyone else. The server sends it too, to a tab
+	// whose call has moved to another of the same person's tabs.
 	EventSFULeave EventType = "SFU_LEAVE"
 	// SFU_STATE is the browser reporting what the SFU cannot see for itself: a muted
 	// microphone still sends (silent) audio.
@@ -96,6 +97,18 @@ type Event struct {
 	TargetID   string          `json:"target_id,omitempty"` // For peer-to-peer WebRTC signaling
 	Payload    json.RawMessage `json:"payload,omitempty"`
 	Timestamp  int64           `json:"timestamp"`
+
+	// From is the connection a member's event arrived on. SenderID says who sent
+	// it, which is not enough for voice signaling: a call runs in one of that
+	// person's tabs.
+	From *Client `json:"-"`
+
+	// call is set on signaling the SFU produced, and is the call it belongs to.
+	call *sfu.Peer
+
+	// refused marks a playback command its sender may not give (see
+	// admitFromMember).
+	refused bool
 }
 
 // VideoControlPayload represents sync timestamp and media state for PLAY, PAUSE, SEEK, CHANGE_MEDIA, and SYNC_PLAYBACK events.

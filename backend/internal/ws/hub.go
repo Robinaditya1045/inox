@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/inox/inox/backend/internal/domain"
 	"github.com/inox/inox/backend/internal/observability"
 	"github.com/inox/inox/backend/internal/room"
@@ -213,8 +214,8 @@ func (h *Hub) Run() {
 			h.broadcastLiveChannelStatus(notice)
 
 		case signal := <-h.sfuSignals:
-			if signal.TargetID != "" {
-				h.sendToTarget(signal)
+			if signal.call != nil {
+				h.sendToCall(signal)
 			} else {
 				h.dispatchEvent(signal)
 			}
@@ -266,6 +267,9 @@ func (h *Hub) shutdownAll() {
 }
 
 func (h *Hub) registerClient(client *Client) {
+	if client.Tab == "" {
+		client.Tab = uuid.NewString()
+	}
 	firstIn := h.rooms[client.RoomID] == nil
 	if firstIn {
 		h.rooms[client.RoomID] = make(map[*Client]bool)
@@ -303,6 +307,16 @@ func (h *Hub) registerClient(client *Client) {
 	h.ensureLiveLeader(client.RoomID)
 
 	// Send authoritative playback synchronization state directly to the newly joined peer
+	h.dispatchEvent(h.playbackSyncEvent(client, firstIn))
+
+	// Who is already in voice. The roster is only broadcast when it changes, so
+	// without this a late arrival sees an empty call until someone joins or leaves.
+	h.sendVoiceRoster(client)
+	h.resumeCall(client)
+}
+
+// playbackSyncEvent tells one member what the room is playing and where it is.
+func (h *Hub) playbackSyncEvent(client *Client, firstIn bool) *Event {
 	state := h.getOrCreatePlaybackState(client.RoomID)
 	syncPayload, _ := json.Marshal(VideoControlPayload{
 		MediaURL:         state.MediaURL,
@@ -318,18 +332,13 @@ func (h *Hub) registerClient(client *Client) {
 		Queue:            state.Queue,
 		FirstIn:          firstIn,
 	})
-	syncEvt := &Event{
+	return &Event{
 		Type:      EventSyncPlayback,
 		RoomID:    client.RoomID,
 		TargetID:  client.UserID,
 		Payload:   syncPayload,
 		Timestamp: time.Now().UnixMilli(),
 	}
-	h.dispatchEvent(syncEvt)
-
-	// Who is already in voice. The roster is only broadcast when it changes, so
-	// without this a late arrival sees an empty call until someone joins or leaves.
-	h.sendVoiceRoster(client)
 }
 
 func (h *Hub) unregisterClient(client *Client) {
@@ -356,11 +365,7 @@ func (h *Hub) unregisterClient(client *Client) {
 			h.parkPlaybackState(client.RoomID)
 			h.retireRoom(client.RoomID)
 		} else {
-			if h.sfuManager != nil {
-				if sfuRoom, err := h.sfuManager.GetRoom(client.RoomID); err == nil {
-					sfuRoom.RemovePeer(client.UserID)
-				}
-			}
+			h.hangUpDeparted(client)
 			// If the departing client was driving a live room, elect a replacement
 			// now rather than leaving the room uncorrected until the claim expires.
 			h.releaseLiveLeadership(client)

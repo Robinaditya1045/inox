@@ -53,7 +53,7 @@ func TestSFUManagerRoomLifecycle(t *testing.T) {
 	}
 
 	// 5. Test removing peer
-	room.RemovePeer("user-alice")
+	room.RemovePeer(peerAlice)
 	_, err = room.GetPeer("user-alice")
 	if !errors.Is(err, sfu.ErrPeerNotFound) {
 		t.Errorf("expected ErrPeerNotFound after removal, got %v", err)
@@ -128,10 +128,35 @@ func TestRoomRosterTracksMembershipAndMute(t *testing.T) {
 	default:
 	}
 
-	room.RemovePeer("user-alice")
+	room.RemovePeer(alice)
 	roster = <-changes
 	if len(roster) != 0 {
 		t.Fatalf("expected an empty roster after the peer left, got %+v", roster)
+	}
+}
+
+// A closed connection reports its state change late, from a goroutine of Pion's.
+// By then the same person may be back in the call, from another tab.
+func TestRemovingAReplacedPeerLeavesItsReplacement(t *testing.T) {
+	room := sfu.NewRoom("replace-room", nil, nil)
+	defer room.Close()
+
+	join := func() *sfu.Peer {
+		t.Helper()
+		peer, err := room.NewPeer("peer-a", "user-alice", "alice")
+		if err != nil {
+			t.Fatalf("failed to create peer: %v", err)
+		}
+		room.AddPeer(peer)
+		return peer
+	}
+	first := join()
+	room.RemovePeer(first)
+	second := join()
+	room.RemovePeer(first)
+
+	if current, err := room.GetPeer("user-alice"); err != nil || current != second {
+		t.Fatalf("removing the old peer again took the new one with it (err %v)", err)
 	}
 }
 

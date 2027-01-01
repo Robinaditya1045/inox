@@ -132,7 +132,7 @@ func (r *Room) AddPeer(peer *Peer) {
 		slog.Info("webrtc peer connection state changed", "peer_id", peer.ID, "user_id", peer.UserID, "state", state.String())
 		switch state {
 		case webrtc.PeerConnectionStateFailed, webrtc.PeerConnectionStateClosed:
-			r.RemovePeer(peer.UserID)
+			r.RemovePeer(peer)
 		}
 	})
 
@@ -140,11 +140,13 @@ func (r *Room) AddPeer(peer *Peer) {
 }
 
 // RemovePeer unregisters a peer, retires everything it was publishing, and closes
-// its connection. Calling it twice for the same peer is safe.
-func (r *Room) RemovePeer(userID string) {
+// its connection. It does nothing once that peer has been removed or replaced:
+// closing a connection reports its state change later, by when the same user may
+// already be in a new call that the old one must not take down.
+func (r *Room) RemovePeer(peer *Peer) {
+	userID := peer.UserID
 	r.mu.Lock()
-	peer, ok := r.Peers[userID]
-	if !ok {
+	if r.Peers[userID] != peer {
 		r.mu.Unlock()
 		return
 	}

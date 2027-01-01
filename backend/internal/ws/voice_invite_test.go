@@ -123,7 +123,7 @@ func TestVoiceInviteRequiresInviterInVoice(t *testing.T) {
 	hub.Broadcast <- voiceEvent(ws.EventVoiceInvite, roomID, bob, "alice", nil)
 
 	_, offer := newBrowserOffer(t)
-	hub.Broadcast <- &ws.Event{Type: ws.EventSFUOffer, RoomID: roomID, SenderID: alice.UserID, SenderName: alice.Username, Payload: offer}
+	hub.Broadcast <- &ws.Event{Type: ws.EventSFUOffer, From: alice, RoomID: roomID, SenderID: alice.UserID, SenderName: alice.Username, Payload: offer}
 	if got := awaitFirst(t, alice.Send, 3*time.Second, ws.EventVoiceInvite, ws.EventSFUAnswer); got.Type != ws.EventSFUAnswer {
 		t.Fatalf("expected bob's invite to be dropped while he is out of voice, got %+v", got)
 	}

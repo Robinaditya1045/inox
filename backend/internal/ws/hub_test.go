@@ -153,6 +153,7 @@ func TestHubSFUSignalingAndVoiceRoster(t *testing.T) {
 
 	hub.Broadcast <- &ws.Event{
 		Type:       ws.EventSFUOffer,
+		From:       alice,
 		RoomID:     roomID,
 		SenderID:   alice.UserID,
 		SenderName: alice.Username,
@@ -184,6 +185,7 @@ func TestHubSFUSignalingAndVoiceRoster(t *testing.T) {
 	statePayload, _ := json.Marshal(ws.SFUStatePayload{IsMuted: true})
 	hub.Broadcast <- &ws.Event{
 		Type:       ws.EventSFUState,
+		From:       alice,
 		RoomID:     roomID,
 		SenderID:   alice.UserID,
 		SenderName: alice.Username,
@@ -197,6 +199,7 @@ func TestHubSFUSignalingAndVoiceRoster(t *testing.T) {
 	// Hanging up leaves the call without leaving the room.
 	hub.Broadcast <- &ws.Event{
 		Type:       ws.EventSFULeave,
+		From:       alice,
 		RoomID:     roomID,
 		SenderID:   alice.UserID,
 		SenderName: alice.Username,

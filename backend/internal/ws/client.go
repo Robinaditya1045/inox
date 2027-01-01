@@ -42,6 +42,16 @@ type Client struct {
 	// which is the case for players using native HLS instead of hls.js. Such a client
 	// would hold the leadership claim and publish nothing.
 	CanLead bool
+
+	// Tab names the browser tab this connection came from, and stays the same when
+	// that tab reconnects. Someone with the room open in several tabs is in voice
+	// in one of them, and the call belongs to that tab, not to the socket it
+	// happened to start on. Left empty, the hub makes one up.
+	Tab string
+
+	// movedSession is the SDP session of a call this tab had until another tab took
+	// it over. An offer for it can still be on its way. Hub loop only.
+	movedSession uint64
 }
 
 // readPump pumps incoming messages from the WebSocket connection to the Hub.
@@ -87,6 +97,11 @@ func (c *Client) ReadPump() {
 		evt.SenderID = c.UserID
 		evt.SenderName = c.Username
 		evt.RoomID = c.RoomID
+		evt.From = c
+
+		if !c.Hub.admitFromMember(&evt) {
+			continue
+		}
 
 		// Route event to Hub dispatcher
 		c.Hub.Broadcast <- &evt
