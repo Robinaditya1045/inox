@@ -133,12 +133,15 @@ func (h *Hand) checkRaise(i, to int, o Options) error {
 		return refuse("max", "You have %d in all.", o.Max)
 	case to >= o.Min:
 		return nil
-	case least > o.Max:
-		return refuse("min", "The minimum raise is to %d, so you can only go all in.", least)
-	case h.Bet == 0:
-		return refuse("min", "The minimum bet is %d.", least)
 	}
-	return refuse("min", "The minimum raise is to %d.", least)
+	minimum := "The minimum raise is to %d"
+	if h.Bet == 0 {
+		minimum = "The minimum bet is %d"
+	}
+	if least > o.Max {
+		minimum += ", so you can only go all in"
+	}
+	return refuse("min", minimum+".", least)
 }
 
 // raiseTo makes somebody's bet this much in all. An all-in that adds less than a full

@@ -28,7 +28,10 @@ func Load(b []byte) (Hand, error) {
 		return Hand{}, errors.New("not a whole hand")
 	}
 	h := s.Hand
-	h.holes, h.coming = s.Holes, s.Coming
+	if (h.Stage == Betting) != (h.index(h.Turn) >= 0) || (h.Stage == Over) != (h.Result != nil) {
+		return Hand{}, errors.New("a hand that waits for nobody")
+	}
+	h.hidden = &hidden{s.Holes, s.Coming}
 	return h, nil
 }
 

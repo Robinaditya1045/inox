@@ -219,11 +219,10 @@ func TestLeaving(t *testing.T) {
 	if h.Turn != 1 || h.Options().Call != 90 {
 		t.Errorf("only the all-in is left to match: turn %d, %+v", h.Turn, h.Options())
 	}
-	// What the raiser bet above the all-in is for the one who could have matched it, and
-	// not for the all-in, who wins the rest.
+	// What the raiser bet above the all-in was called by nobody in the end, so it goes back.
 	h = play(t, dealtCards(t, s, []string{"As Ad", "Ks Kd", "Qs Qd"}, dull, 100, rich, rich), "2 raise 200, 0 all-in").Leave(2)
 	h = play(t, h, "1 call, next, next, next, next")
-	if want := [][]Win{{{0, 300}}, {{1, 100}}}; !reflect.DeepEqual(wins(h), want) {
+	if want := [][]Win{{{0, 300}}}; !reflect.DeepEqual(wins(h), want) || player(h, 2).Stack != rich-100 {
 		t.Errorf("won %+v, want %+v", wins(h), want)
 	}
 	h = play(t, dealt(t, s, 100, rich, rich), "2 raise 100, 0 call, 1 call, next").Leave(2)

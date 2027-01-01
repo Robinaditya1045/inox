@@ -52,6 +52,9 @@ func NextLineup(seats int, prev Positions, sitters []Sitter) (Lineup, bool) {
 
 	var l Lineup
 	l.Big = firstIn(seats, prev.Big+1, sitters)
+	if l.Big < 0 {
+		return Lineup{}, false // everyone sits outside a table this size
+	}
 	for _, s := range sitters {
 		if !s.In && passed(seats, prev.Big, s.Seat, l.Big) {
 			l.Missed = append(l.Missed, s.Seat)

@@ -97,11 +97,18 @@ type Hand struct {
 	Bet      int      `json:"bet"`      // what everyone has to match this round
 	Raise    int      `json:"raise"`    // the last full bet or raise: the next one adds at least this
 	Turn     int      `json:"turn"`     // the seat to act, or Nobody
-	FaceUp   bool     `json:"face_up"`  // nobody can bet any more, so every hand still in is shown
+	FaceUp   bool     `json:"face_up"`  // the betting is over with somebody all in, so every hand still in is shown
 	Returned *Win     `json:"returned"` // the part of a bet nobody matched
 	Moves    []Move   `json:"moves"`
 	Result   *Result  `json:"result"`
 
+	*hidden
+}
+
+// hidden is every card that isn't public. It is behind a pointer so that a hand printed
+// into a log or an error shows an address and not the cards. It is never changed, only
+// replaced.
+type hidden struct {
 	holes  [][2]Card // as Players
 	coming []Card    // the rest of the board
 }
@@ -124,7 +131,7 @@ func Deal(s Stakes, at Positions, entries []Entry, deck Deck) (Hand, error) {
 	entries = slices.SortedFunc(slices.Values(entries), func(a, b Entry) int { return cmp.Compare(a.Seat, b.Seat) })
 	h := Hand{
 		Stakes: s, Positions: at, Street: Preflop, Board: []Card{}, Bet: s.Big, Raise: s.Big, Turn: Nobody,
-		holes: make([][2]Card, len(entries)),
+		hidden: &hidden{holes: make([][2]Card, len(entries))},
 	}
 	for i, e := range entries {
 		if e.Stack < 1 || i > 0 && e.Seat == entries[i-1].Seat {
@@ -173,7 +180,7 @@ func (h Hand) Next() Hand {
 		return h
 	}
 	h.Board = append(h.Board, h.coming[:n]...)
-	h.coming = h.coming[n:]
+	h.hidden = &hidden{h.holes, h.coming[n:]}
 	h.Bet, h.Raise = 0, h.Stakes.Big
 	for i := range h.Players {
 		p := &h.Players[i]
@@ -288,7 +295,8 @@ func (h *Hand) moveOn(seat int) {
 		}
 	}
 	h.Stage = Dealing
-	if withChips <= 1 {
+	if withChips <= 1 || h.Street == River && withChips < in {
+		// Nobody can bet any more, and somebody is all in (rule 17).
 		h.FaceUp = true
 		h.giveBack()
 	}

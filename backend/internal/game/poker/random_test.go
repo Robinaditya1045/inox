@@ -194,7 +194,7 @@ func checkHand(t *testing.T, h Hand, total int) {
 			t.Errorf("turn of %+v, face up %v", p, h.FaceUp)
 		}
 	case Dealing:
-		if h.Turn != Nobody || h.FaceUp != (withChips < 2) {
+		if h.Turn != Nobody || h.FaceUp != (withChips < 2 || h.Street == River && withChips < in) {
 			t.Errorf("turn %d, face up %v with %d players who have chips", h.Turn, h.FaceUp, withChips)
 		}
 		for _, p := range h.Players {
@@ -269,15 +269,19 @@ func checkWinnings(t *testing.T, h Hand) {
 			}
 		}
 	}
+	// Only a blind can stay in the middle unmatched: it was lost when its player left, or
+	// wins itself back when everybody else folded before paying anything.
+	for _, p := range h.Players {
+		if p.In > secondMost && secondMost > 0 && !(p.Folded && p.In <= h.forced(p.Seat)) {
+			t.Errorf("nobody matched %d chips of seat %d, and they didn't go back", p.In-secondMost, p.Seat)
+		}
+	}
 	cap := 0
 	for _, i := range still {
 		cap = max(cap, h.Players[i].In)
-		if h.Players[i].In > secondMost {
-			t.Errorf("nobody matched %d chips of seat %d, and they didn't go back", h.Players[i].In-secondMost, h.Players[i].Seat)
-		}
 	}
-	// Left by somebody who got up after betting more than anyone still in. It belongs to
-	// whoever had the chips to match it, or else to whoever wins the last pot.
+	// Players who got up after matching each other above anyone still in. That belongs to
+	// whoever had the chips to match it too, or else to whoever wins the last pot.
 	surplus := 0.0
 	for i, p := range h.Players {
 		remaining[i] = float64(min(p.In, cap))

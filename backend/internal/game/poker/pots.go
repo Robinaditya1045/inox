@@ -27,9 +27,11 @@ type Result struct {
 
 // Pots is the chips in the middle, the main pot first. There is one more for every amount
 // somebody is all in for. Chips of players who folded stay in, and a bet that is still
-// being matched belongs to the last pot. If somebody bets more than an all-in and leaves,
-// the part above it is for whoever still has chips, as if they had matched it.
+// being matched belongs to the last pot.
 func (h Hand) Pots() []Pot {
+	if h.Result != nil {
+		return h.Result.Pots
+	}
 	var allIns []int
 	for _, p := range h.Players {
 		if !p.Folded && p.Stack == 0 {
@@ -65,7 +67,9 @@ func (h Hand) Pots() []Pot {
 	return pots
 }
 
-// giveBack returns the part of a bet that nobody matched.
+// giveBack returns the part of a bet that nobody matched. That also goes for somebody who
+// bet and left (rules 16 and 67): what was called is lost, the rest was never at stake.
+// Blinds and antes were (rule 32).
 func (h *Hand) giveBack() {
 	for i, p := range h.Players {
 		matched := 0
@@ -74,7 +78,10 @@ func (h *Hand) giveBack() {
 				matched = max(matched, q.In)
 			}
 		}
-		if extra := p.In - matched; extra > 0 && !p.Folded {
+		if p.Folded {
+			matched = max(matched, h.forced(p.Seat))
+		}
+		if extra := p.In - matched; extra > 0 && matched > 0 {
 			h.Players[i].Stack += extra
 			h.Players[i].In = matched
 			h.Players[i].Bet = max(0, p.Bet-extra)
@@ -82,6 +89,17 @@ func (h *Hand) giveBack() {
 			return
 		}
 	}
+}
+
+// forced is what a player paid before they had any choice.
+func (h *Hand) forced(seat int) int {
+	paid := 0
+	for _, m := range h.Moves {
+		if m.Seat == seat && slices.Contains([]Kind{Ante, SmallBlind, BigBlind, Post}, m.Kind) {
+			paid += m.Amount
+		}
+	}
+	return paid
 }
 
 // uncontested gives everything to the only player left, who doesn't have to show.
