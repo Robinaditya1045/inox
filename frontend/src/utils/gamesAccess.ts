@@ -6,9 +6,9 @@ const STORAGE_KEY = "inox_games_access";
 type Memory = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 
 // Storage can be blocked. Then nothing is remembered.
-function quietly<T>(use: () => T): T | null {
+function quietly<T>(attempt: () => T): T | null {
   try {
-    return use();
+    return attempt();
   } catch {
     return null;
   }
