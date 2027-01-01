@@ -22,6 +22,11 @@ describe("wordsToNumber", () => {
     ["two k", 2000],
     ["twenty five hundred", 2500],
     ["nineteen", 19],
+    ["a hundred", 100],
+    ["a hundred and fifty", 150],
+    ["a thousand", 1000],
+    ["a thousand two hundred", 1200],
+    ["thousand", 1000],
     ["fold", null],
     ["", null],
   ])("reads “%s” as %s", (said, value) => {
@@ -34,6 +39,8 @@ it.each([
   "two hundred and",
   "one point",
   "fifty thousand k",
+  "a",
+  "a fifty",
   "and ten",
 ])("doesn't add up “%s”, which isn't a number", (said) => {
   expect(wordsToNumber(said.split(" "))).toBeNull();
@@ -55,6 +62,8 @@ describe("parseCommand", () => {
     ["make it four hundred", { kind: "raise-to", amount: 400 }],
     ["raise it to two hundred", { kind: "raise-to", amount: 200 }],
     ["raise by one hundred", { kind: "raise-by", amount: 100 }],
+    ["raise to a hundred", { kind: "raise-to", amount: 100 }],
+    ["bet a hundred", { kind: "bet", amount: 100 }],
     ["raise fifty more", { kind: "raise-by", amount: 50 }],
     ["raise half pot", { kind: "pot", share: 0.5 }],
     ["bet pot", { kind: "pot", share: 1 }],

@@ -1,6 +1,7 @@
 /**
  * What each person is asked to say, in this order. The short commands come up
  * several times, "call" in all its wordings, because they are the easiest to mishear.
+ * "A hundred" is there because the engine can take it for "two hundred".
  */
 export const PROMPTS: string[] = [
   "Call",
@@ -22,14 +23,14 @@ export const PROMPTS: string[] = [
   "Raise to one twenty five",
   "Confirm",
   "Check",
-  "Raise to two hundred and fifty",
+  "Raise to a hundred",
   "Calling",
   "Min raise",
   "Bet fifteen hundred",
   "Fold",
   "Raise to eighty",
   "Call",
-  "Raise pot",
+  "Bet a hundred",
   "Cancel",
   "I'm all in",
   "Raise to one point five k",

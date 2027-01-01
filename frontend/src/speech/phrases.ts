@@ -1,8 +1,13 @@
 import { TEENS, TENS, UNITS } from "./numbers";
 
+/** The other way of saying one hundred and one thousand. */
+const ROUND = ["a hundred", "a thousand"];
+
 /** Enough numbers to teach it which number words follow which, not every number. */
 function amounts(): string[] {
   return [
+    ...ROUND,
+    ...TENS.map((t) => `a hundred and ${t}`),
     ...TEENS,
     ...TENS,
     ...UNITS.map((u) => `${u} hundred`),
@@ -36,7 +41,12 @@ function amounts(): string[] {
 export function turnPhrases(): string[] {
   const times = (n: number, phrases: string[]) =>
     phrases.flatMap((p) => Array<string>(n).fill(p));
-  const starts = [...UNITS.map((u) => `${u} hundred`), ...TEENS, ...TENS];
+  const starts = [
+    ...ROUND,
+    ...UNITS.map((u) => `${u} hundred`),
+    ...TEENS,
+    ...TENS,
+  ];
   return [
     ...amounts().map((n) => `raise to ${n}`),
     ...["raise by", "raise", "bet", "make it", "raise it to"].flatMap((lead) =>

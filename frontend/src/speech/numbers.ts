@@ -83,8 +83,8 @@ class Words {
     if (!this.take("hundred")) return lead;
     const joined = this.take("and");
     const rest = this.tens() ?? this.unit();
-    if (joined && rest === null) return null;
-    return (lead ?? 1) * 100 + (rest ?? 0);
+    if (lead === null || (joined && rest === null)) return null;
+    return lead * 100 + (rest ?? 0);
   }
 }
 
@@ -94,7 +94,7 @@ class Words {
  * than a guess: "two three" is not five.
  */
 export function wordsToNumber(words: string[]): number | null {
-  const said = new Words(words);
+  const said = new Words(withOne(words));
   const first = said.hundreds();
   if (first === null) return null;
 
@@ -109,4 +109,11 @@ export function wordsToNumber(words: string[]): number | null {
   if (!said.take("thousand", "k")) return said.done ? first : null;
   const rest = said.done ? 0 : said.hundreds();
   return rest !== null && said.done ? first * 1000 + rest : null;
+}
+
+/** "A hundred" is one hundred, and so is a bare "hundred". The same for thousands. */
+function withOne(words: string[]): string[] {
+  const rest = words[0] === "a" ? words.slice(1) : words;
+  const isRound = rest[0] === "hundred" || rest[0] === "thousand";
+  return isRound ? ["one", ...rest] : words;
 }

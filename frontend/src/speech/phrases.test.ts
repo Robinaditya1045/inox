@@ -20,6 +20,15 @@ describe("turnPhrases", () => {
     );
   });
 
+  // Left out, "bet a hundred" comes back as a certain "bet two hundred".
+  it.each(["raise to", "raise by", "raise", "bet", "make it", "raise it to"])(
+    "offers “%s a hundred” and “a thousand”",
+    (lead) => {
+      expect(count(`${lead} a hundred`)).toBeGreaterThan(0);
+      expect(count(`${lead} a thousand`)).toBeGreaterThan(0);
+    },
+  );
+
   it("leans towards the words said most", () => {
     expect([count("call"), count("fold"), count("check")]).toEqual([
       90, 60, 60,
