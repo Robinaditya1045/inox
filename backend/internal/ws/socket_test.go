@@ -31,18 +31,25 @@ func openTab(t *testing.T, hub *ws.Hub, roomID, userID string) *tab {
 // connectTab opens a socket from a given tab, which may already have one.
 func connectTab(t *testing.T, hub *ws.Hub, roomID, userID, tabID string) *tab {
 	t.Helper()
+	opened := dialTab(t, &ws.Client{
+		Hub: hub, RoomID: roomID, UserID: userID, Username: userID,
+		Role: domain.RoleMember, JoinedAt: time.Now(), CanLead: true, Tab: tabID,
+	})
+	awaitEvent(t, opened.events, ws.EventSyncPlayback, 2*time.Second)
+	return opened
+}
+
+// dialTab connects a client over a real WebSocket.
+func dialTab(t *testing.T, client *ws.Client) *tab {
+	t.Helper()
 	upgrader := websocket.Upgrader{}
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		conn, err := upgrader.Upgrade(w, r, nil)
 		if err != nil {
 			return
 		}
-		client := &ws.Client{
-			Hub: hub, Conn: conn, Send: make(chan []byte, 256),
-			RoomID: roomID, UserID: userID, Username: userID,
-			Role: domain.RoleMember, JoinedAt: time.Now(), CanLead: true, Tab: tabID,
-		}
-		hub.Register <- client
+		client.Conn, client.Send = conn, make(chan []byte, 256)
+		client.Hub.Register <- client
 		go client.WritePump()
 		go client.ReadPump()
 	}))
@@ -50,11 +57,11 @@ func connectTab(t *testing.T, hub *ws.Hub, roomID, userID, tabID string) *tab {
 
 	conn, _, err := websocket.DefaultDialer.Dial("ws"+strings.TrimPrefix(server.URL, "http"), nil)
 	if err != nil {
-		t.Fatalf("%s: dial: %v", userID, err)
+		t.Fatalf("%s: dial: %v", client.UserID, err)
 	}
 	t.Cleanup(func() { _ = conn.Close() })
 
-	opened := &tab{id: tabID, conn: conn, events: make(chan []byte, 256)}
+	opened := &tab{id: client.Tab, conn: conn, events: make(chan []byte, 256)}
 	go func() {
 		for {
 			_, data, err := conn.ReadMessage()
@@ -64,7 +71,6 @@ func connectTab(t *testing.T, hub *ws.Hub, roomID, userID, tabID string) *tab {
 			opened.events <- data
 		}
 	}()
-	awaitEvent(t, opened.events, ws.EventSyncPlayback, 2*time.Second)
 	return opened
 }
 

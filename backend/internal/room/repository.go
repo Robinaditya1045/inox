@@ -61,12 +61,15 @@ func (r *postgresRoomRepository) CreateRoomWithOwner(ctx context.Context, room *
 	if room.CurrentMediaURL == "" {
 		room.CurrentMediaURL = "https://media.w3.org/2010/05/bunny/movie.mp4"
 	}
+	if room.Kind == "" {
+		room.Kind = domain.RoomKindWatch
+	}
 	roomQuery := `
-		INSERT INTO rooms (name, owner_id, is_private, current_media_url)
-		VALUES ($1, $2, $3, $4)
+		INSERT INTO rooms (name, owner_id, is_private, current_media_url, kind)
+		VALUES ($1, $2, $3, $4, $5)
 		RETURNING id, current_media_url, created_at, updated_at
 	`
-	err = tx.QueryRow(ctx, roomQuery, room.Name, room.OwnerID, room.IsPrivate, room.CurrentMediaURL).Scan(
+	err = tx.QueryRow(ctx, roomQuery, room.Name, room.OwnerID, room.IsPrivate, room.CurrentMediaURL, room.Kind).Scan(
 		&room.ID,
 		&room.CurrentMediaURL,
 		&room.CreatedAt,
@@ -113,10 +116,10 @@ func (r *postgresRoomRepository) CreateRoomWithOwner(ctx context.Context, room *
 
 // GetRoomByID queries a room by its UUID.
 func (r *postgresRoomRepository) GetRoomByID(ctx context.Context, roomID string) (*domain.Room, error) {
-	query := `SELECT id, name, owner_id, is_private, COALESCE(current_media_url, 'https://media.w3.org/2010/05/bunny/movie.mp4'), created_at, updated_at FROM rooms WHERE id = $1`
+	query := `SELECT id, kind, name, owner_id, is_private, COALESCE(current_media_url, 'https://media.w3.org/2010/05/bunny/movie.mp4'), created_at, updated_at FROM rooms WHERE id = $1`
 	var room domain.Room
 	err := r.db.QueryRow(ctx, query, roomID).Scan(
-		&room.ID, &room.Name, &room.OwnerID, &room.IsPrivate, &room.CurrentMediaURL, &room.CreatedAt, &room.UpdatedAt,
+		&room.ID, &room.Kind, &room.Name, &room.OwnerID, &room.IsPrivate, &room.CurrentMediaURL, &room.CreatedAt, &room.UpdatedAt,
 	)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -269,13 +272,15 @@ func (r *postgresRoomRepository) RemoveMember(ctx context.Context, roomID, userI
 	return nil
 }
 
-// ListRooms returns all public rooms and private rooms where the user is an owner or member.
+// ListRooms returns the lobby: all public rooms, and private rooms where the user is an
+// owner or member. Game tables have a list of their own, and would push film rooms out of
+// the newest 50.
 func (r *postgresRoomRepository) ListRooms(ctx context.Context, userID string) ([]*domain.Room, error) {
 	query := `
-		SELECT DISTINCT r.id, r.name, r.owner_id, r.is_private, COALESCE(r.current_media_url, 'https://media.w3.org/2010/05/bunny/movie.mp4'), r.created_at, r.updated_at
+		SELECT DISTINCT r.id, r.kind, r.name, r.owner_id, r.is_private, COALESCE(r.current_media_url, 'https://media.w3.org/2010/05/bunny/movie.mp4'), r.created_at, r.updated_at
 		FROM rooms r
 		LEFT JOIN room_members rm ON r.id = rm.room_id
-		WHERE r.is_private = false OR r.owner_id = $1 OR rm.user_id = $1
+		WHERE r.kind = 'watch' AND (r.is_private = false OR r.owner_id = $1 OR rm.user_id = $1)
 		ORDER BY r.created_at DESC
 		LIMIT 50
 	`
@@ -288,7 +293,7 @@ func (r *postgresRoomRepository) ListRooms(ctx context.Context, userID string) (
 	var rooms []*domain.Room
 	for rows.Next() {
 		room := &domain.Room{}
-		if err := rows.Scan(&room.ID, &room.Name, &room.OwnerID, &room.IsPrivate, &room.CurrentMediaURL, &room.CreatedAt, &room.UpdatedAt); err != nil {
+		if err := rows.Scan(&room.ID, &room.Kind, &room.Name, &room.OwnerID, &room.IsPrivate, &room.CurrentMediaURL, &room.CreatedAt, &room.UpdatedAt); err != nil {
 			return nil, fmt.Errorf("failed to scan room: %w", err)
 		}
 		rooms = append(rooms, room)
@@ -302,7 +307,7 @@ func (r *postgresRoomRepository) ListRooms(ctx context.Context, userID string) (
 // ListAllRooms returns every room regardless of privacy, newest first.
 func (r *postgresRoomRepository) ListAllRooms(ctx context.Context) ([]*domain.Room, error) {
 	query := `
-		SELECT id, name, owner_id, is_private, COALESCE(current_media_url, ''), created_at, updated_at
+		SELECT id, kind, name, owner_id, is_private, COALESCE(current_media_url, ''), created_at, updated_at
 		FROM rooms
 		ORDER BY created_at DESC
 	`
@@ -315,7 +320,7 @@ func (r *postgresRoomRepository) ListAllRooms(ctx context.Context) ([]*domain.Ro
 	var rooms []*domain.Room
 	for rows.Next() {
 		room := &domain.Room{}
-		if err := rows.Scan(&room.ID, &room.Name, &room.OwnerID, &room.IsPrivate, &room.CurrentMediaURL, &room.CreatedAt, &room.UpdatedAt); err != nil {
+		if err := rows.Scan(&room.ID, &room.Kind, &room.Name, &room.OwnerID, &room.IsPrivate, &room.CurrentMediaURL, &room.CreatedAt, &room.UpdatedAt); err != nil {
 			return nil, fmt.Errorf("failed to scan room: %w", err)
 		}
 		rooms = append(rooms, room)
@@ -403,7 +408,7 @@ func (r *postgresRoomRepository) CreateInvitation(ctx context.Context, inv *doma
 // GetInvitationByID retrieves an invitation along with room and user names.
 func (r *postgresRoomRepository) GetInvitationByID(ctx context.Context, invID string) (*domain.RoomInvitation, error) {
 	query := `
-		SELECT i.id, i.room_id, r.name, i.inviter_id, u1.username, i.invitee_id, u2.username, i.status, i.created_at, i.updated_at
+		SELECT i.id, i.room_id, r.name, r.kind, i.inviter_id, u1.username, i.invitee_id, u2.username, i.status, i.created_at, i.updated_at
 		FROM room_invitations i
 		JOIN rooms r ON i.room_id = r.id
 		JOIN users u1 ON i.inviter_id = u1.id
@@ -412,7 +417,7 @@ func (r *postgresRoomRepository) GetInvitationByID(ctx context.Context, invID st
 	`
 	var inv domain.RoomInvitation
 	err := r.db.QueryRow(ctx, query, invID).Scan(
-		&inv.ID, &inv.RoomID, &inv.RoomName, &inv.InviterID, &inv.InviterName, &inv.InviteeID, &inv.InviteeName, &inv.Status, &inv.CreatedAt, &inv.UpdatedAt,
+		&inv.ID, &inv.RoomID, &inv.RoomName, &inv.RoomKind, &inv.InviterID, &inv.InviterName, &inv.InviteeID, &inv.InviteeName, &inv.Status, &inv.CreatedAt, &inv.UpdatedAt,
 	)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -426,7 +431,7 @@ func (r *postgresRoomRepository) GetInvitationByID(ctx context.Context, invID st
 // ListPendingInvitationsForUser lists all pending invitations for a specific user.
 func (r *postgresRoomRepository) ListPendingInvitationsForUser(ctx context.Context, userID string) ([]*domain.RoomInvitation, error) {
 	query := `
-		SELECT i.id, i.room_id, r.name, i.inviter_id, u1.username, i.invitee_id, u2.username, i.status, i.created_at, i.updated_at
+		SELECT i.id, i.room_id, r.name, r.kind, i.inviter_id, u1.username, i.invitee_id, u2.username, i.status, i.created_at, i.updated_at
 		FROM room_invitations i
 		JOIN rooms r ON i.room_id = r.id
 		JOIN users u1 ON i.inviter_id = u1.id
@@ -443,7 +448,7 @@ func (r *postgresRoomRepository) ListPendingInvitationsForUser(ctx context.Conte
 	var invs []*domain.RoomInvitation
 	for rows.Next() {
 		inv := &domain.RoomInvitation{}
-		if err := rows.Scan(&inv.ID, &inv.RoomID, &inv.RoomName, &inv.InviterID, &inv.InviterName, &inv.InviteeID, &inv.InviteeName, &inv.Status, &inv.CreatedAt, &inv.UpdatedAt); err != nil {
+		if err := rows.Scan(&inv.ID, &inv.RoomID, &inv.RoomName, &inv.RoomKind, &inv.InviterID, &inv.InviterName, &inv.InviteeID, &inv.InviteeName, &inv.Status, &inv.CreatedAt, &inv.UpdatedAt); err != nil {
 			return nil, fmt.Errorf("failed to scan invitation: %w", err)
 		}
 		invs = append(invs, inv)

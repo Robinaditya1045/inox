@@ -85,9 +85,20 @@ func (s *RoomPlaybackState) LiveAgeMillis(nowMillis int64) int64 {
 	return 0
 }
 
+// RoomKind says what a room is for.
+type RoomKind string
+
+const (
+	RoomKindWatch RoomKind = "watch"
+	// RoomKindGame is a game table. The games program (cmd/games) runs the game; here it
+	// is a room with chat and voice, and without a film.
+	RoomKindGame RoomKind = "game"
+)
+
 // Room represents a Watch Party workspace where users gather to watch synchronized video.
 type Room struct {
 	ID              string        `json:"id"`
+	Kind            RoomKind      `json:"kind"`
 	Name            string        `json:"name"`
 	OwnerID         string        `json:"owner_id"`
 	IsPrivate       bool          `json:"is_private"`
@@ -190,6 +201,7 @@ type RoomInvitation struct {
 	ID          string           `json:"id"`
 	RoomID      string           `json:"room_id"`
 	RoomName    string           `json:"room_name,omitempty"`
+	RoomKind    RoomKind         `json:"room_kind,omitempty"`
 	InviterID   string           `json:"inviter_id"`
 	InviterName string           `json:"inviter_name,omitempty"`
 	InviteeID   string           `json:"invitee_id"`

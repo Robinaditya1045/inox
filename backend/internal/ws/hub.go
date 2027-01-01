@@ -310,12 +310,14 @@ func (h *Hub) registerClient(client *Client) {
 	h.dispatchEvent(joinEvt)
 	h.broadcastPresence(client.RoomID)
 
-	// A live room needs someone to follow before the newcomer is told where the room
-	// is, so that the sync payload below can name the leader.
-	h.ensureLiveLeader(client.RoomID)
+	if client.Kind != domain.RoomKindGame {
+		// A live room needs someone to follow before the newcomer is told where the room
+		// is, so that the sync payload below can name the leader.
+		h.ensureLiveLeader(client.RoomID)
 
-	// Send authoritative playback synchronization state directly to the newly joined peer
-	h.dispatchEvent(h.playbackSyncEvent(client, firstIn))
+		// Send authoritative playback synchronization state directly to the newly joined peer
+		h.dispatchEvent(h.playbackSyncEvent(client, firstIn))
+	}
 
 	// Who is already in voice. The roster is only broadcast when it changes, so
 	// without this a late arrival sees an empty call until someone joins or leaves.

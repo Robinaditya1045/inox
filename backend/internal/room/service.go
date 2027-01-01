@@ -51,11 +51,20 @@ func NewRoomService(repo RoomRepository, userRepo auth.UserRepository, stateRepo
 	return &roomService{repo: repo, userRepo: userRepo, stateRepo: stateRepo}
 }
 
-// CreateRoom validates input and atomically creates a room with the creator as RoleOwner.
-func (s *roomService) CreateRoom(ctx context.Context, ownerID, name string, isPrivate bool) (*domain.Room, *domain.RoomMember, error) {
+// CleanRoomName trims a room's name and checks its length.
+func CleanRoomName(name string) (string, error) {
 	name = strings.TrimSpace(name)
 	if len(name) < 3 || len(name) > 100 {
-		return nil, nil, ErrInvalidRoomName
+		return "", ErrInvalidRoomName
+	}
+	return name, nil
+}
+
+// CreateRoom validates input and atomically creates a room with the creator as RoleOwner.
+func (s *roomService) CreateRoom(ctx context.Context, ownerID, name string, isPrivate bool) (*domain.Room, *domain.RoomMember, error) {
+	name, err := CleanRoomName(name)
+	if err != nil {
+		return nil, nil, err
 	}
 
 	room := &domain.Room{

@@ -25,10 +25,12 @@ const (
 
 // Client represents a connected browser session inside a specific Watch Party room.
 type Client struct {
-	Hub      *Hub
-	Conn     *websocket.Conn
-	Send     chan []byte
-	RoomID   string
+	Hub    *Hub
+	Conn   *websocket.Conn
+	Send   chan []byte
+	RoomID string
+	// Kind is what the room is for. Empty is a film room.
+	Kind     domain.RoomKind
 	UserID   string
 	Username string
 

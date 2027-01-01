@@ -67,6 +67,11 @@ func (h *WSHandler) ServeWS(w http.ResponseWriter, r *http.Request) {
 		role = member.Role
 	}
 
+	kind := domain.RoomKindWatch
+	if rm, ok := middleware.GetRoomFromContext(r.Context()); ok {
+		kind = rm.Kind
+	}
+
 	// Chosen by the viewer, once per page load. It only ever tells one person's tabs
 	// apart, so nothing rides on what they put there.
 	tab := r.URL.Query().Get("tab")
@@ -79,6 +84,7 @@ func (h *WSHandler) ServeWS(w http.ResponseWriter, r *http.Request) {
 		Conn:     conn,
 		Send:     make(chan []byte, 256),
 		RoomID:   roomID,
+		Kind:     kind,
 		UserID:   session.UserID,
 		Username: session.Username,
 		Role:     role,

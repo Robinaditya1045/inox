@@ -85,6 +85,10 @@ func (h *Hub) admitFromMember(event *Event) bool {
 		slog.Warn("dropping websocket event members may not send", "type", event.Type, "user_id", event.SenderID, "room_id", event.RoomID)
 		return false
 	}
+	if event.From != nil && event.From.Kind == domain.RoomKindGame && (isPlaybackControl(event.Type) || event.Type == EventLivePosition) {
+		// There is no film to control, and acting on this would give the room one.
+		return false
+	}
 	if !needsPermission(event.Type) || h.roomService == nil {
 		return true
 	}
