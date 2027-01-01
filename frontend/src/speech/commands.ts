@@ -57,6 +57,14 @@ function untangleTwo(text: string): string {
 }
 
 /**
+ * "Raise to hundred" is what the engine writes for "raise two hundred", and for
+ * somebody who leaves out the "a" in "raise to a hundred". Only they know which.
+ */
+export function isAmbiguous(text: string): boolean {
+  return /\bto hundred\b/.test(text.replace(/\bto to\b/g, "to two"));
+}
+
+/**
  * The command in what the engine heard, or null. The whole text has to be a
  * command: with any other word around it, marked [unk] by the engine, it is talk.
  */

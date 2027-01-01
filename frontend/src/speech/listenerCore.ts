@@ -1,9 +1,16 @@
-import { mayContinue, parseCommand, type SpokenCommand } from "./commands";
+import {
+  isAmbiguous,
+  mayContinue,
+  parseCommand,
+  type SpokenCommand,
+} from "./commands";
 import type { EngineText, SpeechEngine } from "./engine";
 import { VoiceActivity } from "./voiceActivity";
 
 /** A command is acted on without asking only when its least sure word is this sure. */
 export const SURE = 0.95;
+/** At most this sure of what has two meanings, so that it is asked about. */
+const ASK = 0.5;
 
 /** Silence that ends a command nothing can be added to, such as "call". */
 const WAIT_COMPLETE_MS = 250;
@@ -27,7 +34,8 @@ export interface Heard {
   command: SpokenCommand;
   /** The least sure word, 0 to 1. */
   confidence: number;
-  /** When the speaker's last sound was, on the audio clock. */
+  /** When the speaker's first and last sounds were, on the audio clock. */
+  spokeFromMs: number;
   spokeUntilMs: number;
 }
 
@@ -109,6 +117,7 @@ export class ListenerCore {
   }
 
   private end(stretch: Stretch): void {
+    const spokeFromMs = this.voice.startedAtMs;
     const spokeUntilMs = this.voice.lastLoudAtMs;
     this.voice.close();
     this.open = null;
@@ -120,8 +129,11 @@ export class ListenerCore {
       const said = [...stretch.pieces, last].filter((piece) => piece.text);
       const command = parseCommand(textOf(said));
       if (!command) return;
-      const confidence = Math.min(...said.map((piece) => piece.confidence));
-      this.onHeard({ command, confidence, spokeUntilMs });
+      const confidence = Math.min(
+        ...said.map((piece) => piece.confidence),
+        isAmbiguous(textOf(said)) ? ASK : 1,
+      );
+      this.onHeard({ command, confidence, spokeFromMs, spokeUntilMs });
     });
   }
 }

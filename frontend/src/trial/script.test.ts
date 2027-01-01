@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { talkLength } from "./script";
+import { PROMPTS, talkLength } from "./script";
 
 it.each([
   [null, 600],
@@ -11,4 +11,10 @@ it.each([
   ["86400", 1200],
 ])("takes ?talk=%s as %i seconds", (param, seconds) => {
   expect(talkLength(param)).toBe(seconds);
+});
+
+it("has amounts that are easily taken for others", () => {
+  expect(PROMPTS).toEqual(
+    expect.arrayContaining(["Raise to fifteen", "Bet a hundred"]),
+  );
 });

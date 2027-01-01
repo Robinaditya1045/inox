@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -18,6 +19,8 @@ type Repository interface {
 	// Save stores a result and returns its ID. Saving the same person's same start
 	// again replaces it.
 	Save(ctx context.Context, userID string, startedAt time.Time, result json.RawMessage) (string, error)
+	// NeedsRecording fails with ErrNotFound when the trial isn't this person's.
+	NeedsRecording(ctx context.Context, id, userID string) (bool, error)
 	// SaveRecording fails with ErrNotFound when the trial isn't this person's.
 	SaveRecording(ctx context.Context, id, userID string, wav []byte) error
 }
@@ -54,9 +57,20 @@ func (r *postgresRepository) Save(ctx context.Context, userID string, startedAt 
 	return id, nil
 }
 
+func (r *postgresRepository) NeedsRecording(ctx context.Context, id, userID string) (bool, error) {
+	var needs bool
+	err := r.db.QueryRow(ctx, `
+		SELECT recording IS NULL FROM voice_trials WHERE id::text = $1 AND user_id = $2
+	`, id, userID).Scan(&needs)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return false, ErrNotFound
+	}
+	return needs, err
+}
+
 func (r *postgresRepository) SaveRecording(ctx context.Context, id, userID string, wav []byte) error {
 	tag, err := r.db.Exec(ctx, `
-		UPDATE voice_trials SET recording = $3 WHERE id = $1 AND user_id = $2
+		UPDATE voice_trials SET recording = $3 WHERE id = $1 AND user_id = $2 AND recording IS NULL
 	`, id, userID, wav)
 	// A malformed ID is as absent as an unknown one.
 	var pgErr *pgconn.PgError

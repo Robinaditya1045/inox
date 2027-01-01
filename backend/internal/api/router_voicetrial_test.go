@@ -14,7 +14,7 @@ const voiceTrialRecordingPath = voiceTrialPath + "/7d1c6f4e-8c1a-4a55-9a43-2b1f0
 
 func voiceTrialStatus(method, path string) int {
 	router := NewRouter(nil, auth.NewAuthService(nil, nil), nil, nil, nil, nil, nil,
-		nil, nil, nil, nil, nil, handler.NewVoiceTrialHandler(nil), nil, nil)
+		nil, nil, nil, nil, nil, handler.NewVoiceTrialHandler(nil, ""), nil, nil)
 	rec := httptest.NewRecorder()
 	router.ServeHTTP(rec, httptest.NewRequest(method, path, nil))
 	return rec.Code
@@ -22,6 +22,7 @@ func voiceTrialStatus(method, path string) int {
 
 func TestRouter_VoiceTrialRoutesRequireAuth(t *testing.T) {
 	for _, tc := range []struct{ method, path string }{
+		{"GET", voiceTrialPath + "/access"},
 		{"POST", voiceTrialPath},
 		{"PUT", voiceTrialRecordingPath},
 	} {

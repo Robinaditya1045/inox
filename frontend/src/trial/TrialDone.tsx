@@ -13,6 +13,8 @@ type SendState = "sending" | "sent" | "failed";
 interface TrialDoneProps {
   run: TrialRun;
   recorder: WavRecorder | null;
+  /** Everything has arrived, so nothing is lost when the phone locks. */
+  onSent: () => void;
   onLeave: () => void;
 }
 
@@ -20,30 +22,39 @@ interface TrialDoneProps {
 export const TrialDone: React.FC<TrialDoneProps> = ({
   run,
   recorder,
+  onSent,
   onLeave,
 }) => {
   const [result] = useState(() => run.result());
   const [recording] = useState(() => recorder && recorder.toBlob());
   const [attempt, setAttempt] = useState(0);
   const [state, setState] = useState<SendState>("sending");
+  const [isStored, setIsStored] = useState(false);
   useLeaveWarning(state !== "sent");
 
   useEffect(() => {
     let current = true;
-    trialApi.send(result, recording).then(
-      () => current && setState("sent"),
-      () => current && setState("failed"),
-    );
+    trialApi
+      .send(result, recording, () => current && setIsStored(true))
+      .then(
+        () => current && setState("sent"),
+        () => current && setState("failed"),
+      );
     return () => {
       current = false;
     };
   }, [attempt, result, recording]);
+
+  useEffect(() => {
+    if (state === "sent") onSent();
+  }, [state, onSent]);
 
   return (
     <DoneScreen
       result={result}
       recordingMB={recording ? Math.ceil(recording.size / 1_000_000) : 0}
       state={state}
+      isStored={isStored}
       onRetry={() => {
         setState("sending");
         setAttempt((n) => n + 1);
@@ -63,6 +74,8 @@ interface DoneScreenProps {
   /** 0 when there is no recording. */
   recordingMB: number;
   state: SendState;
+  /** The results are in, if not yet the recording. */
+  isStored: boolean;
   onRetry: () => void;
   onSave: () => void;
   onLeave: () => void;
@@ -72,6 +85,7 @@ export const DoneScreen: React.FC<DoneScreenProps> = ({
   result,
   recordingMB,
   state,
+  isStored,
   onRetry,
   onSave,
   onLeave,
@@ -82,8 +96,8 @@ export const DoneScreen: React.FC<DoneScreenProps> = ({
 
     {state === "sending" && (
       <Alert tone="info">
-        {recordingMB > 0
-          ? `Sending your results and your recording (${recordingMB} MB). Keep this page open…`
+        {isStored
+          ? `Your results have arrived. Sending your recording (${recordingMB} MB) as well, which can take a few minutes. Keep this page open if you can…`
           : "Sending your results…"}
       </Alert>
     )}
@@ -94,20 +108,26 @@ export const DoneScreen: React.FC<DoneScreenProps> = ({
     )}
     {state === "failed" && (
       <Alert>
-        Your results didn’t reach Inox. Nothing is lost yet: keep this page
-        open.
+        {isStored
+          ? "Your results have arrived, but your recording didn’t. It isn’t lost yet: keep this page open."
+          : "Your results didn’t reach Inox. Nothing is lost yet: keep this page open."}
       </Alert>
     )}
 
     <div className={styles.actions}>
-      {state === "sent" && <Button onClick={onLeave}>Leave</Button>}
-      {state === "failed" && (
-        <>
-          <Button onClick={onRetry}>Try again</Button>
-          <Button variant="secondary" onClick={onSave}>
-            Save a copy
-          </Button>
-        </>
+      {state === "failed" && <Button onClick={onRetry}>Try again</Button>}
+      {state !== "sent" && (state === "failed" || isStored) && (
+        <Button variant="secondary" onClick={onSave}>
+          Save a copy
+        </Button>
+      )}
+      {isStored && (
+        <Button
+          variant={state === "sent" ? "primary" : "secondary"}
+          onClick={onLeave}
+        >
+          Leave
+        </Button>
       )}
     </div>
   </section>

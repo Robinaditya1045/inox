@@ -18,10 +18,15 @@ const result: TrialResult = {
   ],
   talk: { seconds: 600, moves: [] },
 };
-const screen = (state: "sending" | "sent" | "failed", recordingMB = 0) =>
+const screen = (
+  state: "sending" | "sent" | "failed",
+  recordingMB = 0,
+  isStored = state === "sent",
+) =>
   renderToStaticMarkup(
     <DoneScreen
       result={result}
+      isStored={isStored}
       recordingMB={recordingMB}
       state={state}
       onRetry={() => {}}
@@ -37,7 +42,7 @@ it("shows what came of the trial while it sends it", () => {
 });
 
 it("says so when a recording makes it slow", () => {
-  expect(screen("sending", 31)).toContain("your recording (31 MB)");
+  expect(screen("sending", 31, true)).toContain("your recording (31 MB)");
 });
 
 it("lets people go only once their results have arrived", () => {
@@ -51,4 +56,20 @@ it("keeps the results safe when they can't be sent", () => {
   expect(html).toContain("Try again");
   expect(html).toContain("Save a copy");
   expect(html).not.toContain("Leave");
+});
+
+it("lets people go without their recording once the results are in", () => {
+  const html = screen("sending", 31, true);
+  expect(html).toContain("Your results have arrived.");
+  expect(html).toContain("your recording (31 MB)");
+  expect(html).toContain("Leave");
+  expect(html).toContain("Save a copy");
+});
+
+it("says what is missing when only the recording failed", () => {
+  const html = screen("failed", 31, true);
+  expect(html).toContain("Your results have arrived, but your recording");
+  expect(html).not.toContain("Your results didn’t reach Inox");
+  for (const way of ["Try again", "Save a copy", "Leave"])
+    expect(html).toContain(way);
 });

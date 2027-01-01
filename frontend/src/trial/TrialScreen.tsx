@@ -79,10 +79,13 @@ const OUTCOMES: Record<
   right: { icon: <Check size={18} />, text: (heard) => `Heard: ${heard}` },
   asked: {
     icon: <CircleHelp size={18} />,
-    text: (heard) => `Not sure: ${heard}?`,
+    text: (heard) => `Heard: ${heard}, but wasn’t sure`,
   },
   wrong: { icon: <X size={18} />, text: (heard) => `Heard: ${heard}` },
-  missed: { icon: <EarOff size={18} />, text: () => "Didn’t catch that" },
+  missed: {
+    icon: <EarOff size={18} />,
+    text: () => "Didn’t catch that. On to the next one.",
+  },
 };
 
 const Heard: React.FC<{ outcome: Outcome; heard: string | null }> = ({

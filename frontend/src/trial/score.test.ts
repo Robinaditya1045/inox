@@ -186,3 +186,9 @@ it("tells people how their own trial went", () => {
     "In 45 seconds of talk it heard 0 moves that weren’t there.",
   );
 });
+
+it("leaves the commands out for somebody who only talked", () => {
+  expect(recap(result({ prompts: [] }))).toBe(
+    "In 30 minutes of talk it heard 0 moves that weren’t there.",
+  );
+});

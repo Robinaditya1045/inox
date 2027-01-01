@@ -23,3 +23,9 @@ it("stops at its limit, so it always fits what the server takes", async () => {
   for (let i = 0; i < 20; i += 1) recorder.add(new Float32Array(10));
   expect(recorder.toBlob().size).toBe(44 + 100 * 2);
 });
+
+it("knows how much it has", () => {
+  const recorder = new WavRecorder(1000, 1);
+  recorder.add(new Float32Array(250));
+  expect(recorder.recordedMs).toBe(250);
+});

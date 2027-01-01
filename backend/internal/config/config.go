@@ -34,6 +34,7 @@ type Config struct {
 	WebRTCPortMin          string
 	WebRTCPortMax          string
 	WebRTCPublicIP         string
+	VoiceTrialPeople       string
 }
 
 func Load() (*Config, error) {
@@ -77,6 +78,8 @@ func Load() (*Config, error) {
 		// Cloud, EC2, GCE). Left empty the SFU advertises its private IP, which no
 		// remote browser can route to, and voice chat never leaves "checking".
 		WebRTCPublicIP: getEnv("WEBRTC_PUBLIC_IP", ""),
+		// Who may take part in the voice trial, by username. Empty is nobody.
+		VoiceTrialPeople: getEnv("VOICE_TRIAL_PEOPLE", ""),
 	}
 
 	// Fail fast if DATABASE_URL or REDIS_URL is empty

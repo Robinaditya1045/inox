@@ -1,6 +1,8 @@
-import { expect, it } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 import type { EngineText } from "./engine";
-import { loadVosk } from "./voskEngine";
+import { loadVosk, NoSpaceError } from "./voskEngine";
+
+afterEach(() => vi.unstubAllGlobals());
 
 class FakeRecognizer extends EventTarget {
   static last: FakeRecognizer;
@@ -77,4 +79,49 @@ it("treats an empty result as silence", async () => {
   const last = engine.finish();
   FakeRecognizer.last.reply("result", { text: "" });
   expect(await last).toEqual({ text: "", confidence: 1 });
+});
+
+/** A browser with this much room. Like Chrome, it claims 10 GB whatever the truth is. */
+function browserWith({ free, usage = 0 }: { free: number; usage?: number }) {
+  const estimate = async () => ({ quota: 10 * 2 ** 30, usage });
+  const put = vi.fn(async (_: string, response: Response) => {
+    const { size } = await response.blob();
+    if (size > free) throw new DOMException("Full", "QuotaExceededError");
+  });
+  const removeEntry = vi.fn(async () => true);
+  const remove = vi.fn(async () => true);
+  vi.stubGlobal("navigator", { storage: { estimate } });
+  vi.stubGlobal("caches", {
+    open: async () => ({ put, delete: removeEntry }),
+    delete: remove,
+  });
+  return { put, removeEntry, remove };
+}
+
+it("says so when the device has no room for the model", async () => {
+  const { remove } = browserWith({ free: 60e6 });
+  await expect(loadVosk([], fakeVosk("load"))).rejects.toThrow(NoSpaceError);
+  expect(remove).toHaveBeenCalled();
+});
+
+it("leaves nothing behind after looking for room", async () => {
+  const { put, removeEntry, remove } = browserWith({ free: 100e6 });
+  await expect(loadVosk([], fakeVosk("load"))).resolves.toBeDefined();
+  expect(put).toHaveBeenCalledOnce();
+  expect(removeEntry).toHaveBeenCalledWith("/");
+  expect(remove).toHaveBeenCalledOnce();
+});
+
+it("needs no more room once it has the model", async () => {
+  const { put } = browserWith({ free: 0, usage: 45e6 });
+  await expect(loadVosk([], fakeVosk("load"))).resolves.toBeDefined();
+  expect(put).not.toHaveBeenCalled();
+});
+
+it("loads anyway where it can't look", async () => {
+  vi.stubGlobal("caches", {
+    open: () => Promise.reject(new DOMException("No", "SecurityError")),
+    delete: () => Promise.reject(new DOMException("No", "SecurityError")),
+  });
+  await expect(loadVosk([], fakeVosk("load"))).resolves.toBeDefined();
 });

@@ -139,6 +139,7 @@ func NewRouter(
 		if voiceTrialHandler != nil {
 			// The voice trial, for as long as it runs. Nothing reads these back: the
 			// recordings are people's voices, and are only read in the database.
+			mux.Handle("GET /api/v1/voice-trials/access", requireAuth(http.HandlerFunc(voiceTrialHandler.Access)))
 			mux.Handle("POST /api/v1/voice-trials", requireAuth(http.HandlerFunc(voiceTrialHandler.Save)))
 			mux.Handle("PUT /api/v1/voice-trials/{id}/recording", requireAuth(http.HandlerFunc(voiceTrialHandler.SaveRecording)))
 		}

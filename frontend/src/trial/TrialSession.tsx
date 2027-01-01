@@ -29,18 +29,25 @@ export interface Trial {
 
 interface TrialSessionProps {
   trial: Trial;
+  onSent: () => void;
   onLeave: () => void;
 }
 
 /** Takes one person through the trial, then sends what came of it. */
 export const TrialSession: React.FC<TrialSessionProps> = ({
   trial,
+  onSent,
   onLeave,
 }) => {
   const { run, recorder } = trial;
   const view = useSyncExternalStore(run.subscribe, () => run.view);
   return view.step === "done" ? (
-    <TrialDone run={run} recorder={recorder} onLeave={onLeave} />
+    <TrialDone
+      run={run}
+      recorder={recorder}
+      onSent={onSent}
+      onLeave={onLeave}
+    />
   ) : (
     <Listening trial={trial} view={view} />
   );
@@ -86,7 +93,7 @@ const Listening: React.FC<{ trial: Trial; view: ScreenProps["view"] }> = ({
     const listener = startMoveListener({
       stream: mic,
       engine,
-      onHeard: (heard) => run.heard(heard),
+      onHeard: (heard) => run.heard(heard, performance.now()),
       onFrame: ({ samples }) => {
         lastSoundMs.current = performance.now();
         if (isListening.current) recorder?.add(samples);
@@ -104,7 +111,6 @@ const Listening: React.FC<{ trial: Trial; view: ScreenProps["view"] }> = ({
     return () => clearInterval(clock);
   }, [run]);
 
-  useScreenAwake(isVisible);
   useLeaveWarning(true);
 
   const actions: Partial<
@@ -137,14 +143,4 @@ function onVisibilityChange(listener: () => void): () => void {
 
 function isPageVisible(): boolean {
   return document.visibilityState === "visible";
-}
-
-/** Keeps the screen on. Nobody touches it, so a phone would lock within a minute. */
-function useScreenAwake(active: boolean): void {
-  useEffect(() => {
-    if (!active || !("wakeLock" in navigator)) return;
-    // A phone low on battery refuses. Then it locks, and the trial pauses.
-    const lock = navigator.wakeLock.request("screen").catch(() => null);
-    return () => void lock.then((held) => held?.release());
-  }, [active]);
 }

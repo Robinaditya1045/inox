@@ -12,6 +12,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"sync"
 	"time"
 )
 
@@ -38,6 +39,9 @@ var (
 // Service decides what the trial accepts.
 type Service struct {
 	repo Repository
+	// saving makes counting and storing one step, or trials sent together would all
+	// count the same free places. One process takes them in.
+	saving sync.Mutex
 }
 
 func NewService(repo Repository) *Service {
@@ -58,6 +62,8 @@ func (s *Service) Save(ctx context.Context, userID string, result json.RawMessag
 		return "", ErrInvalid
 	}
 
+	s.saving.Lock()
+	defer s.saving.Unlock()
 	theirs, all, err := s.repo.Others(ctx, userID, head.StartedAt)
 	if err != nil {
 		return "", fmt.Errorf("failed to count voice trials: %w", err)
@@ -66,6 +72,12 @@ func (s *Service) Save(ctx context.Context, userID string, result json.RawMessag
 		return "", ErrFull
 	}
 	return s.repo.Save(ctx, userID, head.StartedAt, result)
+}
+
+// NeedsRecording says whether a person's own trial is still without one. It fails
+// with ErrNotFound when the trial isn't theirs.
+func (s *Service) NeedsRecording(ctx context.Context, id, userID string) (bool, error) {
+	return s.repo.NeedsRecording(ctx, id, userID)
 }
 
 // SaveRecording stores the recording that goes with a person's own trial.

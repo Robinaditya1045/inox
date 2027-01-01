@@ -46,7 +46,12 @@ it("ends a complete command 250 ms after the last sound", async () => {
   engine.finishes[0]({ text: "call", confidence: 1 });
   await tick();
   expect(heard).toEqual([
-    { command: { kind: "call" }, confidence: 1, spokeUntilMs: end },
+    {
+      command: { kind: "call" },
+      confidence: 1,
+      spokeFromMs: 1020,
+      spokeUntilMs: end,
+    },
   ]);
 });
 

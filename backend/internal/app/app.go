@@ -151,7 +151,7 @@ func (a *App) Run() error {
 	playlistService := playlist.NewService(playlist.NewRepository(a.DB), mediaRepo)
 	playlistHandler := handler.NewPlaylistHandler(playlistService, mediaHandler.NormalizeAsset)
 	communityHandler := handler.NewCommunityHandler(community.NewService(community.NewRepository(a.DB)))
-	voiceTrialHandler := handler.NewVoiceTrialHandler(voicetrial.NewService(voicetrial.NewRepository(a.DB)))
+	voiceTrialHandler := handler.NewVoiceTrialHandler(voicetrial.NewService(voicetrial.NewRepository(a.DB)), a.Config.VoiceTrialPeople)
 
 	// Live channels. Both ingest paths -- a manifest URL or provider API we already
 	// hold, and a page we resolve a manifest out of -- converge on one Resolver

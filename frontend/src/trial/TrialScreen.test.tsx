@@ -19,9 +19,9 @@ it("asks for the prompt and shows how far along you are", () => {
 
 it.each<[Outcome, string | null, string]>([
   ["right", "Bet 40", "Heard: Bet 40"],
-  ["asked", "Bet 40", "Not sure: Bet 40?"],
+  ["asked", "Bet 40", "Heard: Bet 40, but wasn’t sure"],
   ["wrong", "Fold", "Heard: Fold"],
-  ["missed", null, "Didn’t catch that"],
+  ["missed", null, "Didn’t catch that. On to the next one."],
 ])("says what came of a %s prompt", (outcome, heard, text) => {
   const view = {
     step: "say",

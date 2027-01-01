@@ -46,6 +46,15 @@ func (f *fakeRepository) Save(_ context.Context, userID string, startedAt time.T
 	return t.id, nil
 }
 
+func (f *fakeRepository) NeedsRecording(_ context.Context, id, userID string) (bool, error) {
+	for _, t := range f.trials {
+		if t.id == id && t.userID == userID {
+			return t.recording == nil, nil
+		}
+	}
+	return false, voicetrial.ErrNotFound
+}
+
 func (f *fakeRepository) SaveRecording(_ context.Context, id, userID string, wav []byte) error {
 	for _, t := range f.trials {
 		if t.id == id && t.userID == userID {

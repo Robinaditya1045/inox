@@ -25,9 +25,12 @@ export interface TrialResult {
     heard: SpokenCommand | null;
     confidence: number | null;
     delayMs: number | null;
+    /** Where it is in the recording, for those who made one. */
+    recorded?: { fromMs: number; toMs: number };
   }[];
   talk: {
     seconds: number;
+    recordedFromMs?: number;
     /** What it took for a move, however unsure. Nobody was asked to make one. */
     moves: { command: SpokenCommand; confidence: number; atSecond: number }[];
   };
@@ -62,9 +65,12 @@ export function recap({ prompts, talk }: TrialResult): string {
   const count = (outcome: Outcome) =>
     prompts.filter((prompt) => outcomeOf(prompt) === outcome).length;
   const strays = talk.moves.length;
-  return [
+  const commands = [
     `You said ${prompts.length} commands.`,
     `It got ${count("right")} right away, asked about ${count("asked")}, misheard ${count("wrong")} and missed ${count("missed")}.`,
+  ];
+  return [
+    ...(prompts.length > 0 ? commands : []),
     `In ${inWords(talk.seconds)} of talk it heard ${strays} ${strays === 1 ? "move that wasn’t" : "moves that weren’t"} there.`,
   ].join(" ");
 }

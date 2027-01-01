@@ -28,6 +28,11 @@ export class WavRecorder {
     );
   }
 
+  /** How much there is so far. */
+  get recordedMs(): number {
+    return Math.round((this.samples / this.rate) * 1000);
+  }
+
   toBlob(): Blob {
     const dataBytes = this.samples * BYTES_PER_SAMPLE;
     const header = new DataView(new ArrayBuffer(HEADER_BYTES));
