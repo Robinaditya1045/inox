@@ -663,7 +663,8 @@ func TestKickedMidHand(t *testing.T) {
 	}
 	e.foldOut()
 	e.wait(5 * time.Second)
-	if e.seatOf(who) >= 0 || e.Session.Players[who].Chips != 800 {
+	// The big blind matched 10 of it, and the rest was called by nobody.
+	if e.seatOf(who) >= 0 || e.Session.Players[who].Chips != 990 {
 		t.Errorf("seat %d with %d chips", e.seatOf(who), e.Session.Players[who].Chips)
 	}
 }
