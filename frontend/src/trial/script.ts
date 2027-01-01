@@ -46,3 +46,19 @@ export const TOPICS: string[] = [
   "Which phone is best, and why everyone else is wrong",
   "Anything, in whatever language you normally use together",
 ];
+
+const TALK_SECONDS = { usual: 600, shortest: 30, longest: 1200 } as const;
+
+/** How long the talk lasts, in seconds, from ?talk= in the page's address. */
+export function talkLength(param: string | null): number {
+  const asked = Math.round(Number(param));
+  if (!asked) return TALK_SECONDS.usual;
+  return Math.min(TALK_SECONDS.longest, Math.max(TALK_SECONDS.shortest, asked));
+}
+
+/** "45 seconds", "10 minutes" */
+export function inWords(seconds: number): string {
+  return seconds < 120
+    ? `${seconds} seconds`
+    : `${Math.round(seconds / 60)} minutes`;
+}

@@ -1,10 +1,12 @@
 import {
   commandLabel,
+  isMove,
   parseCommand,
   sameCommand,
   type SpokenCommand,
 } from "../speech/commands";
 import { SURE } from "../speech/listenerCore";
+import { inWords } from "./script";
 
 /** One person's trial, as it is stored. */
 export interface TrialResult {
@@ -26,6 +28,7 @@ export interface TrialResult {
   }[];
   talk: {
     seconds: number;
+    /** What it took for a move, however unsure. Nobody was asked to make one. */
     moves: { command: SpokenCommand; confidence: number; atSecond: number }[];
   };
 }
@@ -37,7 +40,7 @@ export type Outcome =
   | "asked"
   /** Sure of the wrong thing: in a game, a wrong move. */
   | "wrong"
-  /** Nothing heard, or something it would have asked about and got wrong. */
+  /** Nothing heard, or nothing that would have gone through by itself. */
   | "missed";
 
 /** What one prompt came to, if the listener acts on its own at `sureAt` and above. */
@@ -49,7 +52,21 @@ export function outcomeOf(
   if (!prompt.heard || !expected) return "missed";
   const sure = (prompt.confidence ?? 0) >= sureAt;
   if (sameCommand(prompt.heard, expected)) return sure ? "right" : "asked";
-  return sure ? "wrong" : "missed";
+  // A "no" said to a friend does nothing while the game hasn't asked anything.
+  const harmless = isMove(expected) && !isMove(prompt.heard);
+  return sure && !harmless ? "wrong" : "missed";
+}
+
+/** How one person's trial went, in words for them. */
+export function recap({ prompts, talk }: TrialResult): string {
+  const count = (outcome: Outcome) =>
+    prompts.filter((prompt) => outcomeOf(prompt) === outcome).length;
+  const strays = talk.moves.length;
+  return [
+    `You said ${prompts.length} commands.`,
+    `It got ${count("right")} right away, asked about ${count("asked")}, misheard ${count("wrong")} and missed ${count("missed")}.`,
+    `In ${inWords(talk.seconds)} of talk it heard ${strays} ${strays === 1 ? "move that wasn’t" : "moves that weren’t"} there.`,
+  ].join(" ");
 }
 
 /** What the trial has to reach before poker is built on it. */
@@ -188,7 +205,8 @@ function median(values: number[]): number | null {
   return (sorted[Math.ceil(middle) - 1] + sorted[Math.floor(middle)]) / 2;
 }
 
-function clock(seconds: number): string {
+/** 3:20 */
+export function clock(seconds: number): string {
   const whole = Math.floor(seconds);
   return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, "0")}`;
 }

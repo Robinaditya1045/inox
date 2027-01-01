@@ -1,6 +1,12 @@
 import { expect, it } from "vitest";
 import { parseCommand, type SpokenCommand } from "../speech/commands";
-import { outcomeOf, summarise, type Outcome, type TrialResult } from "./score";
+import {
+  outcomeOf,
+  recap,
+  summarise,
+  type Outcome,
+  type TrialResult,
+} from "./score";
 import { PROMPTS } from "./script";
 
 const call: SpokenCommand = { kind: "call" };
@@ -146,4 +152,37 @@ it("takes the middle of the times, or between the two in the middle", () => {
     ]).medianDelayMs;
   expect(taking(300, 100, 900)).toBe(300);
   expect(taking(400, 100, 300, 900)).toBe(350);
+});
+
+it("counts a stray “no” as a miss, because on its own it does nothing", () => {
+  const heardFor = (say: string, kind: "cancel" | "confirm" | "fold") =>
+    outcomeOf({ say, heard: { kind }, confidence: 1, delayMs: 300 });
+  expect(heardFor("Call", "cancel")).toBe("missed");
+  expect(heardFor("Cancel", "confirm")).toBe("wrong");
+  expect(heardFor("Cancel", "fold")).toBe("wrong");
+});
+
+it("tells people how their own trial went", () => {
+  const prompt = (heard: SpokenCommand | null, confidence: number | null) => ({
+    say: "Call",
+    heard,
+    confidence,
+    delayMs: null,
+  });
+  const mixed = result({
+    prompts: [
+      prompt(call, 1),
+      prompt(call, 1),
+      prompt(call, 0.5),
+      prompt(fold, 1),
+      prompt(null, null),
+    ],
+    talk: { seconds: 600, moves: [move] },
+  });
+  expect(recap(mixed)).toBe(
+    "You said 5 commands. It got 2 right away, asked about 1, misheard 1 and missed 1. In 10 minutes of talk it heard 1 move that wasn’t there.",
+  );
+  expect(recap(result({ talk: { seconds: 45, moves: [] } }))).toContain(
+    "In 45 seconds of talk it heard 0 moves that weren’t there.",
+  );
 });

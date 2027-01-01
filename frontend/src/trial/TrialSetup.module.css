@@ -1,0 +1,110 @@
+.setup {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  width: 100%;
+  max-width: 560px;
+}
+
+.intro {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  color: var(--color-text-secondary);
+}
+
+.title {
+  font-family: var(--font-display);
+  font-size: var(--text-section);
+  font-stretch: var(--stretch-display);
+  letter-spacing: var(--tracking-display);
+  color: var(--color-text-primary);
+}
+
+.lede {
+  font-size: var(--text-lede);
+  color: var(--color-text-primary);
+}
+
+.fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  min-width: 0;
+  padding: 0;
+  border: 0;
+}
+
+.outputs {
+  position: relative; /* holds the hidden inputs, where the browser points its hints */
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.label {
+  flex-basis: 100%;
+  font-size: var(--text-meta);
+  font-weight: 500;
+  color: var(--color-text-secondary);
+}
+
+.output {
+  position: relative;
+}
+
+.output span {
+  display: flex;
+  align-items: center;
+  height: 42px;
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-fill-hover);
+  font-size: var(--text-compact);
+  font-weight: 500;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  transition:
+    background-color var(--transition-fast),
+    color var(--transition-fast);
+}
+
+.output span:hover {
+  background: var(--color-fill-active);
+  color: var(--color-text-primary);
+}
+
+.output input:checked + span {
+  background: var(--color-primary) var(--primary-sheen);
+  color: var(--color-text-on-primary);
+}
+
+.output input:focus-visible + span {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.record {
+  display: flex;
+  gap: var(--space-3);
+  font-size: var(--text-compact);
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+
+.record input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 1px 0 0;
+  accent-color: var(--color-primary);
+}
+
+.start {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-4);
+  font-size: var(--text-compact);
+  color: var(--color-text-secondary);
+}

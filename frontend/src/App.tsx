@@ -28,6 +28,9 @@ const FriendsPage = React.lazy(() =>
 const CommunityPage = React.lazy(() =>
   import("./pages/CommunityPage").then((m) => ({ default: m.CommunityPage })),
 );
+const VoiceTrialPage = React.lazy(() =>
+  import("./pages/VoiceTrialPage").then((m) => ({ default: m.VoiceTrialPage })),
+);
 const ForgotPasswordPage = React.lazy(() =>
   import("./pages/ForgotPasswordPage").then((m) => ({
     default: m.ForgotPasswordPage,
@@ -98,6 +101,16 @@ function App() {
                               <AppLayout variant="room">
                                 <RoomPage />
                               </AppLayout>
+                            </ProtectedRoute>
+                          }
+                        />
+
+                        {/* Voice trial: temporary, nothing links to it */}
+                        <Route
+                          path="/voice-trial/:roomId"
+                          element={
+                            <ProtectedRoute>
+                              <VoiceTrialPage />
                             </ProtectedRoute>
                           }
                         />
