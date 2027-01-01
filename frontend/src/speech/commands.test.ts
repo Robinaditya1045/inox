@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   commandLabel,
+  isMove,
   mayContinue,
   parseCommand,
   type SpokenCommand,
@@ -100,3 +101,13 @@ it("knows which commands more words could change", () => {
   expect(mayContinue({ kind: "raise-how-much" })).toBe(true);
   expect(mayContinue({ kind: "call" })).toBe(false);
 });
+
+it.each(["fold", "call", "all in", "raise to eighty", "half pot", "raise"])(
+  "takes “%s” as a move",
+  (said) => expect(isMove(parseCommand(said)!)).toBe(true),
+);
+
+it.each(["confirm", "cancel", "no", "wait"])(
+  "takes “%s” as an answer, which does nothing until the game asks",
+  (said) => expect(isMove(parseCommand(said)!)).toBe(false),
+);

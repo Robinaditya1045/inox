@@ -84,6 +84,14 @@ export function sameCommand(a: SpokenCommand, b: SpokenCommand): boolean {
 }
 
 /**
+ * False for "confirm" and "cancel". They only answer a question the game has just
+ * asked, so a "no" in conversation does nothing.
+ */
+export function isMove(command: SpokenCommand): boolean {
+  return command.kind !== "confirm" && command.kind !== "cancel";
+}
+
+/**
  * True when more words could still change it: "raise to two hundred" may go on
  * with "and fifty".
  */

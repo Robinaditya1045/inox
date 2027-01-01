@@ -1,3 +1,4 @@
+import { logger } from "../utils/logger";
 import type { SpeechEngine } from "./engine";
 import { Framer } from "./framer";
 import { ListenerCore, type Frame, type Heard } from "./listenerCore";
@@ -13,42 +14,46 @@ export interface MoveListenerOptions {
   stream: MediaStream;
   engine: SpeechEngine;
   onHeard: (heard: TimedHeard) => void;
-  /** Every 20 ms of what the listener hears, for a recording. */
-  onFrame?: (frame: Frame) => void;
-  /** The microphone went away: unplugged, or its permission taken back. */
-  onLost: () => void;
+  /**
+   * Every 20 ms of sound. When these stop coming nothing is being heard, whether
+   * the microphone was unplugged, taken by a phone call or never started.
+   */
+  onFrame: (frame: Frame) => void;
 }
 
-/** Listens for spoken commands on a microphone that is already in a call. */
-export async function startMoveListener({
+/**
+ * Listens for spoken commands on a microphone that is already in a call. It starts
+ * in the background, and can be stopped at any time.
+ */
+export function startMoveListener({
   stream,
   engine,
   onHeard,
   onFrame,
-  onLost,
-}: MoveListenerOptions): Promise<{ stop: () => void }> {
-  const original = stream.getAudioTracks().at(0);
-  if (!original) throw new Error("There is no microphone to listen to");
-
+}: MoveListenerOptions): { stop: () => void } {
   // Muting the call switches its own track off. A copy has a switch of its own, so
   // the listener decides for itself whether muting stops it.
-  const track = original.clone();
+  const track = stream.getAudioTracks()[0].clone();
   track.enabled = true;
-  track.addEventListener("ended", onLost);
-
   const context = new AudioContext();
-  const stop = () => {
-    track.removeEventListener("ended", onLost);
-    track.stop();
-    if (context.state !== "closed") void context.close();
-  };
 
-  try {
+  let stopped = false;
+  const stop = () => {
+    if (stopped) return;
+    stopped = true;
+    track.stop();
+    void context.close();
+  };
+  track.addEventListener("ended", stop);
+  if (track.readyState === "ended") stop();
+
+  const start = async () => {
     await context.audioWorklet.addModule(workletUrl);
     // A page that hasn't been clicked yet starts out silent.
     await context.resume();
     // Drops whatever an earlier listener on this engine left half said.
     await engine.finish();
+    if (stopped) return;
 
     const core = new ListenerCore(engine, (heard) =>
       onHeard({
@@ -57,21 +62,26 @@ export async function startMoveListener({
       }),
     );
     const framer = new Framer(context.sampleRate, (frame) => {
-      onFrame?.(frame);
+      onFrame(frame);
       core.push(frame);
     });
 
     const tap = new AudioWorkletNode(context, "mic-tap");
     tap.port.onmessage = ({
       data,
-    }: MessageEvent<{ samples: Float32Array; endMs: number }>) =>
-      framer.push(data.samples, data.endMs);
+    }: MessageEvent<{ samples: Float32Array; endMs: number }>) => {
+      // While the system holds the microphone it delivers silence nobody made.
+      if (!track.muted) framer.push(data.samples, data.endMs);
+    };
     context.createMediaStreamSource(new MediaStream([track])).connect(tap);
     // The tap makes no sound of its own, but browsers only run what leads somewhere.
     tap.connect(context.destination);
-  } catch (err) {
+  };
+  start().catch((err) => {
+    if (stopped) return;
+    logger.error("Speech: couldn't listen to the microphone", { err });
     stop();
-    throw err;
-  }
+  });
+
   return { stop };
 }
