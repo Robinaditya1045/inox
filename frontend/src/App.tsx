@@ -28,6 +28,9 @@ const FriendsPage = React.lazy(() =>
 const CommunityPage = React.lazy(() =>
   import("./pages/CommunityPage").then((m) => ({ default: m.CommunityPage })),
 );
+const GamesPage = React.lazy(() =>
+  import("./pages/GamesPage").then((m) => ({ default: m.GamesPage })),
+);
 const ForgotPasswordPage = React.lazy(() =>
   import("./pages/ForgotPasswordPage").then((m) => ({
     default: m.ForgotPasswordPage,
@@ -85,6 +88,19 @@ function App() {
                             <ProtectedRoute>
                               <AppLayout variant="home">
                                 <CommunityPage />
+                              </AppLayout>
+                            </ProtectedRoute>
+                          }
+                        />
+
+                        {/* Games — same shell as the lobby. Hidden: the pages send
+                            people home who can't play yet */}
+                        <Route
+                          path="/games"
+                          element={
+                            <ProtectedRoute>
+                              <AppLayout variant="home">
+                                <GamesPage />
                               </AppLayout>
                             </ProtectedRoute>
                           }

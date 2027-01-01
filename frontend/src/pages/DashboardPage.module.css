@@ -68,56 +68,6 @@
   color: var(--color-text-secondary);
 }
 
-/* ── Invitations ──────────────────────────────────────────── */
-.inviteList {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr));
-  gap: var(--space-3);
-}
-
-.invite {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-3) var(--space-3) var(--space-3) var(--space-4);
-  border-radius: var(--radius-xl);
-  background: var(--color-canvas);
-  border: 1px solid var(--color-border-default);
-  animation: var(--animate-rise-in);
-  animation-delay: calc(var(--i, 0) * var(--stagger-step));
-}
-
-.inviteText {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-}
-
-.inviteName {
-  font-size: var(--text-body);
-  font-weight: 600;
-  color: var(--color-text-primary);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.inviteFrom {
-  font-size: var(--text-meta);
-  color: var(--color-text-muted);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.inviteActions {
-  display: flex;
-  gap: var(--space-2);
-  flex-shrink: 0;
-}
-
 /* ── Now streaming: bigger cards, since the picture is the point ── */
 .streamGrid {
   display: grid;
@@ -158,17 +108,5 @@
 
   .heroTitle {
     font-size: var(--text-title);
-  }
-
-  .invite {
-    flex-wrap: wrap;
-  }
-
-  .inviteActions {
-    width: 100%;
-  }
-
-  .inviteActions > * {
-    flex: 1;
   }
 }

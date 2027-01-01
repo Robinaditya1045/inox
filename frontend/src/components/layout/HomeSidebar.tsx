@@ -4,6 +4,8 @@ import { useRoom } from "../../hooks/useRoom";
 import { useFriends } from "../../hooks/useFriends";
 import { useInvitationActions } from "../../hooks/useInvitationActions";
 import { useCommunityUnread } from "../../hooks/useCommunityUnread";
+import { useGamesAccess } from "../../hooks/useGamesAccess";
+import { useInvitationsByKind } from "../../hooks/useInvitationsByKind";
 import { CreateRoomModal } from "../room/CreateRoomModal";
 import { Badge } from "../common/Badge";
 import { Button } from "../common/Button";
@@ -22,6 +24,7 @@ import {
   Tv,
   Radio,
   Megaphone,
+  Spade,
 } from "lucide-react";
 import { stagger } from "../../utils/motion";
 import {
@@ -33,7 +36,10 @@ import styles from "./HomeSidebar.module.css";
 
 export const HomeSidebar: React.FC = () => {
   const [isCreateOpen, setIsCreateOpen] = useState(false);
-  const { rooms, activeRoom, invitations, hasLoadedRooms } = useRoom();
+  const { rooms, activeRoom, hasLoadedRooms } = useRoom();
+  const { rooms: invitations, tables: tableInvitations } =
+    useInvitationsByKind();
+  const gamesAccess = useGamesAccess();
   const { friends, incomingRequests } = useFriends();
   const invites = useInvitationActions();
   const unreadUpdates = useCommunityUnread();
@@ -64,6 +70,27 @@ export const HomeSidebar: React.FC = () => {
               room list so a waiting request or a new update is visible without
               opening the page. */}
           <nav className={styles.section} aria-label="Lobby">
+            {(gamesAccess === "yes" || gamesAccess === "down") && (
+              <NavLink
+                to="/games"
+                className={({ isActive }) =>
+                  `${styles.navItem} ${isActive ? styles.navItemActive : ""}`
+                }
+              >
+                <span className={styles.navIcon} aria-hidden="true">
+                  <Spade size={18} />
+                </span>
+                <span className={styles.navLabel}>
+                  <span className={styles.navName}>Games</span>
+                </span>
+                {tableInvitations.length > 0 && (
+                  <Badge variant="attention" pop>
+                    <span className="sr-only">Invitations to play: </span>
+                    {tableInvitations.length}
+                  </Badge>
+                )}
+              </NavLink>
+            )}
             <NavLink
               to="/friends"
               className={({ isActive }) =>

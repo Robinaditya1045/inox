@@ -1,22 +1,20 @@
 import React, { useMemo, useState } from "react";
 import { useAuth } from "../hooks/useAuth";
 import { useRoom } from "../hooks/useRoom";
-import { useInvitationActions } from "../hooks/useInvitationActions";
+import { useInvitationsByKind } from "../hooks/useInvitationsByKind";
 import { useMediaLibrary } from "../hooks/useMediaLibrary";
 import { useRoomListPolling } from "../hooks/useRoomListPolling";
 import { Button } from "../components/common/Button";
-import { Badge } from "../components/common/Badge";
-import { Avatar } from "../components/common/Avatar";
 import { Skeleton } from "../components/common/Skeleton";
 import { EmptyState } from "../components/common/EmptyState";
 import { PageHeader } from "../components/layout/PageHeader";
 import { CreateRoomModal } from "../components/room/CreateRoomModal";
+import { InvitationList } from "../components/room/InvitationList";
 import { RoomCard } from "../components/room/RoomCard";
 import { StreamingRoomCard } from "../components/room/StreamingRoomCard";
 import { Logo } from "../components/common/Logo";
-import { Tv, Plus, Check, X } from "lucide-react";
+import { Tv, Plus } from "lucide-react";
 import type { Room } from "../types/room";
-import { stagger } from "../utils/motion";
 import {
   describeMedia,
   isStreaming,
@@ -26,8 +24,9 @@ import styles from "./DashboardPage.module.css";
 
 export const DashboardPage: React.FC = () => {
   const { user } = useAuth();
-  const { rooms, invitations, hasLoadedRooms } = useRoom();
-  const invites = useInvitationActions();
+  const { rooms, hasLoadedRooms } = useRoom();
+  // Invitations to a game are on the Games page.
+  const { rooms: invitations } = useInvitationsByKind();
   // Titles and artwork for what rooms are playing come from the media library.
   const { assets: library } = useMediaLibrary();
   useRoomListPolling();
@@ -103,64 +102,7 @@ export const DashboardPage: React.FC = () => {
             </p>
           </section>
 
-          {/* Pending Invitations */}
-          {invitations.length > 0 && (
-            <section className={styles.section} aria-labelledby="lobby-invites">
-              <div className={styles.sectionHeader}>
-                <h2 id="lobby-invites">Pending invitations</h2>
-                <Badge variant="attention" pop>
-                  {invitations.length}
-                </Badge>
-              </div>
-
-              <div className={styles.inviteList}>
-                {invitations.map((inv, i) => (
-                  <div
-                    key={inv.id}
-                    className={styles.invite}
-                    style={stagger(i)}
-                  >
-                    <Avatar
-                      username={inv.room_name || "Private Room"}
-                      shape="square"
-                      size="md"
-                    />
-                    <div className={styles.inviteText}>
-                      <span className={styles.inviteName}>
-                        {inv.room_name || "Private Room"}
-                      </span>
-                      <span className={styles.inviteFrom}>
-                        Invited by @{inv.inviter_name || "someone"}
-                      </span>
-                    </div>
-
-                    <div className={styles.inviteActions}>
-                      <Button
-                        variant="secondary"
-                        size="sm"
-                        icon={<X size={14} />}
-                        isLoading={invites.isBusy(inv, "decline")}
-                        disabled={invites.isBusy(inv, "accept")}
-                        onClick={() => invites.decline(inv)}
-                      >
-                        Decline
-                      </Button>
-                      <Button
-                        variant="primary"
-                        size="sm"
-                        icon={<Check size={14} />}
-                        isLoading={invites.isBusy(inv, "accept")}
-                        disabled={invites.isBusy(inv, "decline")}
-                        onClick={() => invites.accept(inv)}
-                      >
-                        Accept
-                      </Button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </section>
-          )}
+          <InvitationList invitations={invitations} />
 
           {/* Now streaming */}
           {streaming.length > 0 && (

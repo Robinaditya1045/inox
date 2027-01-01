@@ -1,10 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import type { RoomKind } from "../types";
+import { roomPath } from "../utils/gamesLobby";
 import { useToast } from "./useToast";
 
 const COPIED_RESET_MS = 2500;
 
-/** Copies a room's shareable URL and confirms it with a toast. */
-export const useInviteLink = (roomId: string | undefined) => {
+/** Copies the shareable URL of a room or table and confirms it with a toast. */
+export const useInviteLink = (
+  roomId: string | undefined,
+  kind: RoomKind = "watch",
+) => {
   const { toast } = useToast();
   const [copied, setCopied] = useState(false);
   const resetTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -18,7 +23,7 @@ export const useInviteLink = (roomId: string | undefined) => {
 
   const copy = useCallback(() => {
     if (!roomId) return;
-    const url = `${window.location.origin}/room/${roomId}`;
+    const url = `${window.location.origin}${roomPath(roomId, kind)}`;
 
     // Without the clipboard API (plain http from a LAN address or a tunnel),
     // show the link so it can be copied by hand.
@@ -47,7 +52,7 @@ export const useInviteLink = (roomId: string | undefined) => {
         );
       })
       .catch(showUrl);
-  }, [roomId, toast]);
+  }, [roomId, kind, toast]);
 
   return { copied, copy };
 };

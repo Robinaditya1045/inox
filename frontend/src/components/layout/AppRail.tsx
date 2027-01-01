@@ -4,8 +4,10 @@ import { useRoom } from "../../hooks/useRoom";
 import { useFriends } from "../../hooks/useFriends";
 import { useAuth } from "../../hooks/useAuth";
 import { useCommunityUnread } from "../../hooks/useCommunityUnread";
+import { useGamesAccess } from "../../hooks/useGamesAccess";
+import { useInvitationsByKind } from "../../hooks/useInvitationsByKind";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
-import { Megaphone, Plus, Users } from "lucide-react";
+import { Megaphone, Plus, Spade, Users } from "lucide-react";
 import { Tooltip } from "../common/Tooltip";
 import { Avatar } from "../common/Avatar";
 import { Logo } from "../common/Logo";
@@ -21,7 +23,11 @@ interface AppRailProps {
 }
 
 export const AppRail: React.FC<AppRailProps> = ({ variant = "home" }) => {
-  const { rooms, invitations } = useRoom();
+  const { rooms } = useRoom();
+  const { rooms: invitations, tables: tableInvitations } =
+    useInvitationsByKind();
+  const gamesAccess = useGamesAccess();
+  const showGames = gamesAccess === "yes" || gamesAccess === "down";
   const { incomingRequests } = useFriends();
   const { user } = useAuth();
   const unreadUpdates = useCommunityUnread();
@@ -32,6 +38,7 @@ export const AppRail: React.FC<AppRailProps> = ({ variant = "home" }) => {
   const isHome = location.pathname === "/";
   const isFriends = location.pathname === "/friends";
   const isCommunity = location.pathname === "/community";
+  const isGames = location.pathname.startsWith("/games");
   const hasPendingInvites = invitations.length > 0;
   const hasFriendRequests = incomingRequests.length > 0;
 
@@ -84,6 +91,30 @@ export const AppRail: React.FC<AppRailProps> = ({ variant = "home" }) => {
             </NavLink>
           </Tooltip>
         </div>
+
+        {/* Games — only for people who can play them */}
+        {showGames && (
+          <div
+            className={styles.slot}
+            data-active={isGames || undefined}
+            style={stagger(slotIndex++)}
+          >
+            <span className={styles.marker} aria-hidden="true" />
+            <Tooltip content="Games" side={side}>
+              <NavLink to="/games" className={styles.item} aria-label="Games">
+                <Spade size={20} />
+                {tableInvitations.length > 0 && (
+                  <span
+                    className={styles.badge}
+                    aria-label={`${tableInvitations.length} invitations to play`}
+                  >
+                    {tableInvitations.length}
+                  </span>
+                )}
+              </NavLink>
+            </Tooltip>
+          </div>
+        )}
 
         {/* Friends: a lobby-level destination, so it sits above the room list */}
         <div

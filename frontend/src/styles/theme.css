@@ -173,6 +173,21 @@
   --media-steel: linear-gradient(180deg, #fbfcfc, #e9ebed 52%, #d3d6d9);
   --color-text-on-media-steel: #0d0e10;
 
+  /* ── Poker table ────────────────────────────────────────────
+     A brushed plate with a darker well, so the cards are the brightest
+     thing on it. Cards are paper, with a colour for each kind of suit;
+     the four-colour deck gives clubs and diamonds their own. */
+  --color-felt: #191d1f;
+  --color-felt-edge: #2b2f31;
+  --color-card: #f4f5f6;
+  --color-card-edge: rgba(8, 9, 10, 0.28);
+  --color-card-dark: #16181a;
+  --color-card-red: #c3242c;
+  --color-card-green: #17733f;
+  --color-card-blue: #1d5fa8;
+  --color-card-back: #3b4a57;
+  --color-card-back-line: #516474;
+
   /* ── Focus / a11y ───────────────────────────────────────── */
   --focus-ring-color: #9dcff0;
   --focus-ring-width: 2px;

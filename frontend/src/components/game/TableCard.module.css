@@ -1,0 +1,124 @@
+.card {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-width: 0;
+  padding: var(--space-3) var(--space-4) var(--space-3) var(--space-3);
+  border-radius: var(--radius-xl);
+  background: var(--color-canvas);
+  border: 1px solid var(--color-border-subtle);
+  color: inherit;
+  text-decoration: none;
+  transition:
+    border-color var(--transition-fast),
+    background-color var(--transition-fast),
+    transform var(--transition-instant);
+  animation: var(--animate-rise-in);
+  animation-delay: calc(var(--i, 0) * var(--stagger-step));
+}
+
+.card:hover {
+  border-color: var(--color-border-default);
+  background: var(--color-surface-2);
+}
+
+.card:active {
+  transform: scale(0.99);
+}
+
+/* The same seats the table itself has, small */
+.picture {
+  position: relative;
+  width: 124px;
+  aspect-ratio: 33 / 20;
+  flex-shrink: 0;
+}
+
+.felt {
+  position: absolute;
+  inset: 17% 12%;
+  border-radius: var(--radius-full);
+  background: var(--color-felt);
+  border: 3px solid var(--color-surface-4);
+}
+
+.chair {
+  position: absolute;
+  width: 15px;
+  height: 15px;
+  border-radius: var(--radius-full);
+  background: var(--color-canvas);
+  border: 1.5px solid var(--color-border-strong);
+  transform: translate(-50%, -50%);
+}
+
+.taken {
+  background: var(--color-text-secondary);
+  border-color: var(--color-text-secondary);
+}
+
+.text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.name {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1-5);
+  color: var(--color-text-muted);
+}
+
+.name svg {
+  flex-shrink: 0;
+}
+
+.nameText {
+  font-size: var(--text-body);
+  font-weight: 600;
+  color: var(--color-text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.meta {
+  font-size: var(--text-meta);
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.now {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  margin-top: var(--space-1-5);
+}
+
+.friends {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  font-size: var(--text-meta);
+  color: var(--color-accent-text);
+}
+
+.friends svg {
+  flex-shrink: 0;
+}
+
+@media (max-width: 767px) {
+  .picture {
+    width: 100px;
+  }
+
+  .chair {
+    width: 12px;
+    height: 12px;
+  }
+}

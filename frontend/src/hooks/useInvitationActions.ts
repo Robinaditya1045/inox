@@ -3,10 +3,11 @@ import { useNavigate } from "react-router-dom";
 import { useRoom } from "./useRoom";
 import { useToast } from "./useToast";
 import type { RoomInvitation } from "../types";
+import { roomPath } from "../utils/gamesLobby";
 
 /**
- * Accept / decline for pending room invitations, shared by the lobby page and
- * the lobby sidebar. Accepting joins and opens the room; either failure becomes
+ * Accept / decline for pending invitations, shared by the lobby page, its sidebar
+ * and the Games page. Accepting joins and opens the room; either failure becomes
  * a toast rather than an unhandled rejection.
  */
 export const useInvitationActions = () => {
@@ -26,7 +27,7 @@ export const useInvitationActions = () => {
       setBusy({ id: inv.id, action: "accept" });
       try {
         const joined = await acceptInvitation(inv.id);
-        navigate(`/room/${joined.id}`);
+        navigate(roomPath(joined.id, joined.kind));
       } catch (err) {
         toast({
           tone: "danger",
