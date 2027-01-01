@@ -105,6 +105,7 @@ type Table struct {
 	Approved []string `json:"approved"`
 
 	Hand        *Hand            `json:"hand,omitempty"` // stays after it is over, until the next
+	Dealt       map[int]Person   `json:"dealt"`          // who is in it, by seat: somebody else may have the seat by the time it is over
 	Number      int              `json:"number"`         // of the hand, never used twice
 	Turn        int              `json:"turn"`           // counts decisions, so that an answer can say which it is for
 	Positions   *poker.Positions `json:"positions,omitempty"`
@@ -159,6 +160,16 @@ func (t *Table) seatOf(user string) int {
 func (t *Table) inHand(user string) bool {
 	at := t.seatOf(user)
 	return at >= 0 && t.playing() && slices.ContainsFunc(t.Hand.Players, func(p poker.Player) bool { return p.Seat == at })
+}
+
+// dealtSeat is the seat somebody was dealt into the last hand in, or Nobody.
+func (t *Table) dealtSeat(user string) int {
+	for seat, p := range t.Dealt {
+		if p.ID == user {
+			return seat
+		}
+	}
+	return poker.Nobody
 }
 
 // stack is the chips somebody has in front of them right now.
@@ -594,9 +605,9 @@ func (t *Table) recordHand() {
 		Started: t.HandStarted, Ended: t.HandEnded,
 	}
 	for _, p := range h.Players {
-		s := t.Seats[p.Seat]
+		who := t.Dealt[p.Seat]
 		r.Players = append(r.Players, HandPlayerRow{
-			Seat: p.Seat, User: s.ID, Name: s.Name, Cards: h.Hole(p.Seat),
+			Seat: p.Seat, User: who.ID, Name: who.Name, Cards: h.Hole(p.Seat),
 			Shown: slices.Contains(h.Result.Shown, p.Seat), Before: p.Start, After: p.Stack,
 		})
 	}

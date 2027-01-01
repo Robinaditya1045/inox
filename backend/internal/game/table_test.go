@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"math/rand/v2"
 	"slices"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -767,21 +768,28 @@ func TestSettingsWaitForTheNextHand(t *testing.T) {
 // Evenings nobody thought of. After every step the chips must add up, and something must
 // always be waited for.
 func TestRandomEveningsAtTheTable(t *testing.T) {
-	const evenings, parts = 300, 6
-	for part := range parts {
-		t.Run(fmt.Sprint(part), func(t *testing.T) {
-			t.Parallel()
-			for seed := part; seed < evenings; seed += parts {
-				randomEvening(t, uint64(seed))
-				if t.Failed() {
-					t.Fatalf("seed %d", seed)
+	const evenings, parts = 3000, 6
+	var hands atomic.Int64
+	t.Run("evenings", func(t *testing.T) {
+		for part := range parts {
+			t.Run(fmt.Sprint(part), func(t *testing.T) {
+				t.Parallel()
+				for seed := part; seed < evenings; seed += parts {
+					hands.Add(int64(randomEvening(t, uint64(seed))))
+					if t.Failed() {
+						t.Fatalf("seed %d", seed)
+					}
 				}
-			}
-		})
+			})
+		}
+	})
+	if n := hands.Load(); n < 15_000 {
+		t.Errorf("only %d hands were played, so this proves little", n)
 	}
 }
 
-func randomEvening(t *testing.T, seed uint64) {
+// randomEvening returns how many hands were dealt.
+func randomEvening(t *testing.T, seed uint64) int {
 	rng := rand.New(rand.NewPCG(seed, 7))
 	s := Defaults()
 	s.Seats, s.Rebuys, s.Approve = 2+rng.IntN(8), rng.IntN(3) > 0, rng.IntN(4) == 0
@@ -793,7 +801,6 @@ func randomEvening(t *testing.T, seed uint64) {
 	for _, n := range names {
 		connected[n] = 1
 	}
-	hands := 0
 	for range 400 {
 		who := names[rng.IntN(len(names))]
 		switch roll := rng.IntN(100); {
@@ -811,8 +818,10 @@ func randomEvening(t *testing.T, seed uint64) {
 			_ = e.Stand(who, e.now)
 		case roll < 69:
 			_ = e.SitOut(who, rng.IntN(2) == 0, rng.IntN(2) == 0, e.now)
-		case roll < 72:
+		case roll < 71:
 			_ = e.TopUp(who, e.now)
+		case roll < 72:
+			_ = e.Show(who, e.Number, e.now)
 		case roll < 73 && connected[who] > 0:
 			connected[who]--
 			e.Depart(who, e.now)
@@ -840,10 +849,10 @@ func randomEvening(t *testing.T, seed uint64) {
 		e.Advance(e.now)
 		checkTable(t, e)
 		if t.Failed() {
-			return
+			break
 		}
-		hands = max(hands, e.Number)
 	}
+	return e.Number
 }
 
 func checkTable(t *testing.T, e *evening) {
@@ -896,5 +905,36 @@ func checkTable(t *testing.T, e *evening) {
 	}
 	if e.playing() && e.turn() == "" && e.Hand.Stage == poker.Betting {
 		t.Errorf("nobody's turn")
+	}
+}
+
+// The result of a hand stays up when play stops, and its seats can change hands meanwhile.
+func TestAnotherPersonInTheSeat(t *testing.T) {
+	e := dealt(t, Defaults(), "robin", "asha", "mei")
+	folder := e.turn()
+	e.foldOut()
+	at := e.Hand.Result.Pots[0].Wins[0].Seat
+	winner := e.Seats[at].ID
+	e.ok(e.Host("robin", HostCommand{Do: "pause"}, e.now))
+	e.ok(e.Stand(folder, e.now))
+	e.ok(e.Stand(winner, e.now))
+	e.wait(5 * time.Second)
+	if e.Seats[at] != nil || e.Hand == nil {
+		t.Fatal("the seat isn't free, or the result is gone")
+	}
+
+	// Somebody new in that seat can't turn up cards that were never theirs.
+	e.Arrive(Person{ID: "tom", Name: "tom"}, domain.RoleMember, e.now)
+	e.ok(e.Sit("tom", at, false, e.now))
+	e.refused(e.Show("tom", e.Number, e.now), "show")
+	if slices.Contains(e.Hand.Result.Shown, at) {
+		t.Error("somebody else's cards were turned up")
+	}
+	// Whoever they belong to still can, sitting elsewhere, and it is written down as theirs.
+	e.ok(e.Sit(winner, 5, false, e.now))
+	e.ok(e.Show(winner, e.Number, e.now))
+	r := e.Records[len(e.Records)-1].Hand
+	if r == nil || r.Players[at].User != winner || !r.Players[at].Shown {
+		t.Errorf("recorded %+v", r)
 	}
 }

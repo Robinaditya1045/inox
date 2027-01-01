@@ -54,8 +54,10 @@ func (t *Table) deal(now time.Time) {
 	}
 
 	var entries []poker.Entry
+	t.Dealt = map[int]Person{}
 	for _, seat := range l.Dealt {
 		s := t.Seats[seat]
+		t.Dealt[seat] = s.Person
 		entries = append(entries, poker.Entry{Seat: seat, Stack: t.Session.Players[s.ID].Chips})
 		s.Owes, s.Posts = false, false
 	}
@@ -109,7 +111,7 @@ func (t *Table) Show(user string, hand int, now time.Time) error {
 	if hand != t.Number || t.Hand == nil {
 		return errStale
 	}
-	h, err := t.Hand.Show(t.seatOf(user))
+	h, err := t.Hand.Show(t.dealtSeat(user))
 	if err != nil {
 		return err
 	}
