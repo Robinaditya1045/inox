@@ -35,14 +35,16 @@ export class APIError extends Error {
 
 export interface RequestOptions extends RequestInit {
   params?: Record<string, string | number | boolean>;
+  /** Where the endpoint is, when that isn't the main backend. */
+  baseUrl?: string;
 }
 
 async function request<T>(
   endpoint: string,
   options: RequestOptions = {},
 ): Promise<T> {
-  const { params, ...customConfig } = options;
-  let url = `${BASE_URL}${endpoint}`;
+  const { params, baseUrl = BASE_URL, ...customConfig } = options;
+  let url = `${baseUrl}${endpoint}`;
 
   if (params) {
     const searchParams = new URLSearchParams();

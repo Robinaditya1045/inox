@@ -19,8 +19,13 @@ export interface RoomMember {
   joined_at: string;
 }
 
+/** What a room is for. A "game" room is a poker table. */
+export type RoomKind = "watch" | "game";
+
 export interface Room {
   id: string;
+  /** Missing from a backend older than Games, where every room is for films. */
+  kind?: RoomKind;
   name: string;
   owner_id: string;
   is_private: boolean;
@@ -52,6 +57,7 @@ export interface RoomInvitation {
   id: string;
   room_id: string;
   room_name?: string;
+  room_kind?: RoomKind;
   inviter_id: string;
   inviter_name?: string;
   invitee_id: string;
