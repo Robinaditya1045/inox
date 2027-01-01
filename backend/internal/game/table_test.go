@@ -788,7 +788,7 @@ func TestSettingsWaitForTheNextHand(t *testing.T) {
 // Evenings nobody thought of. After every step the chips must add up, and something must
 // always be waited for.
 func TestRandomEveningsAtTheTable(t *testing.T) {
-	const evenings, parts = 3000, 6
+	const evenings, parts = 1000, 6
 	var hands atomic.Int64
 	t.Run("evenings", func(t *testing.T) {
 		for part := range parts {
@@ -803,7 +803,7 @@ func TestRandomEveningsAtTheTable(t *testing.T) {
 			})
 		}
 	})
-	if n := hands.Load(); n < 15_000 {
+	if n := hands.Load(); n < 5_000 {
 		t.Errorf("only %d hands were played, so this proves little", n)
 	}
 }

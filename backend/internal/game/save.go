@@ -54,6 +54,26 @@ func LoadTable(b []byte, now time.Time) (*Table, error) {
 	return t, nil
 }
 
+// Restore sets a table up from what Postgres knows. Like a loaded one it waits for whoever
+// was sitting there, and nobody's time bank was kept, so that is full again.
+func Restore(id string, k *Kept, now time.Time) *Table {
+	t := NewTable(id, k.Name, k.Settings)
+	t.Number = k.Number
+	if k.Session == nil {
+		return t
+	}
+	t.Session, t.Running = k.Session, k.Session.Hands > 0
+	for user, p := range t.Session.Players {
+		p.Bank = seconds(t.Settings.Bank)
+		if at, ok := k.Seats[user]; ok && at >= 0 && at < len(t.Seats) && t.Seats[at] == nil {
+			t.Seats[at] = &Seat{Person: Person{ID: user, Name: p.Name}, Since: t.Session.Started, Away: now}
+			t.Awaited = append(t.Awaited, user)
+		}
+	}
+	t.stopped, t.back = now, now.Add(comeBack)
+	return t
+}
+
 // check says whether a loaded table hangs together well enough to play on.
 func (t *Table) check() error {
 	if err := t.Settings.Check(); err != nil {

@@ -2,6 +2,7 @@ package game
 
 import (
 	"cmp"
+	"maps"
 	"math/rand/v2"
 	"slices"
 	"time"
@@ -120,7 +121,8 @@ type Table struct {
 	NextHand time.Time `json:"next_hand"`
 	Empty    time.Time `json:"empty"` // since when no player has been connected
 
-	Records []Record `json:"records"` // not yet in Postgres
+	Records  []Record `json:"records"`  // not yet in Postgres
+	Recorded int      `json:"recorded"` // how many there have been
 
 	// A table that was just loaded stands still, since stopped, until the players who were
 	// there are back or there has been time enough for that.
@@ -243,25 +245,48 @@ func (t *Table) touch(user string, now time.Time) {
 	}
 }
 
-// SetRole is somebody's role in the room changing. A guest can't play, but finishes the
-// hand they are in.
-func (t *Table) SetRole(user string, role domain.Role) {
-	if v := t.people[user]; v != nil {
-		v.role = role
+// SetRole says what somebody's role in the room is now, and returns whether that changes
+// anything. A guest can't play, but finishes the hand they are in.
+func (t *Table) SetRole(user string, role domain.Role) bool {
+	changed := false
+	if v := t.people[user]; v != nil && v.role != role {
+		v.role, changed = role, true
 	}
 	if role != domain.RoleGuest {
-		return
+		return changed
 	}
-	t.unqueue(user)
-	t.unask(user)
-	if at := t.seatOf(user); at >= 0 {
+	changed = t.unqueue(user) || changed
+	changed = t.unask(user) || changed
+	if at := t.seatOf(user); at >= 0 && !t.Seats[at].Leaving {
+		changed = true
 		if t.inHand(user) {
 			t.Seats[at].Leaving = true
 		} else {
 			t.Seats[at] = nil
 		}
 	}
+	return changed
 }
+
+// everybody is everyone who has anything to do with the table, by user ID.
+func (t *Table) everybody() []string {
+	ids := slices.Collect(maps.Keys(t.people))
+	for _, s := range t.Seats {
+		if s != nil {
+			ids = append(ids, s.ID)
+		}
+	}
+	for _, w := range t.Queue {
+		ids = append(ids, w.ID)
+	}
+	for _, a := range t.Asking {
+		ids = append(ids, a.ID)
+	}
+	slices.Sort(ids)
+	return slices.Compact(ids)
+}
+
+func (t *Table) position() Position { return Position{Table: t.ID, Hand: t.Number, Turn: t.Turn} }
 
 // Remove is somebody no longer being a member of the room. They fold.
 func (t *Table) Remove(user string, now time.Time) {
@@ -418,11 +443,15 @@ func (t *Table) apply(s Settings) {
 	t.Settings, t.Next = s, nil
 }
 
-// Advance does everything that is due by now. It is needed after every change too, since
-// that may be what something was waiting for.
-func (t *Table) Advance(now time.Time) {
+// Advance does everything that is due by now, and says whether that was anything. It is
+// needed after every change too, since that may be what something was waiting for.
+func (t *Table) Advance(now time.Time) bool {
+	next := t.NextHand
+	any := false
 	for t.step(now) {
+		any = true
 	}
+	return any || !next.Equal(t.NextHand)
 }
 
 // step does one thing that is due, and says whether there was one.
@@ -531,7 +560,7 @@ func newSession(now time.Time) *Session {
 func (t *Table) endSession(now time.Time) {
 	t.Session.Ended = now
 	if t.Session.Hands > 0 {
-		t.Records = append(t.Records, Record{Session: t.sessionRecord()})
+		t.record(nil)
 	}
 	t.Last, t.Session = t.Session, nil
 	t.Hand, t.Positions, t.Approved = nil, nil, nil
@@ -550,6 +579,7 @@ func (t *Table) endSession(now time.Time) {
 // Record is something for Postgres to keep: a session as it stands, and usually the hand
 // that was just finished.
 type Record struct {
+	ID      int           `json:"id"` // counts up at a table
 	Session SessionRecord `json:"session"`
 	Hand    *HandRecord   `json:"hand,omitempty"`
 }
@@ -630,7 +660,12 @@ func (t *Table) recordHand() {
 			Shown: slices.Contains(h.Result.Shown, p.Seat), Before: p.Start, After: p.Stack,
 		})
 	}
-	t.Records = append(t.Records, Record{Session: t.sessionRecord(), Hand: r})
+	t.record(r)
+}
+
+func (t *Table) record(h *HandRecord) {
+	t.Recorded++
+	t.Records = append(t.Records, Record{ID: t.Recorded, Session: t.sessionRecord(), Hand: h})
 }
 
 func seconds(n int) time.Duration { return time.Duration(n) * time.Second }
