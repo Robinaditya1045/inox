@@ -83,9 +83,12 @@ class RTCService {
   private chain: Promise<void> = Promise.resolve();
 
   private enqueue(operation: () => Promise<void>): Promise<void> {
+    // A step is meant for the connection it was queued on, and may come up after
+    // that one has been replaced.
+    const pc = this.pc;
     this.chain = this.chain
       .catch(() => {})
-      .then(operation)
+      .then(() => (this.pc === pc ? operation() : undefined))
       .catch((err) => {
         logger.error("RTCService: Signaling step failed", { err });
       });
@@ -464,6 +467,9 @@ class RTCService {
     this.publishedStreams.clear();
     this.pendingCandidates = [];
     this.negotiationQueued = false;
+    // The browser never settles a step its connection closed on, and the next
+    // call's signaling would wait behind it forever.
+    this.chain = Promise.resolve();
     this.callbacks = null;
     if (this.pc) {
       this.pc.onicecandidate = null;
