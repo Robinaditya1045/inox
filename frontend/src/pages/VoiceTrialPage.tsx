@@ -34,7 +34,9 @@ export const VoiceTrialPage: React.FC = () => {
   const { user } = useAuth();
   const { activeRoom, joinRoom, disconnectFromRoom, roomError } = useRoom();
   const rtc = useRTC();
-  useRoomSocket(roomId);
+  const isRoomReady = !!activeRoom && activeRoom.id === roomId;
+  // Only members may open the room's socket, and a first visit joins it just now.
+  useRoomSocket(isRoomReady ? roomId : undefined);
 
   useEffect(() => {
     if (roomId) joinRoom(roomId).catch(() => {}); // roomError says why
@@ -89,7 +91,6 @@ export const VoiceTrialPage: React.FC = () => {
     navigate("/");
   };
 
-  const isRoomReady = !!activeRoom && activeRoom.id === roomId;
   const status = !isRoomReady
     ? "joining"
     : loadFailed
