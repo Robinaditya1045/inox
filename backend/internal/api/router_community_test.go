@@ -11,7 +11,7 @@ import (
 
 func TestRouter_CommunityRoutesRequireAuth(t *testing.T) {
 	router := NewRouter(nil, auth.NewAuthService(nil, nil), nil, nil, nil, nil, nil,
-		nil, nil, nil, nil, handler.NewCommunityHandler(nil), nil, nil)
+		nil, nil, nil, nil, handler.NewCommunityHandler(nil), nil, nil, nil)
 
 	for _, tc := range []struct{ method, path string }{
 		{"GET", "/api/v1/community/posts"},
