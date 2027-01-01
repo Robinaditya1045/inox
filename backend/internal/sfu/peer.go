@@ -57,6 +57,10 @@ type Peer struct {
 	// only the browser knows which is which.
 	streamKinds map[string]string
 
+	// permitted is which kinds this peer may publish, as set by Room.Permit. Nil
+	// until then, which allows everything.
+	permitted map[string]bool
+
 	muted  bool
 	closed bool
 }
@@ -364,6 +368,18 @@ func (p *Peer) DeclareStreams(kinds map[string]string) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	p.streamKinds = kinds
+}
+
+func (p *Peer) setPermitted(kinds map[string]bool) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	p.permitted = kinds
+}
+
+func (p *Peer) mayPublish(kind string) bool {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return p.permitted == nil || p.permitted[kind]
 }
 
 // publishedKind classifies a track this peer published. Audio is always the

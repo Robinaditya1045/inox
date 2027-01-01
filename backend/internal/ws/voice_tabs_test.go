@@ -5,6 +5,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/inox/inox/backend/internal/domain"
 	"github.com/inox/inox/backend/internal/sfu"
 	"github.com/inox/inox/backend/internal/ws"
 	"github.com/pion/webrtc/v4"
@@ -45,18 +46,18 @@ func expectMutable(t *testing.T, b *tab, watcher *tab, userID string, muted bool
 	t.Fatalf("%s's call did not report muted=%v", userID, muted)
 }
 
-func voiceHub(t *testing.T) (*ws.Hub, *sfu.Manager) {
-	t.Helper()
+// voiceHub returns a hub with voice, not yet running.
+func voiceHub() (*ws.Hub, *sfu.Manager) {
 	hub := ws.NewHub()
 	manager := sfu.NewManager()
 	hub.SetSFUManager(manager)
-	go hub.Run()
-	t.Cleanup(hub.Shutdown)
 	return hub, manager
 }
 
 func TestVoiceWorksWithTheRoomOpenInOtherTabs(t *testing.T) {
-	hub, _ := voiceHub(t)
+	hub, _ := voiceHub()
+	go hub.Run()
+	t.Cleanup(hub.Shutdown)
 	bob := openTab(t, hub, "room-tabs", "bob")
 	idle := make([]*tab, 5)
 	for i := range idle {
@@ -87,7 +88,9 @@ func TestVoiceWorksWithTheRoomOpenInOtherTabs(t *testing.T) {
 }
 
 func TestJoiningVoiceFromAnotherTabMovesTheCall(t *testing.T) {
-	hub, _ := voiceHub(t)
+	hub, _ := voiceHub()
+	go hub.Run()
+	t.Cleanup(hub.Shutdown)
 	bob := openTab(t, hub, "room-move", "bob")
 	first := openTab(t, hub, "room-move", "alice")
 	second := openTab(t, hub, "room-move", "alice")
@@ -108,7 +111,9 @@ func TestJoiningVoiceFromAnotherTabMovesTheCall(t *testing.T) {
 // sent arrives after the move, and must not take the call back: that tab is about
 // to hear that it moved, and hang up.
 func TestALateOfferDoesNotTakeAMovedCallBack(t *testing.T) {
-	hub, _ := voiceHub(t)
+	hub, _ := voiceHub()
+	go hub.Run()
+	t.Cleanup(hub.Shutdown)
 	bob := openTab(t, hub, "room-late", "bob")
 	first := openTab(t, hub, "room-late", "alice")
 	second := openTab(t, hub, "room-late", "alice")
@@ -136,7 +141,9 @@ func TestALateOfferDoesNotTakeAMovedCallBack(t *testing.T) {
 // old one, and its call carries on meanwhile. It is the same tab, so the call is
 // its to control at once, and outlives the old socket.
 func TestCallSurvivesItsTabReconnecting(t *testing.T) {
-	hub, manager := voiceHub(t)
+	hub, manager := voiceHub()
+	go hub.Run()
+	t.Cleanup(hub.Shutdown)
 	bob := openTab(t, hub, "room-net", "bob")
 	stale := openTab(t, hub, "room-net", "alice")
 	browser := callFrom(t, stale)
@@ -190,4 +197,60 @@ func TestCallSurvivesItsTabReconnecting(t *testing.T) {
 	if after, err := room.GetPeer("alice"); err != nil || after != peer {
 		t.Fatalf("the call was replaced instead of carried on (err %v)", err)
 	}
+}
+
+func expectCallEnded(t *testing.T, b *tab, want ws.CallEndReason) {
+	t.Helper()
+	var payload ws.SFULeavePayload
+	if err := json.Unmarshal(awaitEvent(t, b.events, ws.EventSFULeave, 2*time.Second).Payload, &payload); err != nil {
+		t.Fatal(err)
+	}
+	if payload.Reason != want {
+		t.Fatalf("call ended because %q, want %q", payload.Reason, want)
+	}
+}
+
+func TestVoiceTakesThePermissionToSpeak(t *testing.T) {
+	hub, manager := voiceHub()
+	hub.SetRoomService(ownedRoom)
+	go hub.Run()
+	t.Cleanup(hub.Shutdown)
+	guest := openTab(t, hub, "room-mute", "guest")
+
+	_, offer := newBrowserOffer(t)
+	guest.send(t, ws.EventSFUOffer, "", offer)
+	expectCallEnded(t, guest, ws.CallNotAllowed)
+	if room, err := manager.GetRoom("room-mute"); err == nil && room.GetPeerCount() != 0 {
+		t.Error("a guest who may not speak got into the call")
+	}
+}
+
+// Stopping someone from speaking has to work while they are speaking.
+func TestLosingThePermissionToSpeakEndsTheCall(t *testing.T) {
+	hub, _ := voiceHub()
+	go hub.Run()
+	t.Cleanup(hub.Shutdown)
+	bob := openTab(t, hub, "room-demote", "bob")
+	alice := openTab(t, hub, "room-demote", "alice")
+	callFrom(t, alice)
+	expectMutable(t, alice, bob, "alice", true)
+
+	// A change that leaves her voice alone leaves the call up.
+	hub.PermissionsChanged("room-demote", "alice", domain.RoleModerator, domain.DefaultPermissionsForRole(domain.RoleModerator))
+	awaitEvent(t, alice.events, ws.EventPermissionsChanged, 2*time.Second)
+	expectMutable(t, alice, bob, "alice", false)
+
+	hub.PermissionsChanged("room-demote", "alice", domain.RoleGuest, domain.DefaultPermissionsForRole(domain.RoleGuest))
+	expectCallEnded(t, alice, ws.CallNotAllowed)
+	var change ws.PermissionsChangedPayload
+	if err := json.Unmarshal(awaitEvent(t, alice.events, ws.EventPermissionsChanged, 2*time.Second).Payload, &change); err != nil {
+		t.Fatal(err)
+	}
+	if change.Role != domain.RoleGuest || change.Permissions.CanStreamAudio {
+		t.Errorf("alice was told %+v, want that she is a guest who may not speak", change)
+	}
+	if roster := decodeRoster(t, awaitEvent(t, bob.events, ws.EventSFUPeers, 2*time.Second)); len(roster) != 0 {
+		t.Errorf("bob still sees %+v in voice", roster)
+	}
+	expectNoEvent(t, bob.events, ws.EventPermissionsChanged, 50*time.Millisecond)
 }

@@ -131,6 +131,46 @@ func (h *Hub) hangUpDeparted(client *Client) {
 	}
 }
 
+// endCall takes a tab out of voice and tells it why. The tab may not have got as
+// far as having a call.
+func (h *Hub) endCall(roomID, userID, tab string, reason CallEndReason) {
+	if call := h.callOf(roomID, userID); call != nil && call.ID == tab {
+		if sfuRoom, err := h.sfuManager.GetRoom(roomID); err == nil {
+			sfuRoom.RemovePeer(call)
+		}
+	}
+	payload, _ := json.Marshal(SFULeavePayload{Reason: reason})
+	for _, client := range h.tabConnections(roomID, userID, tab) {
+		h.sendToClient(client, &Event{
+			Type:      EventSFULeave,
+			RoomID:    roomID,
+			TargetID:  userID,
+			Payload:   payload,
+			Timestamp: time.Now().UnixMilli(),
+		})
+	}
+}
+
+// applyPermissions brings the call a member is in, if any, into line with their
+// new permissions.
+func (h *Hub) applyPermissions(event *Event) {
+	var payload PermissionsChangedPayload
+	if err := json.Unmarshal(event.Payload, &payload); err != nil {
+		return
+	}
+	call := h.callOf(event.RoomID, event.TargetID)
+	if call == nil {
+		return
+	}
+	if !payload.Permissions.CanStreamAudio {
+		h.endCall(event.RoomID, event.TargetID, call.ID, CallNotAllowed)
+		return
+	}
+	if sfuRoom, err := h.sfuManager.GetRoom(event.RoomID); err == nil {
+		sfuRoom.Permit(call, publishableKinds(payload.Permissions))
+	}
+}
+
 // errCallMoved reports an offer for a call that another tab has taken over.
 var errCallMoved = errors.New("call has moved to another tab")
 
@@ -150,18 +190,14 @@ func (h *Hub) callForOffer(sfuRoom *sfu.Room, from *Client, offer webrtc.Session
 			return peer, nil
 		}
 		slog.Info("replacing sfu peer", "user_id", from.UserID, "room_id", from.RoomID)
-		session := sfu.SessionID(peer.PC.RemoteDescription())
-		sfuRoom.RemovePeer(peer)
-		if peer.ID != from.Tab {
+		if peer.ID == from.Tab {
+			sfuRoom.RemovePeer(peer)
+		} else {
+			session := sfu.SessionID(peer.PC.RemoteDescription())
 			for _, client := range h.tabConnections(from.RoomID, from.UserID, peer.ID) {
 				client.movedSession = session
-				h.sendToClient(client, &Event{
-					Type:      EventSFULeave,
-					RoomID:    from.RoomID,
-					TargetID:  from.UserID,
-					Timestamp: time.Now().UnixMilli(),
-				})
 			}
+			h.endCall(from.RoomID, from.UserID, peer.ID, CallMoved)
 		}
 	}
 
@@ -256,6 +292,10 @@ func (h *Hub) answerSFUOffer(sfuRoom *sfu.Room, event *Event) {
 	if err != nil {
 		slog.Error("failed to initialize sfu peer", "user_id", event.SenderID, "error", err)
 		return
+	}
+	// Before the offer is applied, which is what lets its media start arriving.
+	if event.permissions != nil {
+		sfuRoom.Permit(peer, publishableKinds(*event.permissions))
 	}
 	if sdpPayload.Streams != nil {
 		peer.DeclareStreams(sdpPayload.Streams)

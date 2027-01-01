@@ -40,6 +40,12 @@ type MemberRemover interface {
 	RemoveMember(roomID, userID string, reason ws.RemovalReason)
 }
 
+// PermissionNotifier passes a member's new role on to the room they may be in right
+// now. The WebSocket hub satisfies it.
+type PermissionNotifier interface {
+	PermissionsChanged(roomID, userID string, role domain.Role, permissions domain.Permissions)
+}
+
 // maxAdminRoomDeletes bounds one bulk delete request.
 const maxAdminRoomDeletes = 500
 
@@ -48,6 +54,7 @@ type RoomHandler struct {
 	activity    ActivitySource
 	closer      RoomCloser
 	remover     MemberRemover
+	notifier    PermissionNotifier
 }
 
 func NewRoomHandler(roomService room.RoomService) *RoomHandler {
@@ -70,6 +77,12 @@ func (h *RoomHandler) SetRoomCloser(c RoomCloser) {
 // the room. Optional: without it they stay connected until they disconnect.
 func (h *RoomHandler) SetMemberRemover(m MemberRemover) {
 	h.remover = m
+}
+
+// SetPermissionNotifier lets a role change take effect on someone already in the
+// room. Optional: without it a call they are in carries on as it was.
+func (h *RoomHandler) SetPermissionNotifier(n PermissionNotifier) {
+	h.notifier = n
 }
 
 func (h *RoomHandler) removeMember(roomID, userID string, reason ws.RemovalReason) {
@@ -244,6 +257,9 @@ func (h *RoomHandler) AssignRole(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if h.notifier != nil {
+		h.notifier.PermissionsChanged(roomID, targetUserID, updated.Role, updated.Permissions)
+	}
 	respond.WriteJSON(w, http.StatusOK, updated)
 }
 

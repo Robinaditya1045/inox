@@ -4,9 +4,11 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -43,8 +45,8 @@ func (m *mockRoomService) KickMember(ctx context.Context, roomID, requesterID, t
 	return nil
 }
 
-func (m *mockRoomService) CheckPlaybackPermission(ctx context.Context, roomID, userID string) error {
-	return nil
+func (m *mockRoomService) MemberPermissions(ctx context.Context, roomID, userID string) (domain.Permissions, error) {
+	return domain.Permissions{}, nil
 }
 
 func (m *mockRoomService) ListRooms(ctx context.Context, userID string) ([]*domain.Room, error) {
@@ -332,5 +334,40 @@ func TestKickAndLeaveDisconnectTheMember(t *testing.T) {
 	h.KickMember(rec, memberRequest("DELETE", "/", roomA, "bob", "alice"))
 	if rec.Code != http.StatusForbidden || len(refused.removed) != 0 {
 		t.Fatalf("refused kick: status %d, removed %v; want 403 and nobody disconnected", rec.Code, refused.removed)
+	}
+}
+
+type fakePermissionNotifier struct{ changes []string }
+
+func (f *fakePermissionNotifier) PermissionsChanged(roomID, userID string, role domain.Role, _ domain.Permissions) {
+	f.changes = append(f.changes, roomID+"/"+userID+"/"+string(role))
+}
+
+// roleRefusingService refuses every role change, as for a member without the right.
+type roleRefusingService struct{ mockRoomService }
+
+func (s *roleRefusingService) AssignRole(context.Context, string, string, string, domain.Role, *domain.Permissions) (*domain.RoomMember, error) {
+	return nil, room.ErrPermissionDenied
+}
+
+// Someone already in the room, and perhaps talking, has to feel a role change at
+// once; one that was refused must change nothing.
+func TestAssignRoleTellsTheRoom(t *testing.T) {
+	assign := func(svc room.RoomService) (int, []string) {
+		notifier := &fakePermissionNotifier{}
+		h := handler.NewRoomHandler(svc)
+		h.SetPermissionNotifier(notifier)
+		req := memberRequest("PUT", "/", roomA, "bob", "alice")
+		req.Body = io.NopCloser(strings.NewReader(`{"role":"guest"}`))
+		rec := httptest.NewRecorder()
+		h.AssignRole(rec, req)
+		return rec.Code, notifier.changes
+	}
+
+	if code, changes := assign(&mockRoomService{}); code != http.StatusOK || !slices.Equal(changes, []string{roomA + "/bob/guest"}) {
+		t.Errorf("role change: status %d, told the room %v", code, changes)
+	}
+	if code, changes := assign(&roleRefusingService{}); code != http.StatusForbidden || len(changes) != 0 {
+		t.Errorf("refused role change: status %d, told the room %v; want 403 and nothing", code, changes)
 	}
 }

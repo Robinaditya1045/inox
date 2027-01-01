@@ -81,6 +81,10 @@ type Hub struct {
 	// handlers into the loop, which disconnects them (see RemoveMember).
 	removeRequests chan memberRemoval
 
+	// permissionChanges carries members' new permissions from HTTP handlers into the
+	// loop, which passes them on and applies them (see PermissionsChanged).
+	permissionChanges chan *Event
+
 	// remoteEvents carries events that arrived over the Redis event bus into the
 	// loop. The bus reads each room's channel on a goroutine of its own, and
 	// delivering an event means walking h.rooms.
@@ -110,6 +114,7 @@ func NewHub() *Hub {
 		activityRequests:  make(chan chan map[string]domain.RoomActivity),
 		closeRequests:     make(chan string, 64),
 		removeRequests:    make(chan memberRemoval, 64),
+		permissionChanges: make(chan *Event, 64),
 		remoteEvents:      make(chan *Event, 256),
 		inspectRequests:   make(chan chan []observability.RoomTelemetry),
 		voiceInvites:      make(map[string]map[voiceInvitePair]time.Time),
@@ -231,6 +236,9 @@ func (h *Hub) Run() {
 
 		case removal := <-h.removeRequests:
 			h.dispatchEvent(removalEvent(removal))
+
+		case event := <-h.permissionChanges:
+			h.dispatchEvent(event)
 
 		case event := <-h.remoteEvents:
 			h.dispatchLocal(event)

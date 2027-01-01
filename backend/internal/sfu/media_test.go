@@ -369,6 +369,40 @@ func TestRoomTellsCamerasFromScreenShares(t *testing.T) {
 	}, "alice's camera to go off while her screen share carries on")
 }
 
+// The browser hides what its user may not publish, but anyone can write a client.
+func TestRoomForwardsOnlyWhatAPeerMayPublish(t *testing.T) {
+	room := sfu.NewRoom("permit-room", nil, nil)
+	defer room.Close()
+
+	alice := joinCall(t, room, "user-alice")
+	room.Permit(alice.peer, map[string]bool{sfu.KindMic: true, sfu.KindCamera: true})
+	alice.publishMicrophone(t)
+	bob := joinCall(t, room, "user-bob")
+	bob.publishMicrophone(t)
+	alice.awaitMedia(t, sfu.TrackName(sfu.KindMic, "user-bob"))
+	bob.awaitMedia(t, sfu.TrackName(sfu.KindMic, "user-alice"))
+
+	// The screen goes first, so by the time the camera gets through it has had
+	// its chance.
+	alice.publishVideo(t, sfu.KindScreen)
+	alice.publishVideo(t, sfu.KindCamera)
+	bob.awaitMedia(t, sfu.TrackName(sfu.KindCamera, "user-alice"))
+	awaitPeerState(t, room, "user-alice", func(s sfu.PeerState) bool {
+		return s.IsCameraOn && !s.IsScreenSharing
+	}, "alice's camera, and not the screen she may not share")
+	bob.receivedMu.Lock()
+	if bob.received[sfu.TrackName(sfu.KindScreen, "user-alice")] {
+		t.Error("bob was sent a screen alice may not share")
+	}
+	bob.receivedMu.Unlock()
+
+	// Taking the camera away stops it mid-call, and leaves the rest of the call up.
+	room.Permit(alice.peer, map[string]bool{sfu.KindMic: true})
+	awaitPeerState(t, room, "user-alice", func(s sfu.PeerState) bool {
+		return !s.IsCameraOn
+	}, "alice's camera to be taken down")
+}
+
 // Header extensions belong to the connection they were negotiated on. A browser
 // labels its video with the MID of its own m-line, and a viewer handed that label
 // files the packets under whichever m-line of theirs has the same number, or drops

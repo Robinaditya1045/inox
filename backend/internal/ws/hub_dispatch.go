@@ -14,15 +14,13 @@ import (
 )
 
 func (h *Hub) dispatchEvent(event *Event) {
-	if h.sfuManager != nil && event.SenderID != "" && isSFUSignal(event.Type) {
-		h.handleSFUSignaling(event)
+	if event.refused {
+		h.answerRefusal(event)
 		return
 	}
 
-	if event.refused {
-		if h.rooms[event.RoomID][event.From] {
-			h.sendToClient(event.From, h.playbackSyncEvent(event.From, false))
-		}
+	if h.sfuManager != nil && event.SenderID != "" && isSFUSignal(event.Type) {
+		h.handleSFUSignaling(event)
 		return
 	}
 
@@ -93,6 +91,9 @@ func (h *Hub) dispatchLocal(event *Event) {
 	if event.Type == EventRemovedFromRoom {
 		h.removeMemberLocal(event)
 		return
+	}
+	if event.Type == EventPermissionsChanged {
+		h.applyPermissions(event)
 	}
 
 	// Live sync events are folded into room state before fan-out. A position report

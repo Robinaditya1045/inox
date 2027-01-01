@@ -1,5 +1,5 @@
 import type { RemoteTrackKind } from "./rtc";
-import type { RoomRole } from "./room";
+import type { RoomPermissions, RoomRole } from "./room";
 
 export type WSEventType =
   | "JOIN_ROOM"
@@ -31,6 +31,7 @@ export type WSEventType =
   | "ROOM_CLOSED"
   | "PRESENCE"
   | "REMOVED_FROM_ROOM"
+  | "PERMISSIONS_CHANGED"
   | "VOICE_INVITE"
   | "VOICE_INVITE_REPLY"
   | "ERROR";
@@ -73,6 +74,26 @@ export interface WSPresencePayload {
 export interface WSRemovedFromRoomPayload {
   /** "left" when they left from another tab. */
   reason: "kicked" | "left";
+}
+
+/**
+ * PERMISSIONS_CHANGED: this user's role was just changed. Sent only to them, in
+ * every tab they have the room open in.
+ */
+export interface WSPermissionsChangedPayload {
+  role: RoomRole;
+  permissions: RoomPermissions;
+}
+
+/** SFU_LEAVE from the server: why this tab is no longer in voice. */
+export interface WSSfuLeavePayload {
+  /** "moved" when they joined from another tab. */
+  reason?: "moved" | "not_allowed";
+}
+
+/** ERROR: something this client sent went no further. */
+export interface WSErrorPayload {
+  refused?: WSEventType;
 }
 
 /**

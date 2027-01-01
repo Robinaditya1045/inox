@@ -160,9 +160,9 @@ func TestRoomCreationAndRBACWorkflow(t *testing.T) {
 	}
 
 	// 3. Verify Viewer Cannot Pause Video
-	err = service.CheckPlaybackPermission(ctx, rm.ID, viewerID)
-	if !errors.Is(err, room.ErrPermissionDenied) {
-		t.Errorf("expected ErrPermissionDenied when viewer tries to pause video, got %v", err)
+	perms, err := service.MemberPermissions(ctx, rm.ID, viewerID)
+	if err != nil || perms.CanControlPlayback {
+		t.Errorf("expected a viewer without playback control, got %+v (err %v)", perms, err)
 	}
 
 	// 4. Room Owner Grants Viewer Permission to Control Playback
@@ -178,9 +178,12 @@ func TestRoomCreationAndRBACWorkflow(t *testing.T) {
 	}
 
 	// 5. Verify Viewer Can Now Control Playback
-	err = service.CheckPlaybackPermission(ctx, rm.ID, viewerID)
-	if err != nil {
-		t.Errorf("expected playback check to pass after permission update, got %v", err)
+	perms, err = service.MemberPermissions(ctx, rm.ID, viewerID)
+	if err != nil || !perms.CanControlPlayback {
+		t.Errorf("expected playback control after the permission update, got %+v (err %v)", perms, err)
+	}
+	if _, err := service.MemberPermissions(ctx, rm.ID, "stranger"); !errors.Is(err, room.ErrMemberNotFound) {
+		t.Errorf("expected ErrMemberNotFound for someone outside the room, got %v", err)
 	}
 
 	// 6. Test Privilege Escalation Prevention: Viewer attempts to demote Room Owner

@@ -19,7 +19,9 @@ import {
 import { rtcService } from "../services/rtc/rtc.service";
 import type {
   WSSfuAnswerPayload,
+  WSPermissionsChangedPayload,
   WSSfuIcePayload,
+  WSSfuLeavePayload,
   WSSfuOfferPayload,
   WSSfuPeer,
   WSSfuPeersPayload,
@@ -138,6 +140,20 @@ export const RTCProvider: React.FC<RTCProviderProps> = ({ children }) => {
     setLocalAudioStream(null);
   }, []);
 
+  // For every way a camera or share can end other than the call ending: the
+  // button, the browser's own controls, and losing the permission. Each does
+  // nothing when there is none.
+  const endCamera = useCallback(() => {
+    rtcService.stopCamera();
+    setIsCameraOn(false);
+    setLocalCameraStream(null);
+  }, []);
+  const endScreenShare = useCallback(() => {
+    rtcService.stopScreenShare();
+    setIsScreenSharing(false);
+    setLocalScreenStream(null);
+  }, []);
+
   const dismissInviteToasts = useCallback(() => {
     inviteToastsRef.current.forEach((id) => dismiss(id));
     inviteToastsRef.current.clear();
@@ -210,16 +226,35 @@ export const RTCProvider: React.FC<RTCProviderProps> = ({ children }) => {
       });
     });
 
-    // The server holds one call per person, so joining from a second tab ends
-    // this one. Closing it here matters as much as saying so: left open, its
-    // next ICE restart would offer again and take the call back.
-    const unsubLeave = subscribe("SFU_LEAVE", () => {
+    // The server ends this tab's call when the same person joins from another,
+    // since it holds one per person, and when they may no longer speak here.
+    // Closing it on this side matters as much as saying so: left open, its next
+    // ICE restart would offer again.
+    const unsubLeave = subscribe("SFU_LEAVE", (msg) => {
       if (!isConnectedRef.current) return;
       teardown(false);
-      toast({
-        title: "Voice moved",
-        description: "You joined voice from another tab or device.",
-      });
+      const payload = msg.payload as WSSfuLeavePayload | undefined;
+      toast(
+        payload?.reason === "not_allowed"
+          ? {
+              title: "You've left voice",
+              description: "You can't speak in this room right now.",
+            }
+          : {
+              title: "Voice moved",
+              description: "You joined voice from another tab or device.",
+            },
+      );
+    });
+
+    // The server has already stopped passing these on. This is so the camera's
+    // light goes off and nobody thinks they are still being seen.
+    const unsubPermissions = subscribe("PERMISSIONS_CHANGED", (msg) => {
+      if (msg.room_id && msg.room_id !== roomId) return;
+      const change = msg.payload as WSPermissionsChangedPayload | undefined;
+      if (!change?.permissions) return;
+      if (!change.permissions.can_stream_video) endCamera();
+      if (!change.permissions.can_share_screen) endScreenShare();
     });
 
     return () => {
@@ -228,8 +263,9 @@ export const RTCProvider: React.FC<RTCProviderProps> = ({ children }) => {
       unsubIce();
       unsubPeers();
       unsubLeave();
+      unsubPermissions();
     };
-  }, [roomId, subscribe, teardown, toast]);
+  }, [roomId, subscribe, teardown, toast, endCamera, endScreenShare]);
 
   useEffect(() => {
     if (isSocketOpen) rtcService.resendPendingOffer();
@@ -465,9 +501,7 @@ export const RTCProvider: React.FC<RTCProviderProps> = ({ children }) => {
     if (!isConnectedRef.current || isCameraStartingRef.current) return;
 
     if (isCameraOn) {
-      rtcService.stopCamera();
-      setIsCameraOn(false);
-      setLocalCameraStream(null);
+      endCamera();
       return;
     }
 
@@ -480,11 +514,7 @@ export const RTCProvider: React.FC<RTCProviderProps> = ({ children }) => {
 
       // A camera can go without the button being pressed: unplugged, or its
       // permission revoked mid-call. Either has to unwind the same state.
-      stream.getVideoTracks()[0].addEventListener("ended", () => {
-        rtcService.stopCamera();
-        setIsCameraOn(false);
-        setLocalCameraStream(null);
-      });
+      stream.getVideoTracks()[0].addEventListener("ended", endCamera);
     } catch (err) {
       logger.error("RTCProvider: Failed to start camera", { err });
       toast({
@@ -495,7 +525,7 @@ export const RTCProvider: React.FC<RTCProviderProps> = ({ children }) => {
     } finally {
       isCameraStartingRef.current = false;
     }
-  }, [permissions.can_stream_video, isCameraOn, toast]);
+  }, [permissions.can_stream_video, isCameraOn, toast, endCamera]);
 
   const toggleScreenShare = useCallback(async () => {
     if (!permissions.can_share_screen) {
@@ -505,9 +535,7 @@ export const RTCProvider: React.FC<RTCProviderProps> = ({ children }) => {
     if (!isConnectedRef.current) return;
 
     if (isScreenSharing) {
-      rtcService.stopScreenShare();
-      setIsScreenSharing(false);
-      setLocalScreenStream(null);
+      endScreenShare();
       return;
     }
 
@@ -518,15 +546,11 @@ export const RTCProvider: React.FC<RTCProviderProps> = ({ children }) => {
 
       // Ending the share from the browser's own "Stop sharing" bar has to unwind
       // the same state the button does.
-      stream.getVideoTracks()[0].addEventListener("ended", () => {
-        rtcService.stopScreenShare();
-        setIsScreenSharing(false);
-        setLocalScreenStream(null);
-      });
+      stream.getVideoTracks()[0].addEventListener("ended", endScreenShare);
     } catch (err) {
       logger.error("RTCProvider: Screen share failed or cancelled", { err });
     }
-  }, [permissions.can_share_screen, isScreenSharing]);
+  }, [permissions.can_share_screen, isScreenSharing, endScreenShare]);
 
   const inCall =
     connectionState === "connected" || connectionState === "connecting";

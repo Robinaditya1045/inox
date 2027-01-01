@@ -26,7 +26,7 @@ type RoomService interface {
 	GetRoomAndMember(ctx context.Context, roomID, userID string) (*domain.Room, *domain.RoomMember, error)
 	AssignRole(ctx context.Context, roomID, requesterID, targetUserID string, newRole domain.Role, customPerms *domain.Permissions) (*domain.RoomMember, error)
 	KickMember(ctx context.Context, roomID, requesterID, targetUserID string) error
-	CheckPlaybackPermission(ctx context.Context, roomID, userID string) error
+	MemberPermissions(ctx context.Context, roomID, userID string) (domain.Permissions, error)
 	ListRooms(ctx context.Context, userID string) ([]*domain.Room, error)
 	InviteUserByUsername(ctx context.Context, roomID, inviterID, inviteeUsername string) (*domain.RoomInvitation, error)
 	ListUserPendingInvitations(ctx context.Context, userID string) ([]*domain.RoomInvitation, error)
@@ -204,16 +204,13 @@ func (s *roomService) KickMember(ctx context.Context, roomID, requesterID, targe
 	return nil
 }
 
-// CheckPlaybackPermission verifies if a user is permitted to pause, play, or seek video playback.
-func (s *roomService) CheckPlaybackPermission(ctx context.Context, roomID, userID string) error {
+// MemberPermissions reports what a member may do in a room right now.
+func (s *roomService) MemberPermissions(ctx context.Context, roomID, userID string) (domain.Permissions, error) {
 	member, err := s.repo.GetMember(ctx, roomID, userID)
 	if err != nil {
-		return err
+		return domain.Permissions{}, err
 	}
-	if !member.Permissions.CanControlPlayback {
-		return ErrPermissionDenied
-	}
-	return nil
+	return member.Permissions, nil
 }
 
 // ListRooms retrieves all public rooms and private rooms where the user is an owner or member.

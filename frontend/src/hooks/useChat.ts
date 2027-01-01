@@ -1,9 +1,10 @@
 import { useState, useEffect, useCallback } from "react";
 import { useRoomSocket } from "./useRoomSocket";
 import { usePermissions } from "./usePermissions";
+import { useToast } from "./useToast";
 import { chatService } from "../services/chat/chat.service";
 import type { ChatMessage } from "../types/chat";
-import type { WSChatPayload } from "../types/ws";
+import type { WSChatPayload, WSErrorPayload } from "../types/ws";
 import { logger } from "../utils/logger";
 
 export interface UseChatReturn {
@@ -20,6 +21,7 @@ export const useChat = (roomId: string | undefined): UseChatReturn => {
 
   const { send, subscribe } = useRoomSocket();
   const permissions = usePermissions();
+  const { toast } = useToast();
 
   // Load historical messages via REST API when room changes
   useEffect(() => {
@@ -91,6 +93,22 @@ export const useChat = (roomId: string | undefined): UseChatReturn => {
       unsubscribe();
     };
   }, [roomId, subscribe]);
+
+  // A message shows up here only once the server sends it back, so one it refused
+  // would otherwise just vanish from the input box.
+  useEffect(
+    () =>
+      subscribe("ERROR", (msg) => {
+        const payload = msg.payload as WSErrorPayload | undefined;
+        if (payload?.refused !== "CHAT_MESSAGE") return;
+        toast({
+          title: "Message not sent",
+          description: "You can't send messages in this room right now.",
+          tone: "danger",
+        });
+      }),
+    [subscribe, toast],
+  );
 
   const sendMessage = useCallback(
     (text: string) => {

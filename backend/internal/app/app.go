@@ -105,6 +105,7 @@ func (a *App) Run() error {
 	roomHandler.SetActivitySource(hub)
 	roomHandler.SetRoomCloser(hub)
 	roomHandler.SetMemberRemover(hub)
+	roomHandler.SetPermissionNotifier(hub)
 	wsHandler := handler.NewWSHandler(hub)
 	chatHandler := handler.NewChatHandler(chatService)
 	adminHandler := handler.NewAdminHandler(telemetryHub)

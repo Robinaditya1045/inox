@@ -15,6 +15,7 @@ import type {
   CreateRoomRequest,
   RoomRole,
   RoomInvitation,
+  WSPermissionsChangedPayload,
   WSPresencePayload,
   WSPresenceUser,
 } from "../types";
@@ -112,6 +113,34 @@ export const RoomProvider: React.FC<RoomProviderProps> = ({ children }) => {
       if (refreshTimer) clearTimeout(refreshTimer);
     };
   }, [refreshMembers]);
+
+  // A role change takes effect on the server at once, so the controls it gives or
+  // takes away have to follow without waiting for the room to be read again.
+  useEffect(
+    () =>
+      wsService.on("PERMISSIONS_CHANGED", (msg) => {
+        const change = msg.payload as WSPermissionsChangedPayload | undefined;
+        const userId = user?.id;
+        if (!change?.permissions || !userId) return;
+        setActiveRoom((current) =>
+          current && current.id === msg.room_id
+            ? {
+                ...current,
+                members: current.members?.map((member) =>
+                  member.user_id === userId
+                    ? {
+                        ...member,
+                        role: change.role,
+                        permissions: change.permissions,
+                      }
+                    : member,
+                ),
+              }
+            : current,
+        );
+      }),
+    [user?.id],
+  );
 
   // Null until the server has said who is here, so callers can tell "nobody
   // else is online" from "not known yet".

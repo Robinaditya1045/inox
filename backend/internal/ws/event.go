@@ -73,6 +73,11 @@ const (
 	// outlives the membership it was opened with.
 	EventRemovedFromRoom EventType = "REMOVED_FROM_ROOM"
 
+	// PERMISSIONS_CHANGED tells someone that their role in the room, and so what
+	// they may do there, was just changed. Every process also applies it to the
+	// call they are in (see applyPermissions).
+	EventPermissionsChanged EventType = "PERMISSIONS_CHANGED"
+
 	// VOICE_INVITE asks one person in the room (TargetID) to join the sender in
 	// voice; VOICE_INVITE_REPLY carries their answer back to the inviter. Both are
 	// relayed only to their target (see admitVoiceInvite).
@@ -86,6 +91,14 @@ type RemovalReason string
 const (
 	RemovalKicked RemovalReason = "kicked"
 	RemovalLeft   RemovalReason = "left"
+)
+
+// CallEndReason says why the server ended, or would not start, a voice call.
+type CallEndReason string
+
+const (
+	CallMoved      CallEndReason = "moved"       // joined from another tab
+	CallNotAllowed CallEndReason = "not_allowed" // may not speak in this room
 )
 
 // Event represents a standardized real-time message exchanged over WebSocket connections.
@@ -106,9 +119,12 @@ type Event struct {
 	// call is set on signaling the SFU produced, and is the call it belongs to.
 	call *sfu.Peer
 
-	// refused marks a playback command its sender may not give (see
+	// refused marks something its sender has no permission for (see
 	// admitFromMember).
 	refused bool
+
+	// permissions is what the sender may do, on events that were checked for it.
+	permissions *domain.Permissions
 }
 
 // VideoControlPayload represents sync timestamp and media state for PLAY, PAUSE, SEEK, CHANGE_MEDIA, and SYNC_PLAYBACK events.
@@ -221,6 +237,22 @@ type PresenceUser struct {
 // RemovedFromRoomPayload carries why a REMOVED_FROM_ROOM notice was sent.
 type RemovedFromRoomPayload struct {
 	Reason RemovalReason `json:"reason"`
+}
+
+// PermissionsChangedPayload carries someone's new role and permissions.
+type PermissionsChangedPayload struct {
+	Role        domain.Role        `json:"role"`
+	Permissions domain.Permissions `json:"permissions"`
+}
+
+// SFULeavePayload says why the server sent SFU_LEAVE.
+type SFULeavePayload struct {
+	Reason CallEndReason `json:"reason"`
+}
+
+// ErrorPayload tells a client that something it sent went no further.
+type ErrorPayload struct {
+	Refused EventType `json:"refused"`
 }
 
 // VoiceInviteReplyPayload is an invitee's answer to a VOICE_INVITE. Letting the

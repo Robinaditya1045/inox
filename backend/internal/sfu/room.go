@@ -184,6 +184,31 @@ func (r *Room) GetPeer(userID string) (*Peer, error) {
 	return peer, nil
 }
 
+// Permit sets which kinds of media a peer may publish, and stops forwarding any it
+// is publishing already that is no longer among them. What a video is comes from
+// the browser's own word for it (see Peer.DeclareStreams), so a screen passed off
+// as a camera needs the camera permission instead.
+func (r *Room) Permit(peer *Peer, kinds map[string]bool) {
+	// Before looking at what is published: a track arriving meanwhile is then
+	// either found below or refused by dispatchRemoteTrack.
+	peer.setPermitted(kinds)
+
+	r.mu.RLock()
+	var revoked []*publication
+	if r.Peers[peer.UserID] == peer {
+		for _, pub := range r.tracks {
+			if pub.owner == peer.UserID && !kinds[pub.kind] {
+				revoked = append(revoked, pub)
+			}
+		}
+	}
+	r.mu.RUnlock()
+
+	for _, pub := range revoked {
+		r.removePublication(pub)
+	}
+}
+
 // SetMuted records a peer's self-reported microphone state and republishes the
 // roster when it changed.
 func (r *Room) SetMuted(userID string, muted bool) {
@@ -317,6 +342,11 @@ func (r *Room) dispatchRemoteTrack(publisher *Peer, remoteTrack *webrtc.TrackRem
 	}
 
 	r.mu.Lock()
+	if !publisher.mayPublish(kind) {
+		r.mu.Unlock()
+		slog.Warn("sfu refusing track its publisher may not send", "room_id", r.ID, "track", name)
+		return
+	}
 	r.tracks[name] = pub
 	subscribers := make([]*Peer, 0, len(r.Peers))
 	for uid, p := range r.Peers {

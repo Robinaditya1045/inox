@@ -11,25 +11,36 @@ import (
 	"github.com/inox/inox/backend/internal/ws"
 )
 
-// ownerControlsRoomService is a room where only "owner" may control playback.
-type ownerControlsRoomService struct{ room.RoomService }
+// rolesRoomService is a room whose members have the default permissions of the role
+// given here, or of a member.
+type rolesRoomService struct {
+	room.RoomService
+	roles map[string]domain.Role
+}
 
-func (ownerControlsRoomService) GetRoomAndMember(_ context.Context, roomID, userID string) (*domain.Room, *domain.RoomMember, error) {
+func (s rolesRoomService) GetRoomAndMember(_ context.Context, roomID, userID string) (*domain.Room, *domain.RoomMember, error) {
 	return &domain.Room{ID: roomID}, &domain.RoomMember{RoomID: roomID, UserID: userID}, nil
 }
 
-func (ownerControlsRoomService) GetRoomByID(_ context.Context, roomID string) (*domain.Room, error) {
+func (s rolesRoomService) GetRoomByID(_ context.Context, roomID string) (*domain.Room, error) {
 	return &domain.Room{ID: roomID, CurrentMediaURL: "https://cdn.test/film.mp4"}, nil
 }
 
-func (ownerControlsRoomService) UpdateRoomMediaURL(context.Context, string, string) error { return nil }
+func (s rolesRoomService) UpdateRoomMediaURL(context.Context, string, string) error { return nil }
 
-func (ownerControlsRoomService) CheckPlaybackPermission(_ context.Context, _, userID string) error {
-	if userID != "owner" {
-		return room.ErrPermissionDenied
+func (s rolesRoomService) MemberPermissions(_ context.Context, _, userID string) (domain.Permissions, error) {
+	role, ok := s.roles[userID]
+	if !ok {
+		role = domain.RoleMember
 	}
-	return nil
+	permissions := domain.DefaultPermissionsForRole(role)
+	if userID == "silenced" {
+		permissions.CanSendMessages = false
+	}
+	return permissions, nil
 }
+
+var ownedRoom = rolesRoomService{roles: map[string]domain.Role{"owner": domain.RoleOwner, "guest": domain.RoleGuest}}
 
 // expectNextIsChat fails unless the very next event is the chat message sent
 // after everything that should have been refused. Events from one connection are
@@ -44,7 +55,7 @@ func expectNextIsChat(t *testing.T, ch <-chan []byte) {
 
 func TestOnlyMembersWithPlaybackControlCanDriveTheRoom(t *testing.T) {
 	hub := ws.NewHub()
-	hub.SetRoomService(ownerControlsRoomService{})
+	hub.SetRoomService(ownedRoom)
 	go hub.Run()
 	defer hub.Shutdown()
 
@@ -87,7 +98,7 @@ func TestOnlyMembersWithPlaybackControlCanDriveTheRoom(t *testing.T) {
 // without any permission at all.
 func TestMembersCannotSendTheServersOwnEvents(t *testing.T) {
 	hub := ws.NewHub()
-	hub.SetRoomService(ownerControlsRoomService{})
+	hub.SetRoomService(ownedRoom)
 	go hub.Run()
 	defer hub.Shutdown()
 
@@ -98,7 +109,7 @@ func TestMembersCannotSendTheServersOwnEvents(t *testing.T) {
 	for _, typ := range []ws.EventType{
 		ws.EventRoomClosed, ws.EventRemovedFromRoom, ws.EventSyncPlayback, ws.EventQueueState,
 		ws.EventLiveLeader, ws.EventLiveStatus, ws.EventPresence, ws.EventSFUPeers,
-		ws.EventJoinRoom, ws.EventLeaveRoom, ws.EventError, "MADE_UP",
+		ws.EventJoinRoom, ws.EventLeaveRoom, ws.EventError, ws.EventPermissionsChanged, "MADE_UP",
 	} {
 		viewer.send(t, typ, "owner", map[string]any{"media_url": "https://cdn.test/other.mp4", "leader_id": "viewer"})
 	}
@@ -137,5 +148,32 @@ func TestChangeMediaSaysWhetherTheNewMediaIsLive(t *testing.T) {
 	// What the sender claims does not count.
 	if kind := kindAfter(ws.VideoControlPayload{MediaURL: "https://cdn.test/film.mp4", Kind: "live"}); kind != string(domain.MediaKindVOD) {
 		t.Errorf("switching to a film said kind %q, want vod", kind)
+	}
+}
+
+func TestChatTakesThePermissionToSendMessages(t *testing.T) {
+	hub := ws.NewHub()
+	hub.SetRoomService(ownedRoom)
+	go hub.Run()
+	defer hub.Shutdown()
+
+	owner := openTab(t, hub, "room-chat", "owner")
+	silenced := openTab(t, hub, "room-chat", "silenced")
+	awaitPresence(t, owner.events, "owner", "silenced")
+
+	silenced.send(t, ws.EventChatMessage, "", ws.ChatPayload{Message: "let me in"})
+	// They are told, since the message has already left their input box.
+	var refusal ws.ErrorPayload
+	if err := json.Unmarshal(awaitEvent(t, silenced.events, ws.EventError, 2*time.Second).Payload, &refusal); err != nil {
+		t.Fatal(err)
+	}
+	if refusal.Refused != ws.EventChatMessage {
+		t.Errorf("refused %q, want CHAT_MESSAGE", refusal.Refused)
+	}
+
+	owner.send(t, ws.EventChatMessage, "", ws.ChatPayload{Message: "hello"})
+	evt := readEventWithin(t, owner.events, 2*time.Second)
+	if evt.Type != ws.EventChatMessage || evt.SenderID != "owner" {
+		t.Fatalf("the first thing the room heard was %s from %s, want only the owner's message", evt.Type, evt.SenderID)
 	}
 }

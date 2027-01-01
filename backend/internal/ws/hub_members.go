@@ -1,13 +1,15 @@
 package ws
 
-// Disconnecting people from a room: when the room is deleted, or when a
-// member is kicked or leaves.
+// Changes to who is in a room and what they may do there, made over HTTP:
+// disconnecting people when the room is deleted or when a member is kicked or
+// leaves, and applying new permissions.
 
 import (
 	"encoding/json"
 	"log/slog"
 	"time"
 
+	"github.com/inox/inox/backend/internal/domain"
 	"github.com/inox/inox/backend/internal/observability"
 )
 
@@ -99,5 +101,31 @@ func (h *Hub) removeMemberLocal(event *Event) {
 		default:
 		}
 		h.unregisterClient(client)
+	}
+}
+
+// PermissionsChanged applies a member's new role to what they are doing in the
+// room right now, and tells their browser. Safe to call from any goroutine.
+// Without it someone just stopped from speaking talks on until they rejoin: the
+// rest of what they send is checked as they send it, but a call is not.
+func (h *Hub) PermissionsChanged(roomID, userID string, role domain.Role, permissions domain.Permissions) {
+	payload, err := json.Marshal(PermissionsChangedPayload{Role: role, Permissions: permissions})
+	if err != nil {
+		slog.Error("failed to marshal permissions change", "error", err)
+		return
+	}
+	// A server event, so with the Redis event bus it reaches the process the
+	// member's call is on.
+	event := &Event{
+		Type:      EventPermissionsChanged,
+		RoomID:    roomID,
+		TargetID:  userID,
+		Payload:   payload,
+		Timestamp: time.Now().UnixMilli(),
+	}
+	select {
+	case h.permissionChanges <- event:
+	default:
+		slog.Warn("dropped permissions change; hub queue full", "room_id", roomID, "user_id", userID)
 	}
 }
