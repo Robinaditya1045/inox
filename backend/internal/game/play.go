@@ -73,7 +73,7 @@ func (t *Table) deal(now time.Time) {
 	if err != nil {
 		panic(err) // the table is broken: see Floor for what happens then
 	}
-	t.NextHand, t.HandStarted = time.Time{}, now
+	t.NextHand, t.HandStarted, t.Cancelled = time.Time{}, now, 0
 	t.Number++
 	t.moved(h, now)
 }
@@ -107,6 +107,7 @@ func (t *Table) Act(user string, hand, turn int, a poker.Action, now time.Time) 
 
 // Show turns up a hand its player didn't have to show.
 func (t *Table) Show(user string, hand int, now time.Time) error {
+	now = t.clock(now)
 	t.touch(user, now)
 	if hand != t.Number || t.Hand == nil {
 		return errStale
@@ -237,13 +238,4 @@ func (t *Table) oneHasEverything() bool {
 		}
 	}
 	return !t.Settings.Rebuys && with == 1
-}
-
-// Cancel forgets the hand being played. Everyone has the chips they had before it.
-func (t *Table) Cancel() {
-	if !t.playing() {
-		return
-	}
-	t.Hand = nil
-	t.clearLeaving()
 }

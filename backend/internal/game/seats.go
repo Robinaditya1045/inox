@@ -14,6 +14,7 @@ const AnySeat = -1
 // sit. At a running table they either post a big blind to join the next hand, or wait for
 // it to reach them.
 func (t *Table) Sit(user string, seat int, post bool, now time.Time) error {
+	now = t.clock(now)
 	t.touch(user, now)
 	v := t.people[user]
 	switch {
@@ -33,8 +34,8 @@ func (t *Table) Sit(user string, seat int, post bool, now time.Time) error {
 		t.Seats[at].Leaving = false // they changed their mind before the hand was over
 		return nil
 	}
+	t.unask(user) // this answers or replaces it
 	if t.Settings.Approve && !runsTables(v.role) && !slices.Contains(t.Approved, user) {
-		t.unask(user)
 		t.Asking = append(t.Asking, Ask{Person: v.Person, Seat: seat, Posts: post})
 		return nil
 	}
@@ -71,6 +72,7 @@ func (t *Table) take(p Person, seat int, post bool, now time.Time) error {
 // Stand is somebody getting up, or off the waiting list. In the middle of a hand they
 // fold, and their seat is free once it is over.
 func (t *Table) Stand(user string, now time.Time) error {
+	now = t.clock(now)
 	t.touch(user, now)
 	if t.unqueue(user) || t.unask(user) {
 		return nil
@@ -96,6 +98,7 @@ func (t *Table) leave(at int, now time.Time) {
 
 // SitOut stops dealing somebody in, or starts again. A hand they are in goes on.
 func (t *Table) SitOut(user string, out, post bool, now time.Time) error {
+	now = t.clock(now)
 	t.touch(user, now)
 	at := t.seatOf(user)
 	if at < 0 {
@@ -107,6 +110,7 @@ func (t *Table) SitOut(user string, out, post bool, now time.Time) error {
 
 // TopUp brings somebody back up to the starting chips, after the hand if they are in one.
 func (t *Table) TopUp(user string, now time.Time) error {
+	now = t.clock(now)
 	t.touch(user, now)
 	at := t.seatOf(user)
 	switch {

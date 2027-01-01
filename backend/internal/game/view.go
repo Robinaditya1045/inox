@@ -1,6 +1,7 @@
 package game
 
 import (
+	"slices"
 	"time"
 
 	"github.com/inox/inox/backend/internal/domain"
@@ -132,6 +133,7 @@ type MyState struct {
 
 // View is the table as somebody may see it.
 func (t *Table) View(user string, now time.Time) State {
+	real := now
 	now = t.clock(now)
 	s := State{
 		ID: t.ID, Name: t.Name, Settings: t.Settings, Next: t.Next, Running: t.Running, Ending: t.Ending,
@@ -170,6 +172,14 @@ func (t *Table) View(user string, now time.Time) State {
 		}
 	}
 
+	if t.frozen() {
+		s.Frozen = &Frozen{Left: left(t.back, real), Missing: []string{}}
+		for _, seat := range t.Seats {
+			if seat != nil && t.missing(seat.ID) && slices.Contains(t.Awaited, seat.ID) {
+				s.Frozen.Missing = append(s.Frozen.Missing, seat.Name)
+			}
+		}
+	}
 	if t.Hand != nil {
 		s.Hand = t.handState(t.dealtSeat(user))
 	}

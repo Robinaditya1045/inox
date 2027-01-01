@@ -84,6 +84,13 @@ func (e *evening) wait(d time.Duration) {
 	e.t.Fatal("time stands still")
 }
 
+// Host also does what that makes due, as Floor does after every message.
+func (e *evening) Host(user string, c HostCommand, now time.Time) error {
+	err := e.Table.Host(user, c, now)
+	e.Advance(now)
+	return err
+}
+
 // turn is whose turn it is, or nobody's.
 func (e *evening) turn() string {
 	if !e.playing() || e.Hand.Turn == poker.Nobody {
@@ -199,8 +206,8 @@ func TestSittingDown(t *testing.T) {
 
 func TestWhoMayDoWhat(t *testing.T) {
 	e := newEvening(t, Defaults(), "robin", "asha", "mei", "tom", "ana")
-	e.SetRole("asha", domain.RoleModerator, e.now)
-	e.SetRole("tom", domain.RoleGuest, e.now)
+	e.SetRole("asha", domain.RoleModerator)
+	e.SetRole("tom", domain.RoleGuest)
 	e.refused(e.Sit("tom", 0, false, e.now), "guest")
 	e.ok(e.Sit("mei", 0, false, e.now))
 	e.ok(e.Sit("asha", 1, false, e.now))
@@ -282,6 +289,19 @@ func TestApproval(t *testing.T) {
 	e.ok(e.Host("robin", HostCommand{Do: "decline", User: "asha"}, e.now))
 	if len(e.Asking) != 0 || len(e.seated()) != 2 {
 		t.Errorf("asking %+v, seated %v", e.Asking, e.seated())
+	}
+}
+
+func TestSittingDownAnswersYourOwnQuestion(t *testing.T) {
+	s := Defaults()
+	s.Approve = true
+	e := newEvening(t, s, "robin", "asha")
+	e.ok(e.Sit("asha", 1, false, e.now))
+	e.SetRole("asha", domain.RoleModerator) // who doesn't have to ask
+	e.ok(e.Sit("asha", 2, false, e.now))
+	e.refused(e.Host("robin", HostCommand{Do: "approve", User: "asha"}, e.now), "person")
+	if got := e.seated(); !slices.Equal(got, []string{"asha"}) || len(e.Asking) != 0 {
+		t.Errorf("seated %v, asking %+v", got, e.Asking)
 	}
 }
 
@@ -620,7 +640,7 @@ func TestPausingAndEnding(t *testing.T) {
 func TestAGuestFinishesTheHand(t *testing.T) {
 	e := dealt(t, Defaults(), "robin", "asha", "mei")
 	who := e.turn()
-	e.SetRole(who, domain.RoleGuest, e.now)
+	e.SetRole(who, domain.RoleGuest)
 	if e.turn() != who {
 		t.Fatal("they should finish the hand")
 	}
@@ -843,8 +863,20 @@ func randomEvening(t *testing.T, seed uint64) int {
 			_ = e.Change(next)
 		case roll < 99:
 			e.wait(time.Duration(rng.IntN(4000)) * time.Millisecond)
-		default:
+		case rng.IntN(3) > 0:
 			e.wait(time.Duration(rng.IntN(12)) * time.Minute)
+		case rng.IntN(4) == 0:
+			e.Cancel(e.now)
+		default:
+			e.restart(time.Duration(rng.IntN(300)) * time.Second)
+			for i, n := range names {
+				connected[n] = 0
+				if i == 0 || rng.IntN(5) > 0 {
+					connected[n] = 1
+					e.back(n)
+				}
+			}
+			e.SetRole("a", domain.RoleOwner)
 		}
 		e.Advance(e.now)
 		checkTable(t, e)

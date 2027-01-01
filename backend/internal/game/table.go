@@ -122,7 +122,9 @@ type Table struct {
 
 	Records []Record `json:"records"` // not yet in Postgres
 
-	// A table that was just loaded stands still until its players are back.
+	// A table that was just loaded stands still, since stopped, until the players who were
+	// there are back or there has been time enough for that.
+	Awaited       []string `json:"awaited,omitempty"`
 	stopped, back time.Time
 
 	people map[string]*visitor
@@ -198,6 +200,7 @@ func (t *Table) stack(user string) int {
 
 // Arrive is somebody connecting, in one more tab.
 func (t *Table) Arrive(p Person, role domain.Role, now time.Time) {
+	now = t.clock(now)
 	v := t.people[p.ID]
 	if v == nil {
 		v = &visitor{}
@@ -222,7 +225,7 @@ func (t *Table) Depart(user string, now time.Time) {
 	}
 	delete(t.people, user)
 	if at := t.seatOf(user); at >= 0 && t.Seats[at].Away.IsZero() {
-		t.Seats[at].Away = now
+		t.Seats[at].Away = t.clock(now)
 	}
 }
 
@@ -242,7 +245,7 @@ func (t *Table) touch(user string, now time.Time) {
 
 // SetRole is somebody's role in the room changing. A guest can't play, but finishes the
 // hand they are in.
-func (t *Table) SetRole(user string, role domain.Role, now time.Time) {
+func (t *Table) SetRole(user string, role domain.Role) {
 	if v := t.people[user]; v != nil {
 		v.role = role
 	}
@@ -262,6 +265,7 @@ func (t *Table) SetRole(user string, role domain.Role, now time.Time) {
 
 // Remove is somebody no longer being a member of the room. They fold.
 func (t *Table) Remove(user string, now time.Time) {
+	now = t.clock(now)
 	delete(t.people, user)
 	t.unqueue(user)
 	t.unask(user)
@@ -276,7 +280,8 @@ func (t *Table) Remove(user string, now time.Time) {
 
 // Close is the room being deleted. The hand being played never happened.
 func (t *Table) Close(now time.Time) {
-	t.Cancel()
+	now = t.clock(now)
+	t.Cancel(now)
 	if t.Session != nil {
 		t.endSession(now)
 	}
@@ -319,6 +324,7 @@ type HostCommand struct {
 
 // Host does what a host asks for. Pausing and ending wait for the hand to finish.
 func (t *Table) Host(user string, c HostCommand, now time.Time) error {
+	now = t.clock(now)
 	t.touch(user, now)
 	runs, standsIn := t.hosts(user)
 	switch c.Do {
@@ -338,7 +344,6 @@ func (t *Table) Host(user string, c HostCommand, now time.Time) error {
 			return refuse("players", "Two players have to be sitting here first.")
 		}
 		t.Running, t.Ending, t.NextHand = true, false, now
-		t.Advance(now)
 	case "pause":
 		t.Running = false
 	case "end":
@@ -413,7 +418,8 @@ func (t *Table) apply(s Settings) {
 	t.Settings, t.Next = s, nil
 }
 
-// Advance does everything that is due by now.
+// Advance does everything that is due by now. It is needed after every change too, since
+// that may be what something was waiting for.
 func (t *Table) Advance(now time.Time) {
 	for t.step(now) {
 	}
