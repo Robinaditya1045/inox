@@ -66,13 +66,15 @@ RUN mkdir -p /app/storage_data && chown -R appuser:appgroup /app/storage_data
 
 USER appuser
 
-# Copy compiled binaries from Stage 1
-COPY --from=builder /app/bin/server ./server
-COPY --from=builder /app/bin/worker ./worker
-COPY --from=builder /app/bin/migrate ./migrate
+# Copy compiled binaries from Stage 1. --link makes these layers independent of the
+# ones below, so a code change doesn't have to fetch and unpack the cached Chromium
+# layer just to add new binaries on top of it.
+COPY --link --from=builder /app/bin/server ./server
+COPY --link --from=builder /app/bin/worker ./worker
+COPY --link --from=builder /app/bin/migrate ./migrate
 
 # Copy SQL migration files so the server can run them on startup
-COPY --from=builder /app/migrations ./migrations
+COPY --link --from=builder /app/migrations ./migrations
 
 # Expose our application HTTP port
 EXPOSE 8080

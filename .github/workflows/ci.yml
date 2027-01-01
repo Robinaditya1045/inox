@@ -12,6 +12,13 @@ on:
   # Lets a deploy be re-run or rolled forward without an empty commit.
   workflow_dispatch:
 
+# A new push to a pull request cancels the run it replaces. Runs on main queue
+# instead: how long one takes depends on what it changed, so side by side a quick
+# revert could deploy first and then be overwritten by the commit it reverts.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   backend-lint-and-test:
     name: Backend Lint & Test
@@ -23,11 +30,42 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      # setup-go's own cache is saved once per go.sum and never updated, so it went
+      # stale and every run recompiled everything. The next two steps replace it.
       - name: Set up Go
+        id: go
         uses: actions/setup-go@v5
         with:
           go-version-file: backend/go.mod
-          cache-dependency-path: backend/go.sum
+          cache: false
+
+      # The browser the live resolver tests drive, picked as live.FindChromium does.
+      - name: Read the Chromium version
+        id: chromium
+        run: |
+          version=none
+          for name in chromium chromium-browser google-chrome-stable google-chrome chrome; do
+            if command -v "$name" > /dev/null; then
+              version=$("$name" --version | grep -oE '[0-9]+(\.[0-9]+)+' | head -n 1)
+              break
+            fi
+          done
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      # Saved again whenever the backend changes, and restored from the newest
+      # earlier one. It holds test results as well as compiled packages: Go reruns
+      # a package's tests only if its code, its dependencies or the files and
+      # variables it reads changed, and reports the rest as "(cached)". Go can't
+      # see a new Chromium, so that is in the key and starts from nothing.
+      - name: Cache Go modules, builds and test results
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/go/pkg/mod
+            ~/.cache/go-build
+          key: go-test-${{ runner.os }}-go${{ steps.go.outputs.go-version }}-chromium${{ steps.chromium.outputs.version }}-${{ hashFiles('backend/**') }}
+          restore-keys: |
+            go-test-${{ runner.os }}-go${{ steps.go.outputs.go-version }}-chromium${{ steps.chromium.outputs.version }}-
 
       - name: Install dependencies
         run: go mod download
@@ -125,6 +163,24 @@ jobs:
 
       - name: Test admin-portal
         run: npm test
+
+      # Built here rather than in the deploy job, which everything else waits for.
+      - name: Build admin portal for /admin/ on the backend host
+        if: github.event_name != 'pull_request'
+        env:
+          ADMIN_BASE_PATH: /admin/
+          VITE_API_BASE_URL: https://140.238.248.49.sslip.io/api/v1
+          VITE_TELEMETRY_WS_URL: wss://140.238.248.49.sslip.io/api/v1/admin/telemetry/ws
+        run: npm run build
+
+      - name: Upload the build for the deploy job
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: admin-dist
+          path: admin-portal/dist
+          if-no-files-found: error
+          retention-days: 7
 
   # gofmt runs with the backend job; this covers what Prettier formats on commit
   # (see lint-staged in package.json), for commits made without the hook.
@@ -227,10 +283,12 @@ jobs:
   # The image is built on a native arm64 runner rather than on the target: the
   # instance has a single Ampere core, where the same build takes minutes and
   # would leave production half-built if it failed. The host only pulls.
+  #
+  # It builds alongside the tests to save waiting for them, so an image existing
+  # says nothing about whether its commit passed. deploy-oracle needs both.
   # ---------------------------------------------------------------------------
   build-backend-image:
     name: Build & Publish Backend Image
-    needs: backend-lint-and-test
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-24.04-arm
     permissions:
@@ -265,19 +323,42 @@ jobs:
           push: true
           # Tagged by commit so a deploy is traceable and a rollback is just a
           # redeploy of an older tag.
-          tags: |
-            ${{ steps.image.outputs.name }}:${{ github.sha }}
-            ${{ steps.image.outputs.name }}:latest
+          tags: ${{ steps.image.outputs.name }}:${{ github.sha }}
           # Links the package to this repository, which is what lets the
           # deploy job's GITHUB_TOKEN pull it without a personal access token.
           labels: org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
+  # Separate from the build, which doesn't wait for the tests: "latest" has to be
+  # an image that passed them.
+  tag-latest-image:
+    name: Tag Image as Latest
+    needs:
+      - build-backend-image
+      - backend-lint-and-test
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      packages: write
+    steps:
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Point latest at this commit's image
+        run: |
+          image="ghcr.io/$(echo '${{ github.repository_owner }}' | tr '[:upper:]' '[:lower:]')/inox-backend"
+          docker buildx imagetools create --tag "$image:latest" "$image:${{ github.sha }}"
+
   deploy-oracle:
     name: Deploy to Oracle Cloud
     needs:
       - build-backend-image
+      - backend-lint-and-test
       - frontend-lint-and-typecheck
       - admin-portal-lint-and-typecheck
       - format-check
@@ -310,24 +391,11 @@ jobs:
             exit 1
           fi
 
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
+      - name: Download the admin portal build
+        uses: actions/download-artifact@v4
         with:
-          node-version: '24'
-          cache: 'npm'
-          cache-dependency-path: admin-portal/package-lock.json
-
-      - name: Build admin portal for /admin/ on the backend host
-        working-directory: admin-portal
-        env:
-          ADMIN_BASE_PATH: /admin/
-          VITE_API_BASE_URL: https://140.238.248.49.sslip.io/api/v1
-          VITE_TELEMETRY_WS_URL: wss://140.238.248.49.sslip.io/api/v1/admin/telemetry/ws
-        run: |
-          npm ci
-          npm run build
-          rm -rf ../deploy/oracle/admin-dist
-          cp -r dist ../deploy/oracle/admin-dist
+          name: admin-dist
+          path: deploy/oracle/admin-dist
 
       - name: Configure SSH
         run: |

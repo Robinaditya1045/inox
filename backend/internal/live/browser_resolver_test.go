@@ -520,7 +520,7 @@ func TestBrowserResolverDistinguishesPageHTTPStatuses(t *testing.T) {
 			http.NotFound(w, r)
 		}
 	}))
-	defer srv.Close()
+	t.Cleanup(srv.Close) // not defer: the parallel subtests outlive this function
 	resolver := live.NewBrowserResolver(browser, testFetcher(), 6*time.Second)
 
 	for _, tc := range []struct {
@@ -534,11 +534,16 @@ func TestBrowserResolverDistinguishesPageHTTPStatuses(t *testing.T) {
 		{"/slowdown", domain.OutcomeFailed, "page_rate_limited", "rate-limiting"},
 		{"/broken", domain.OutcomeFailed, "page_server_error", "server is failing"},
 	} {
-		_, err := resolver.Resolve(context.Background(),
-			&domain.LiveChannel{SourceURL: srv.URL + tc.path, ResolverConfig: map[string]any{"timeout_seconds": float64(6)}})
-		expectOutcome(t, err, tc.outcome, tc.reason)
-		if err == nil || !strings.Contains(err.Error(), tc.messageContains) {
-			t.Errorf("%s: error = %v, want it to mention %q", tc.path, err, tc.messageContains)
-		}
+		t.Run(tc.reason, func(t *testing.T) {
+			// Each page is watched for its whole budget, so they take turns in the one
+			// browser two at a time (its MaxConcurrency) rather than one by one.
+			t.Parallel()
+			_, err := resolver.Resolve(context.Background(),
+				&domain.LiveChannel{SourceURL: srv.URL + tc.path, ResolverConfig: map[string]any{"timeout_seconds": float64(6)}})
+			expectOutcome(t, err, tc.outcome, tc.reason)
+			if err == nil || !strings.Contains(err.Error(), tc.messageContains) {
+				t.Errorf("%s: error = %v, want it to mention %q", tc.path, err, tc.messageContains)
+			}
+		})
 	}
 }
