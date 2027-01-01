@@ -549,6 +549,26 @@ func TestChips(t *testing.T) {
 	}
 }
 
+func TestNoChipsOnceTheSessionIsEnding(t *testing.T) {
+	e := dealt(t, Defaults(), "robin", "asha")
+	e.act(poker.Raise, 300)
+	e.act(poker.Fold)
+	loser := "robin"
+	if e.chips("asha") < e.chips("robin") {
+		loser = "asha"
+	}
+	if !e.View(loser, e.now).Me.CanTopUp {
+		t.Fatal("whoever lost can have chips for the next hand")
+	}
+	e.ok(e.Host("robin", HostCommand{Do: "end"}, e.now))
+	if e.Session == nil || e.View(loser, e.now).Me.CanTopUp {
+		t.Error("no hand comes any more, so chips would only change their result")
+	}
+	e.refused(e.TopUp(loser, e.now), "chips")
+	e.ok(e.Host("robin", HostCommand{Do: "start"}, e.now))
+	e.ok(e.TopUp(loser, e.now))
+}
+
 func allIn(e *evening) {
 	e.t.Helper()
 	for e.playing() {

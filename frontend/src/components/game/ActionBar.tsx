@@ -250,6 +250,8 @@ function usePauseBar(state: GameState) {
   };
 }
 
+const ENDING = "The session ends after this hand.";
+
 /** Whose turn it is, or how the hand went. */
 function sayHand(state: GameState): { title: ReactNode; note: ReactNode } {
   const { hand, me, next_ms: next } = state;
@@ -273,7 +275,7 @@ function sayHand(state: GameState): { title: ReactNode; note: ReactNode } {
   const actor = hand.players.find((p) => p.seat === hand.actor);
   const mine = hand.players.find((p) => p.seat === me.seat && p.id === me.id);
   const later = state.ending
-    ? "The session ends after this hand."
+    ? ENDING
     : !state.running
       ? "Pausing after this hand."
       : mine?.folded
@@ -447,8 +449,8 @@ const Seated: React.FC<{ state: GameState }> = ({ state }) => {
         note={
           seat.top_up
             ? "You get new ones for the next hand."
-            : me.can_top_up
-              ? sayResult(state)
+            : me.can_top_up || state.ending
+              ? sayResult(state) || (state.ending && ENDING)
               : settings.rebuys
                 ? "You can take more after this hand."
                 : "There are no rebuys here, but you can stay and watch."

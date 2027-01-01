@@ -118,6 +118,8 @@ func (t *Table) TopUp(user string, now time.Time) error {
 		return refuse("seat", "You aren’t sitting here.")
 	case t.Session == nil:
 		return refuse("chips", "Everyone gets chips with the first hand.")
+	case t.Ending:
+		return refuse("chips", "The session is ending.")
 	case !t.Settings.Rebuys:
 		return refuse("chips", "There are no rebuys here.")
 	case t.stack(user) >= t.Settings.Start:

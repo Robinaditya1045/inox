@@ -42,6 +42,7 @@ interface TableHeaderProps {
   onPref: (pref: keyof TablePrefs, on: boolean) => void;
   onSettings: () => void;
   onEnd: () => void;
+  onStand: () => void;
   onLeave: () => void;
   onDelete: () => void;
 }
@@ -81,10 +82,11 @@ export const TableHeader: React.FC<TableHeaderProps> = ({
   onPref,
   onSettings,
   onEnd,
+  onStand,
   onLeave,
   onDelete,
 }) => {
-  const { state, host, stand, topUp } = useGame();
+  const { state, host, topUp } = useGame();
   const { copied, copy } = useInviteLink(tableId, "game");
   const small = state?.settings.small;
   const topic = [
@@ -215,7 +217,7 @@ export const TableHeader: React.FC<TableHeaderProps> = ({
                 <Item
                   icon={<Armchair size={15} />}
                   label="Get up, and stay to watch"
-                  onSelect={stand}
+                  onSelect={onStand}
                 />
               )}
               <Item

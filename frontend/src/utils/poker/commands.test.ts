@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { GameState } from "../../types/game";
-import { hostCommands } from "./commands";
-import { sampleHand, sampleState } from "./sampleTable";
+import { holdsCards, hostCommands } from "./commands";
+import { sampleHand, samplePlayer, sampleState } from "./sampleTable";
 
 const base = sampleState();
 const commands = (
@@ -48,5 +48,30 @@ describe("what a host can do from the menu", () => {
   it("is only starting and pausing for whoever stands in", () => {
     const me = { host: false, stands_in: true };
     expect(commands({ me })).toEqual([["pause", "Pause after this hand"]]);
+  });
+});
+
+describe("getting up", () => {
+  const mine = (rest = {}) =>
+    sampleState({
+      hand: sampleHand({
+        players: [
+          samplePlayer("Me", base.me.seat, { id: base.me.id, ...rest }),
+          samplePlayer("Ben", 1),
+        ],
+      }),
+    });
+
+  it("folds a hand I am still in, so that has to be asked first", () => {
+    expect(holdsCards(mine())).toBe(true);
+  });
+
+  it("costs nothing once I folded, the hand is over, or I wasn't dealt in", () => {
+    expect(holdsCards(mine({ folded: true }))).toBe(false);
+    const over = mine();
+    over.hand!.stage = "over";
+    expect(holdsCards(over)).toBe(false);
+    expect(holdsCards(mine({ id: "somebody before me" }))).toBe(false);
+    expect(holdsCards(sampleState({ hand: null }))).toBe(false);
   });
 });

@@ -233,7 +233,7 @@
     grid-template-rows: auto 1fr 46px;
     align-items: start;
     gap: 2px 0;
-    min-height: 146px;
+    min-height: 150px;
     padding: var(--space-3);
   }
 }

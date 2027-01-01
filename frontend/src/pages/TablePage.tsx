@@ -45,6 +45,7 @@ import { roomService } from "../services/room/room.service";
 import type { Room } from "../types";
 import type { WSRemovedFromRoomPayload } from "../types/ws";
 import { roomPath } from "../utils/gamesLobby";
+import { holdsCards } from "../utils/poker/commands";
 import { TABLE_SIZE } from "../utils/poker/seats";
 import { tabIds } from "../utils/tabs";
 import styles from "./TablePage.module.css";
@@ -95,7 +96,7 @@ const Stage: React.FC = () => {
   );
 };
 
-type Question = "leave" | "end" | "delete";
+type Question = "stand" | "leave" | "end" | "delete";
 type Ending = "deleted" | "removed" | "left";
 
 const ENDINGS: Record<Ending, ToastOptions> = {
@@ -269,6 +270,9 @@ const Table: React.FC<{ room: Room }> = ({ room }) => {
             onPref={setPref}
             onSettings={() => setIsSettingsOpen(true)}
             onEnd={() => setQuestion("end")}
+            onStand={() =>
+              state && holdsCards(state) ? setQuestion("stand") : stand()
+            }
             onLeave={() => (isSeated ? setQuestion("leave") : void leave())}
             onDelete={() => setQuestion("delete")}
           />
@@ -369,6 +373,14 @@ const Table: React.FC<{ room: Room }> = ({ room }) => {
           isPrivate={room.is_private}
         />
       )}
+      <ConfirmModal
+        isOpen={question === "stand"}
+        onClose={() => setQuestion(null)}
+        title="Get up during a hand?"
+        text="Your cards are folded. Your chips are kept until the session ends."
+        action="Fold and get up"
+        onConfirm={stand}
+      />
       <ConfirmModal
         isOpen={question === "leave"}
         onClose={() => setQuestion(null)}

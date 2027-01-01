@@ -218,7 +218,7 @@ func (t *Table) me(user string) MyState {
 		_, err := t.Hand.Show(t.dealtSeat(user))
 		me.CanShow = err == nil
 	}
-	if me.Seat >= 0 && t.Session != nil {
+	if me.Seat >= 0 && t.Session != nil && !t.Ending {
 		me.CanTopUp = t.Settings.Rebuys && !t.Seats[me.Seat].TopUp && t.stack(user) < t.Settings.Start
 	}
 	return me

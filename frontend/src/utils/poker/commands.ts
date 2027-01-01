@@ -32,3 +32,12 @@ export function hostCommands(state: GameState): TableCommand[] {
   }
   return commands;
 }
+
+/** I am in the hand being played, so getting up would fold my cards. */
+export const holdsCards = ({ me, hand }: GameState): boolean =>
+  !!hand &&
+  hand.stage !== "over" &&
+  hand.players.some(
+    (player) =>
+      player.seat === me.seat && player.id === me.id && !player.folded,
+  );

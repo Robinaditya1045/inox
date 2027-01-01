@@ -175,7 +175,7 @@
   position: absolute;
   z-index: calc(var(--z-raised) + 1);
   top: calc(var(--face) - 1px);
-  max-width: 100%;
+  max-width: 116%;
   padding: 1px var(--space-1-5);
   overflow: hidden;
   text-overflow: ellipsis;

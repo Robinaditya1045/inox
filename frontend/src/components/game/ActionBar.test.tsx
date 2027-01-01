@@ -205,6 +205,9 @@ describe("my seat", () => {
     });
     expect(none.text).toContain("no rebuys here");
     expect(none.buttons).not.toContain("Take 1,000 more");
+    const last = bar({ seats, hand, ending: true, me: idle });
+    expect(last.text).not.toContain("You can take more");
+    expect(last.text).toContain("The session ends after this hand.");
   });
 
   it("offers chips by itself only once there are few", () => {
