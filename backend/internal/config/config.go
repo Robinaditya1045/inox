@@ -34,6 +34,9 @@ type Config struct {
 	WebRTCPortMin          string
 	WebRTCPortMax          string
 	WebRTCPublicIP         string
+	GamesHTTPPort          string
+	GamesAccess            string
+	GamesTesters           string
 }
 
 func Load() (*Config, error) {
@@ -77,6 +80,11 @@ func Load() (*Config, error) {
 		// Cloud, EC2, GCE). Left empty the SFU advertises its private IP, which no
 		// remote browser can route to, and voice chat never leaves "checking".
 		WebRTCPublicIP: getEnv("WEBRTC_PUBLIC_IP", ""),
+		// The games program (cmd/games) runs beside the main backend, on its own port.
+		GamesHTTPPort: getEnv("GAMES_HTTP_PORT", "8090"),
+		// Who can see Games: off, testers (the usernames in GAMES_TESTERS) or on.
+		GamesAccess:  getEnv("GAMES_ACCESS", "off"),
+		GamesTesters: getEnv("GAMES_TESTERS", ""),
 	}
 
 	// Fail fast if DATABASE_URL or REDIS_URL is empty
