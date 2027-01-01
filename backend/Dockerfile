@@ -35,7 +35,7 @@ RUN CGO_ENABLED=0 GOOS=${TARGETOS} GOARCH=${TARGETARCH} go build -ldflags="-s -w
 # Tracks a current Alpine release because of Chromium, below: 3.19's build was two
 # years behind on security fixes. The move also takes ffmpeg from 6.1 to 8.1, which
 # runs the worker's ladder and emits the progress keys it parses unchanged.
-FROM alpine:3.24 AS runner
+FROM alpine:3.25 AS runner
 
 # Copy CA certificates and timezone data from builder
 COPY --from=builder /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/
