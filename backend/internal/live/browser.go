@@ -401,6 +401,12 @@ func chromiumEnv(profile string) []string {
 		"HOME=" + profile,
 		"XDG_CONFIG_HOME=" + profile,
 		"XDG_CACHE_HOME=" + profile,
+		// There is no bus to talk to, and nothing for a page to do with one. Left
+		// unset, Chromium goes looking, and with the GPU in the browser process the
+		// failed connections can crash it: Chrome 158 died on about one start in
+		// five.
+		"DBUS_SESSION_BUS_ADDRESS=disabled:",
+		"DBUS_SYSTEM_BUS_ADDRESS=disabled:",
 	}
 	for _, key := range []string{"PATH", "TMPDIR", "TZ", "LANG", "LC_ALL"} {
 		if v, ok := os.LookupEnv(key); ok {
