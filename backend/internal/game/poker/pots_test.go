@@ -92,14 +92,14 @@ func TestEverybodyFolds(t *testing.T) {
 	if h.Returned == nil || *h.Returned != (Win{Seat: 2, Amount: 90}) {
 		t.Errorf("returned %+v", h.Returned)
 	}
-	if want := [][]Win{{{2, 25}}}; !reflect.DeepEqual(wins(h), want) || h.Result.Shown != nil || h.Result.Pots[0].Name != "" {
+	if want := [][]Win{{{2, 25}}}; !reflect.DeepEqual(wins(h), want) || len(h.Result.Shown) != 0 || h.Result.Pots[0].Name != "" {
 		t.Errorf("won %+v, shown %v, with %q", wins(h), h.Result.Shown, h.Result.Pots[0].Name)
 	}
 	if p := player(h, 2); p.Stack != rich+15 || p.Bet != 0 {
 		t.Errorf("the winner has %+v", p)
 	}
 	shown, err := h.Show(2)
-	if err != nil || !reflect.DeepEqual(shown.Result.Shown, []int{2}) || h.Result.Shown != nil {
+	if err != nil || !reflect.DeepEqual(shown.Result.Shown, []int{2}) || len(h.Result.Shown) != 0 {
 		t.Errorf("showing anyway: %v, %v, before %v", shown.Result.Shown, err, h.Result.Shown)
 	}
 	for seat, why := range map[int]string{0: "somebody who folded", 5: "somebody who isn't there"} {
@@ -218,6 +218,13 @@ func TestLeaving(t *testing.T) {
 	h = play(t, dealt(t, s, 100, rich, rich), "2 raise 200, 0 all-in").Leave(2)
 	if h.Turn != 1 || h.Options().Call != 90 {
 		t.Errorf("only the all-in is left to match: turn %d, %+v", h.Turn, h.Options())
+	}
+	// What the raiser bet above the all-in is for the one who could have matched it, and
+	// not for the all-in, who wins the rest.
+	h = play(t, dealtCards(t, s, []string{"As Ad", "Ks Kd", "Qs Qd"}, dull, 100, rich, rich), "2 raise 200, 0 all-in").Leave(2)
+	h = play(t, h, "1 call, next, next, next, next")
+	if want := [][]Win{{{0, 300}}, {{1, 100}}}; !reflect.DeepEqual(wins(h), want) {
+		t.Errorf("won %+v, want %+v", wins(h), want)
 	}
 	h = play(t, dealt(t, s, 100, rich, rich), "2 raise 100, 0 call, 1 call, next").Leave(2)
 	if h.Turn != -1 || !h.FaceUp {

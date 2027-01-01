@@ -141,6 +141,17 @@ func TestPostsAndAnEmptySmallBlindSeat(t *testing.T) {
 	}
 }
 
+func TestSomebodyJoiningOnTheSmallBlindsSeatPaysThePostInstead(t *testing.T) {
+	entries := []Entry{{Seat: 0, Stack: 500}, {Seat: 1, Stack: 500, Posts: true}, {Seat: 2, Stack: 500}}
+	h, err := Deal(Stakes{Small: 5, Big: 10}, Positions{Button: 0, Small: 1, Big: 2}, entries, stacked(t, ""))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := []int{500, 490, 490}; !reflect.DeepEqual(stacksOf(h), want) || h.Moves[0].Kind != Post {
+		t.Errorf("stacks %v, want %v; first move %+v", stacksOf(h), want, h.Moves[0])
+	}
+}
+
 func TestTwoPlayers(t *testing.T) {
 	h := dealt(t, Stakes{Small: 5, Big: 10}, 100, 100)
 	if h.Turn != 1 || player(h, 1).Bet != 5 {

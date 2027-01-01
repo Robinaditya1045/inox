@@ -27,7 +27,8 @@ type Result struct {
 
 // Pots is the chips in the middle, the main pot first. There is one more for every amount
 // somebody is all in for. Chips of players who folded stay in, and a bet that is still
-// being matched belongs to the last pot.
+// being matched belongs to the last pot. If somebody bets more than an all-in and leaves,
+// the part above it is for whoever still has chips, as if they had matched it.
 func (h Hand) Pots() []Pot {
 	var allIns []int
 	for _, p := range h.Players {
@@ -40,7 +41,7 @@ func (h Hand) Pots() []Pot {
 	var pots []Pot
 	below := 0
 	add := func(upTo int) {
-		pot := Pot{}
+		pot := Pot{Seats: []int{}, Wins: []Win{}}
 		for _, p := range h.Players {
 			pot.Amount += min(p.In, upTo) - min(p.In, below)
 			if !p.Folded && (p.Stack > 0 || p.In > below) {
@@ -92,7 +93,7 @@ func (h *Hand) uncontested() {
 	}
 	pot.Wins = []Win{{Seat: h.Players[i].Seat, Amount: pot.Amount}}
 	h.Players[i].Stack += pot.Amount
-	h.end(&Result{Pots: []Pot{pot}})
+	h.end(&Result{Pots: []Pot{pot}, Shown: []int{}})
 }
 
 // showdown gives every pot to the best hand that can win it.
@@ -106,7 +107,7 @@ func (h *Hand) showdown() {
 		}
 	}
 
-	r := &Result{Pots: h.Pots()}
+	r := &Result{Pots: h.Pots(), Shown: []int{}}
 	won := map[int]bool{}
 	for k := range r.Pots {
 		pot := &r.Pots[k]
