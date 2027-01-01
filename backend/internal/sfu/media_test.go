@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/inox/inox/backend/internal/sfu"
+	"github.com/pion/rtp"
 	"github.com/pion/webrtc/v4"
 	"github.com/pion/webrtc/v4/pkg/media"
 )
@@ -25,6 +26,8 @@ type fakeBrowser struct {
 
 	receivedMu sync.Mutex
 	received   map[string]bool
+	// extended names the tracks that arrived with RTP header extensions on them.
+	extended map[string]bool
 
 	// streams is what this browser declares its published streams to be. Nil
 	// plays a browser from before cameras, which declares nothing.
@@ -49,6 +52,7 @@ func joinCall(t *testing.T, room *sfu.Room, userID string) *fakeBrowser {
 		pc:       pc,
 		peer:     peer,
 		received: make(map[string]bool),
+		extended: make(map[string]bool),
 	}
 
 	// Renegotiation from the SFU: somebody joined, left, or started sharing.
@@ -100,13 +104,16 @@ func joinCall(t *testing.T, room *sfu.Room, userID string) *fakeBrowser {
 	// exactly the symptom a missing renegotiation produces.
 	pc.OnTrack(func(remote *webrtc.TrackRemote, _ *webrtc.RTPReceiver) {
 		go func() {
-			buf := make([]byte, 1500)
 			for {
-				if _, _, err := remote.Read(buf); err != nil {
+				packet, _, err := remote.ReadRTP()
+				if err != nil {
 					return
 				}
 				browser.receivedMu.Lock()
 				browser.received[remote.ID()] = true
+				if packet.Extension {
+					browser.extended[remote.ID()] = true
+				}
 				browser.receivedMu.Unlock()
 			}
 		}()
@@ -360,4 +367,61 @@ func TestRoomTellsCamerasFromScreenShares(t *testing.T) {
 	awaitPeerState(t, room, "user-alice", func(s sfu.PeerState) bool {
 		return !s.IsCameraOn && s.IsScreenSharing
 	}, "alice's camera to go off while her screen share carries on")
+}
+
+// Header extensions belong to the connection they were negotiated on. A browser
+// labels its video with the MID of its own m-line, and a viewer handed that label
+// files the packets under whichever m-line of theirs has the same number, or drops
+// them. Pion's receivers route by SSRC and would not notice, so this looks at the
+// packets themselves.
+func TestRoomDoesNotForwardPublisherHeaderExtensions(t *testing.T) {
+	room := sfu.NewRoom("extension-room", nil, nil)
+	defer room.Close()
+
+	alice := joinCall(t, room, "user-alice")
+	alice.publishMicrophone(t)
+	bob := joinCall(t, room, "user-bob")
+	bob.publishMicrophone(t)
+	alice.awaitMedia(t, sfu.TrackName(sfu.KindMic, "user-bob"))
+	bob.awaitMedia(t, sfu.TrackName(sfu.KindMic, "user-alice"))
+
+	track, err := webrtc.NewTrackLocalStaticRTP(
+		webrtc.RTPCodecCapability{MimeType: webrtc.MimeTypeVP8}, "screen", "browser-stream")
+	if err != nil {
+		t.Fatalf("failed to create local track: %v", err)
+	}
+	done := make(chan struct{})
+	defer close(done)
+	go func() {
+		ticker := time.NewTicker(20 * time.Millisecond)
+		defer ticker.Stop()
+		for seq := uint16(0); ; seq++ {
+			select {
+			case <-done:
+				return
+			case <-ticker.C:
+			}
+			packet := &rtp.Packet{
+				Header:  rtp.Header{Version: 2, SequenceNumber: seq, Timestamp: uint32(seq) * 1800, Marker: true},
+				Payload: []byte{0x10, 0x01, 0x02, 0x03},
+			}
+			if err := packet.SetExtension(1, []byte("2")); err != nil {
+				t.Errorf("failed to set header extension: %v", err)
+				return
+			}
+			if err := track.WriteRTP(packet); err != nil {
+				return
+			}
+		}
+	}()
+	alice.publish(t, track)
+
+	name := sfu.TrackName(sfu.KindScreen, "user-alice")
+	bob.awaitMedia(t, name)
+
+	bob.receivedMu.Lock()
+	defer bob.receivedMu.Unlock()
+	if bob.extended[name] {
+		t.Error("the publisher's header extensions reached a subscriber")
+	}
 }

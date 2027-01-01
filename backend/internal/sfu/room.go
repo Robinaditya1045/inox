@@ -10,6 +10,7 @@ import (
 
 	"github.com/inox/inox/backend/internal/observability"
 	"github.com/pion/rtcp"
+	"github.com/pion/rtp"
 	"github.com/pion/webrtc/v4"
 )
 
@@ -345,6 +346,7 @@ func (r *Room) dispatchRemoteTrack(publisher *Peer, remoteTrack *webrtc.TrackRem
 		defer r.removePublication(pub)
 
 		rtpBuf := make([]byte, 1400)
+		var packet rtp.Packet
 		for {
 			i, _, err := remoteTrack.Read(rtpBuf)
 			if err != nil {
@@ -354,7 +356,17 @@ func (r *Room) dispatchRemoteTrack(publisher *Peer, remoteTrack *webrtc.TrackRem
 				return
 			}
 
-			if _, err = localTrack.Write(rtpBuf[:i]); err != nil && !errors.Is(err, io.ErrClosedPipe) {
+			if err := packet.Unmarshal(rtpBuf[:i]); err != nil {
+				slog.Error("error parsing rtp packet", "track", name, "error", err)
+				return
+			}
+			// Header extensions describe the publisher's own connection. Its MID in
+			// particular names an m-line that is a different one, or none, on each
+			// subscriber's connection, and a browser that believes it misroutes or
+			// drops the video.
+			packet.ClearExtensions()
+
+			if err := localTrack.WriteRTP(&packet); err != nil && !errors.Is(err, io.ErrClosedPipe) {
 				slog.Error("error writing rtp packet to local track", "track", name, "error", err)
 				return
 			}
