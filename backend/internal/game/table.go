@@ -108,6 +108,7 @@ type Table struct {
 	Dealt       map[int]Person   `json:"dealt"`          // who is in it, by seat: somebody else may have the seat by the time it is over
 	Number      int              `json:"number"`         // of the hand, never used twice
 	Turn        int              `json:"turn"`           // counts decisions, so that an answer can say which it is for
+	Cancelled   int              `json:"cancelled"`      // the last hand, if it never happened
 	Positions   *poker.Positions `json:"positions,omitempty"`
 	HandStarted time.Time        `json:"hand_started"`
 	HandEnded   time.Time        `json:"hand_ended"`
@@ -151,6 +152,14 @@ func NewTable(id, name string, s Settings) *Table {
 func (t *Table) playing() bool { return t.Hand != nil && t.Hand.Stage != poker.Over }
 
 func (t *Table) frozen() bool { return !t.stopped.IsZero() }
+
+// clock is the time at the table, which stands still while the table does.
+func (t *Table) clock(now time.Time) time.Time {
+	if t.frozen() {
+		return t.stopped
+	}
+	return now
+}
 
 func (t *Table) seatOf(user string) int {
 	return slices.IndexFunc(t.Seats, func(s *Seat) bool { return s != nil && s.ID == user })
@@ -585,15 +594,19 @@ type HandPlayerRow struct {
 }
 
 func (t *Table) sessionRecord() SessionRecord {
-	r := SessionRecord{
+	return SessionRecord{
 		ID: t.Session.ID, Room: t.ID, Name: t.Name, Hands: t.Session.Hands,
-		Started: t.Session.Started, Ended: t.Session.Ended, Players: []PlayerRecord{},
+		Started: t.Session.Started, Ended: t.Session.Ended, Players: t.playerRecords(t.Session),
 	}
-	for id, p := range t.Session.Players {
-		r.Players = append(r.Players, PlayerRecord{User: id, Name: p.Name, Seat: t.seatOf(id), Taken: p.Taken, Chips: p.Chips, Hands: p.Hands})
+}
+
+func (t *Table) playerRecords(s *Session) []PlayerRecord {
+	records := []PlayerRecord{}
+	for id, p := range s.Players {
+		records = append(records, PlayerRecord{User: id, Name: p.Name, Seat: t.seatOf(id), Taken: p.Taken, Chips: p.Chips, Hands: p.Hands})
 	}
-	slices.SortFunc(r.Players, func(a, b PlayerRecord) int { return cmp.Compare(a.User, b.User) })
-	return r
+	slices.SortFunc(records, func(a, b PlayerRecord) int { return cmp.Compare(a.User, b.User) })
+	return records
 }
 
 // recordHand writes down the hand that is over. Done again after somebody shows their
