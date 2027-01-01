@@ -1,4 +1,10 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { Navigate, useNavigate, useParams } from "react-router-dom";
 import { RotateCcw, ShieldAlert, X } from "lucide-react";
 import { ChatPanel } from "../components/chat/ChatPanel";
@@ -19,18 +25,25 @@ import { TableSettingsModal } from "../components/game/TableSettingsModal";
 import { CameraPanel } from "../components/room/CameraPanel";
 import { MemberList } from "../components/room/MemberList";
 import { AudioRenderer } from "../components/rtc/AudioRenderer";
+import type { ToastOptions } from "../contexts/toast.context";
 import { useAuth } from "../hooks/useAuth";
 import { useGame } from "../hooks/useGame";
 import { useGamesAccess } from "../hooks/useGamesAccess";
+import { useLeaveGuard } from "../hooks/useLeaveGuard";
 import { useMediaQuery } from "../hooks/useMediaQuery";
 import { useRoom } from "../hooks/useRoom";
 import { useRoomSocket } from "../hooks/useRoomSocket";
+import { useRoomSocketRetry } from "../hooks/useRoomSocketRetry";
 import { useRTC } from "../hooks/useRTC";
+import { useStayInCall } from "../hooks/useStayInCall";
 import { useTableFit } from "../hooks/useTableFit";
 import { TablePrefsContext, useTablePrefs } from "../hooks/useTablePrefs";
+import { useToast } from "../hooks/useToast";
+import { useTurnAlert } from "../hooks/useTurnAlert";
 import { GameProvider } from "../providers/GameProvider";
 import { roomService } from "../services/room/room.service";
 import type { Room } from "../types";
+import type { WSRemovedFromRoomPayload } from "../types/ws";
 import { roomPath } from "../utils/gamesLobby";
 import { TABLE_SIZE } from "../utils/poker/seats";
 import { tabIds } from "../utils/tabs";
@@ -41,7 +54,7 @@ const PANEL_TABS_ID = "table-panel";
 
 /** The table at the size the page has for it. */
 const Stage: React.FC = () => {
-  const { state, sit } = useGame();
+  const { state, status, sit } = useGame();
   const { peers, speakingIds } = useRTC();
   const { ref, isMeasured, shape, scale } = useTableFit();
   const byId = useMemo(
@@ -56,6 +69,12 @@ const Stage: React.FC = () => {
           <Spinner size={22} label={null} />
           Opening the table…
         </div>
+      )}
+      {state && status !== "open" && (
+        <p className={styles.notice} role="status">
+          <Spinner size={14} color="currentColor" label={null} />
+          Reconnecting to the game…
+        </p>
       )}
       {state && isMeasured && (
         <div
@@ -77,13 +96,88 @@ const Stage: React.FC = () => {
 };
 
 type Question = "leave" | "end" | "delete";
+type Ending = "deleted" | "removed" | "left";
+
+const ENDINGS: Record<Ending, ToastOptions> = {
+  deleted: {
+    tone: "danger",
+    title: "This table was deleted",
+    description: "Finished sessions stay in your record.",
+  },
+  removed: {
+    tone: "danger",
+    title: "You’re no longer at this table",
+    description: "A host removed you.",
+  },
+  left: {
+    title: "You left this table",
+    description: "You left it in another tab or window.",
+  },
+};
+
+/** Sends me to the Games page, once, when the table or my place at it is gone. */
+const useEnding = (roomId: string) => {
+  const navigate = useNavigate();
+  const { toast } = useToast();
+  const { closed } = useGame();
+  const { disconnectFromRoom, refreshRooms } = useRoom();
+  const { subscribe } = useRoomSocket();
+  const isOverRef = useRef(false);
+
+  const end = useCallback(
+    (why: Ending) => {
+      if (isOverRef.current) return;
+      isOverRef.current = true;
+      disconnectFromRoom();
+      void refreshRooms();
+      toast(ENDINGS[why]);
+      navigate("/games");
+    },
+    [disconnectFromRoom, refreshRooms, toast, navigate],
+  );
+
+  useEffect(() => {
+    const isHere = (id?: string) => !id || id === roomId;
+    const unsubClosed = subscribe("ROOM_CLOSED", (msg) => {
+      if (isHere(msg.room_id)) end("deleted");
+    });
+    const unsubRemoved = subscribe("REMOVED_FROM_ROOM", (msg) => {
+      const payload = msg.payload as WSRemovedFromRoomPayload | undefined;
+      if (isHere(msg.room_id)) {
+        end(payload?.reason === "left" ? "left" : "removed");
+      }
+    });
+    return () => {
+      unsubClosed();
+      unsubRemoved();
+    };
+  }, [subscribe, roomId, end]);
+
+  // The games program says it too, in case the room's own socket is down. That one knows
+  // the reason, so it goes first.
+  useEffect(() => {
+    if (!closed) return;
+    const why = closed === "gone" ? "deleted" : "removed";
+    const timer = setTimeout(() => end(why), 800);
+    return () => clearTimeout(timer);
+  }, [closed, end]);
+
+  /** I am ending it myself, so there is nothing to tell me. */
+  const expect = useCallback((isExpected: boolean) => {
+    isOverRef.current = isExpected;
+  }, []);
+  return expect;
+};
 
 const Table: React.FC<{ room: Room }> = ({ room }) => {
   const navigate = useNavigate();
   const { user } = useAuth();
   const { state, log, stand, host } = useGame();
   const { leaveRoom, disconnectFromRoom, refreshRooms } = useRoom();
-  const { subscribe } = useRoomSocket(room.id);
+  const { subscribe, status: roomStatus } = useRoomSocket(room.id);
+  const expectEnding = useEnding(room.id);
+  useRoomSocketRetry(room.id, roomStatus);
+  useStayInCall(roomStatus === "OPEN");
   const rtc = useRTC();
   const { prefs, setPref } = useTablePrefs();
 
@@ -128,14 +222,25 @@ const Table: React.FC<{ room: Room }> = ({ room }) => {
   };
 
   const isSeated = !!state && state.me.seat >= 0;
+  const isMyTurn = !!state?.me.options && !state.frozen;
+  useTurnAlert(isMyTurn, prefs.sound);
+  const guard = useLeaveGuard(isSeated && !!state.session);
+
   const leave = async () => {
+    expectEnding(true);
     // An owner stays a member, so only this frees their seat.
     if (isSeated) stand();
-    await leaveRoom();
     navigate("/games");
+    await leaveRoom();
   };
   const remove = async () => {
-    await roomService.deleteRoom(room.id);
+    expectEnding(true);
+    try {
+      await roomService.deleteRoom(room.id);
+    } catch (err) {
+      expectEnding(false);
+      throw err;
+    }
     disconnectFromRoom();
     void refreshRooms();
     navigate("/games");
@@ -169,6 +274,14 @@ const Table: React.FC<{ room: Room }> = ({ room }) => {
           />
           <div className={styles.play}>
             <Stage />
+            {roomStatus !== "OPEN" && (
+              <p
+                className={`${styles.notice} ${styles.roomNotice}`}
+                role="status"
+              >
+                Chat and voice are reconnecting. The game goes on.
+              </p>
+            )}
             <div className={styles.dock}>
               <AskingBar />
               <div className={styles.controls}>
@@ -263,6 +376,14 @@ const Table: React.FC<{ room: Room }> = ({ room }) => {
         text="Your seat is free for somebody else, and a hand you are in is folded. Your chips are kept until the session ends."
         action="Leave table"
         onConfirm={leave}
+      />
+      <ConfirmModal
+        isOpen={guard.destination !== null}
+        onClose={guard.stay}
+        title="Go to another page?"
+        text="Your seat is kept for 10 minutes, but your cards are folded when your turn comes. To give up your seat, leave the table from its menu."
+        action="Go"
+        onConfirm={() => navigate(guard.destination ?? "/games")}
       />
       <ConfirmModal
         isOpen={question === "end"}

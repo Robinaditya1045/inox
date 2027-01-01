@@ -3,6 +3,8 @@ import type { RTCConnectionState, VoicePeer } from "../types/rtc";
 
 export interface RTCContextValue {
   connectionState: RTCConnectionState;
+  /** The call holds my microphone. Still so after it broke off, until it is given up. */
+  hasMicrophone: boolean;
   isAudioMuted: boolean;
   isDeafened: boolean;
   isCameraOn: boolean;

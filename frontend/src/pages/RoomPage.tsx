@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { useParams, useNavigate } from "react-router-dom";
+import { Navigate, useParams, useNavigate } from "react-router-dom";
 import { useRoom } from "../hooks/useRoom";
 import { usePermissions } from "../hooks/usePermissions";
 import { useRTC } from "../hooks/useRTC";
@@ -29,6 +29,7 @@ import { RoomSidebar, type RoomChannel } from "../components/room/RoomSidebar";
 import { RoomHeader, type SidePanelTab } from "../components/room/RoomHeader";
 import { VoiceStage } from "../components/room/VoiceStage";
 import { MessageSquare, RotateCcw, ShieldAlert, Users, X } from "lucide-react";
+import { roomPath } from "../utils/gamesLobby";
 import { tabIds } from "../utils/tabs";
 import { pickCornerCameras, togglePinnedCamera } from "../utils/cornerCameras";
 import type { WSRemovedFromRoomPayload } from "../types/ws";
@@ -291,6 +292,9 @@ export const RoomPage: React.FC = () => {
   // ── Joining ───────────────────────────────────────────────────────────
   // Checked before the error branch and covering the first paint, so a hard refresh
   // no longer flashes "Room not accessible" before the join has even started.
+  if (isRoomReady && activeRoom.kind === "game") {
+    return <Navigate to={roomPath(activeRoom.id, "game")} replace />;
+  }
   if (!isRoomReady && !roomError) {
     return (
       <div className={styles.joining} aria-busy="true">

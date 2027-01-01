@@ -626,6 +626,7 @@ export const RTCProvider: React.FC<RTCProviderProps> = ({ children }) => {
 
   const value = {
     connectionState,
+    hasMicrophone: localAudioStream !== null,
     isAudioMuted,
     isDeafened,
     isCameraOn,
