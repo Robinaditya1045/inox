@@ -159,14 +159,32 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      # The standard library is scanned too, so this has to be the Go release the
+      # image ships: the newest patch of the tag in the Dockerfile, not go.mod's
+      # minimum.
+      - name: Read the image's Go version
+        id: image-go
+        run: |
+          version=$(sed -n 's/^FROM golang:\([0-9.]*\)-alpine.*/\1/p' backend/Dockerfile)
+          if [ -z "$version" ]; then
+            echo "::error::no golang:<version>-alpine base image in backend/Dockerfile"
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
       - name: Set up Go
         uses: actions/setup-go@v5
         with:
-          go-version-file: backend/go.mod
+          go-version: ${{ steps.image-go.outputs.version }}
+          check-latest: true
           cache-dependency-path: backend/go.sum
 
+      # GOTOOLCHAIN=local: if govulncheck ever needs a newer Go than the image has,
+      # fail here instead of quietly switching and scanning that one.
       - name: govulncheck (backend)
         working-directory: backend
+        env:
+          GOTOOLCHAIN: local
         run: go run golang.org/x/vuln/cmd/govulncheck@v1.10.0 ./...
 
       - name: npm audit (frontend)

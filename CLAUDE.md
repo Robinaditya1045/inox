@@ -20,7 +20,7 @@ Inox is a synchronized watch-party platform: three independently deployable apps
 - `make clean` — `make down` plus killing the `inox` tmux session
 - `make install` / `make migrate` / `make test` / `make check` — install from every lockfile, apply migrations, run all three test suites, or run everything CI gates a deploy on (gofmt + Prettier check, vet + ESLint, typechecks, tests); `make format` fixes formatting, `make help` lists targets
 
-### Backend (`backend/`, Go 1.25)
+### Backend (`backend/`, Go 1.26)
 - `go run ./cmd/server` — run the API/WebSocket server
 - `go run ./cmd/worker` — run the asynq background worker (media transcoding)
 - `go run ./cmd/migrate --command=up|status [--steps=N] [--dir=migrations]` — hand-rolled SQL migration runner (not golang-migrate); run with `backend/` as cwd, or pass `--db`. Migrations are forward-only: `--command=down` exits with an error, so a schema change is undone by a new numbered migration. The server never migrates on boot (in production a one-shot `migrate` compose service runs before backend and worker start), so run `up` after pulling a new migration.

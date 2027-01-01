@@ -8,7 +8,7 @@ The repository holds three independently deployable applications:
 
 | Application | Stack | Role |
 | --- | --- | --- |
-| `backend/` | Go 1.25 | REST API, WebSocket hub, WebRTC SFU, media pipeline |
+| `backend/` | Go 1.26 | REST API, WebSocket hub, WebRTC SFU, media pipeline |
 | `frontend/` | React 19, Vite, TypeScript | The watch-party client end users join |
 | `admin-portal/` | React 19, Vite, TypeScript | Operator dashboard, deployed separately |
 
@@ -105,7 +105,7 @@ deploy/
 
 ## Prerequisites
 
-- Go 1.25 or newer
+- Go 1.26 or newer
 - Node.js 24 or newer
 - Docker with the Compose plugin
 - ffmpeg, if you intend to run the transcoding worker outside Docker
