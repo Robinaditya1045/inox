@@ -1,4 +1,4 @@
-import React, { useId, useState } from "react";
+import React, { useState } from "react";
 import { ChevronRight } from "lucide-react";
 import { chips, readAmount } from "../../utils/poker/amounts";
 import {
@@ -10,6 +10,7 @@ import {
   withBlind,
   withStart,
 } from "../../utils/poker/settings";
+import { ChoiceTiles } from "../common/ChoiceTiles";
 import { SwitchRow } from "../common/SwitchRow";
 import { TextField } from "../common/TextField";
 import styles from "./TableSettingsFields.module.css";
@@ -28,11 +29,9 @@ export const TableSettingsFields: React.FC<TableSettingsFieldsProps> = ({
   onChange,
   isPrivate,
 }) => {
-  const name = useId();
   const [isOpen, setIsOpen] = useState(false);
   // A mistake nobody can see can't be put right.
   const showMore = isOpen || Object.keys(errors).length > 0;
-  const chosen = presetOf(form);
   const limits = limitsOf(form);
   const small = readAmount(form.small);
 
@@ -56,22 +55,19 @@ export const TableSettingsFields: React.FC<TableSettingsFieldsProps> = ({
 
   return (
     <div className={styles.fields}>
-      <fieldset className={styles.presets}>
-        <legend>Time to act</legend>
-        {PRESETS.map((preset) => (
-          <label key={preset.id} className={styles.preset}>
-            <input
-              type="radio"
-              name={name}
-              value={preset.id}
-              checked={chosen === preset.id}
-              onChange={() => onChange({ ...form, act: String(preset.act) })}
-            />
-            <span className={styles.presetName}>{preset.label}</span>
-            <span className={styles.presetTime}>{preset.act} seconds</span>
-          </label>
-        ))}
-      </fieldset>
+      <ChoiceTiles
+        legend="Time to act"
+        choices={PRESETS.map(({ id, label, act }) => ({
+          id,
+          label,
+          detail: `${act} seconds`,
+        }))}
+        value={presetOf(form)}
+        onChange={(id) => {
+          const preset = PRESETS.find((p) => p.id === id);
+          if (preset) onChange({ ...form, act: String(preset.act) });
+        }}
+      />
 
       <details
         className={styles.more}

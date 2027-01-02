@@ -11,21 +11,33 @@ const KEYS: Record<string, TableKey> = {
   escape: "no",
 };
 
-/**
- * What a key press means at the table, or null. Space is left alone on purpose: it
- * presses whichever button was used last.
- */
-export function readKey(press: {
+interface KeyPress {
   key: string;
   repeat: boolean;
   ctrlKey: boolean;
   metaKey: boolean;
   altKey: boolean;
   target: KeyTarget;
-}): TableKey | null {
-  const { repeat, ctrlKey, metaKey, altKey, target } = press;
-  if (repeat || ctrlKey || metaKey || altKey || target === "typing")
-    return null;
-  const key = KEYS[press.key.toLowerCase()] ?? null;
-  return key === "yes" && target === "button" ? null : key;
 }
+
+/** Not typed into something, held down, or part of a shortcut. */
+const isForTable = (press: KeyPress): boolean =>
+  !press.repeat &&
+  !press.ctrlKey &&
+  !press.metaKey &&
+  !press.altKey &&
+  press.target !== "typing";
+
+/**
+ * What a key press means at the table, or null. Space is left alone on purpose: it
+ * presses whichever button was used last.
+ */
+export function readKey(press: KeyPress): TableKey | null {
+  if (!isForTable(press)) return null;
+  const key = KEYS[press.key.toLowerCase()] ?? null;
+  return key === "yes" && press.target === "button" ? null : key;
+}
+
+/** T, which listens for as long as it is held. */
+export const isTalkKey = (press: KeyPress): boolean =>
+  isForTable(press) && press.key.toLowerCase() === "t";

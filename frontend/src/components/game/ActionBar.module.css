@@ -52,6 +52,16 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* The voice keeps missing me, and these never do */
+.weak .buttons > * {
+  outline: var(--focus-ring-width) solid var(--color-accent-border);
+  outline-offset: 2px;
+}
+
+.weak .buttons > *:focus-visible {
+  outline-color: var(--focus-ring-color);
+}
+
 /* ── A phone held upright ───────────────────────────────────
    The dock (TablePage) is a grid there: words beside my cards, buttons along the bottom
    where the thumb is. */

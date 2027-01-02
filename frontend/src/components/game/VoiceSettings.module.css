@@ -1,0 +1,28 @@
+.note {
+  font-size: var(--text-meta);
+  line-height: 1.45;
+  color: var(--color-text-secondary);
+}
+
+fieldset + .note {
+  margin-top: var(--space-2);
+}
+
+.words {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  font-size: var(--text-compact);
+  line-height: 1.45;
+}
+
+.words dt {
+  font-size: var(--text-meta);
+  font-weight: 500;
+  color: var(--color-text-secondary);
+}
+
+.words dd {
+  margin: 0;
+  color: var(--color-text-primary);
+}

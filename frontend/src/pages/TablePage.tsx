@@ -22,6 +22,8 @@ import { MyHand } from "../components/game/MyHand";
 import { PokerTable } from "../components/game/PokerTable";
 import { TableHeader, type TablePanel } from "../components/game/TableHeader";
 import { TableSettingsModal } from "../components/game/TableSettingsModal";
+import { VoiceSettings } from "../components/game/VoiceSettings";
+import { VoiceStrip } from "../components/game/VoiceStrip";
 import { CameraPanel } from "../components/room/CameraPanel";
 import { MemberList } from "../components/room/MemberList";
 import { AudioRenderer } from "../components/rtc/AudioRenderer";
@@ -41,6 +43,7 @@ import { TablePrefsContext, useTablePrefs } from "../hooks/useTablePrefs";
 import { useToast } from "../hooks/useToast";
 import { useTurnAlert } from "../hooks/useTurnAlert";
 import { GameProvider } from "../providers/GameProvider";
+import { VoiceProvider } from "../providers/VoiceProvider";
 import { roomService } from "../services/room/room.service";
 import type { Room } from "../types";
 import type { WSRemovedFromRoomPayload } from "../types/ws";
@@ -193,6 +196,7 @@ const Table: React.FC<{ room: Room }> = ({ room }) => {
   const isDrawerUp = !isDesktop && isDrawerOpen;
   const [question, setQuestion] = useState<Question | null>(null);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [isVoiceOpen, setIsVoiceOpen] = useState(false);
 
   // Messages from others while the chat is out of sight.
   const [unread, setUnread] = useState(0);
@@ -254,165 +258,177 @@ const Table: React.FC<{ room: Room }> = ({ room }) => {
 
   return (
     <TablePrefsContext.Provider value={prefs}>
-      <div
-        className={`${styles.shell} ${isPanelOpen ? styles.panelOpen : ""}`}
-        data-deck={prefs.fourColours ? "four" : "two"}
-      >
-        <section className={styles.workspace} aria-label="Poker table">
-          <TableHeader
-            tableId={room.id}
-            name={state?.name ?? room.name}
-            isOwner={room.owner_id === user?.id}
-            openPanel={openPanel}
-            onTogglePanel={togglePanel}
-            chatUnread={isChatVisible ? 0 : unread}
-            prefs={prefs}
-            onPref={setPref}
-            onSettings={() => setIsSettingsOpen(true)}
-            onEnd={() => setQuestion("end")}
-            onStand={() =>
-              state && holdsCards(state) ? setQuestion("stand") : stand()
-            }
-            onLeave={() => (isSeated ? setQuestion("leave") : void leave())}
-            onDelete={() => setQuestion("delete")}
-          />
-          <div className={styles.play}>
-            <Stage />
-            {roomStatus !== "OPEN" && (
-              <p
-                className={`${styles.notice} ${styles.roomNotice}`}
-                role="status"
-              >
-                Chat and voice are reconnecting. The game goes on.
-              </p>
-            )}
-            <div className={styles.dock}>
-              <AskingBar />
-              <div className={styles.controls}>
-                <MyHand />
-                <ActionBar />
+      <VoiceProvider setPref={setPref}>
+        <div
+          className={`${styles.shell} ${isPanelOpen ? styles.panelOpen : ""}`}
+          data-deck={prefs.fourColours ? "four" : "two"}
+        >
+          <section className={styles.workspace} aria-label="Poker table">
+            <TableHeader
+              tableId={room.id}
+              name={state?.name ?? room.name}
+              isOwner={room.owner_id === user?.id}
+              openPanel={openPanel}
+              onTogglePanel={togglePanel}
+              chatUnread={isChatVisible ? 0 : unread}
+              prefs={prefs}
+              onPref={setPref}
+              onSettings={() => setIsSettingsOpen(true)}
+              onEnd={() => setQuestion("end")}
+              onStand={() =>
+                state && holdsCards(state) ? setQuestion("stand") : stand()
+              }
+              onLeave={() => (isSeated ? setQuestion("leave") : void leave())}
+              onDelete={() => setQuestion("delete")}
+            />
+            <div className={styles.play}>
+              <Stage />
+              {roomStatus !== "OPEN" && (
+                <p
+                  className={`${styles.notice} ${styles.roomNotice}`}
+                  role="status"
+                >
+                  Chat and voice are reconnecting. The game goes on.
+                </p>
+              )}
+              <div className={styles.dock}>
+                <AskingBar />
+                <VoiceStrip onSettings={() => setIsVoiceOpen(true)} />
+                <div className={styles.controls}>
+                  <MyHand />
+                  <ActionBar />
+                </div>
               </div>
             </div>
-          </div>
-        </section>
+          </section>
 
-        <aside
-          className={styles.panel}
-          aria-label="Side panel"
-          aria-hidden={!isPanelOpen || undefined}
-        >
-          <div className={styles.panelBar}>
-            <Tabs<TablePanel>
-              variant="pill"
-              ariaLabel="Side panel"
-              idPrefix={PANEL_TABS_ID}
-              value={tab}
-              onChange={setTab}
-              className={styles.panelTabs}
-              items={[
-                {
-                  id: "chat",
-                  label: "Chat",
-                  badge:
-                    !isChatVisible && unread > 0 ? (
-                      <Badge variant="attention" pop>
-                        {unread > 99 ? "99+" : unread}
-                      </Badge>
-                    ) : null,
-                },
-                { id: "people", label: "People" },
-                { id: "hands", label: "Hands" },
-              ]}
-            />
-            <IconButton
-              label="Close side panel"
-              tooltip={false}
-              className={styles.panelClose}
-              onClick={() => setIsPanelOpen(false)}
-            >
-              <X size={18} />
-            </IconButton>
-          </div>
-          <CameraPanel exceptIds={seatedIds} />
-          <div
-            key={tab}
-            className={styles.panelBody}
-            role="tabpanel"
-            id={tabIds(PANEL_TABS_ID, tab).panel}
-            aria-labelledby={tabIds(PANEL_TABS_ID, tab).tab}
+          <aside
+            className={styles.panel}
+            aria-label="Side panel"
+            aria-hidden={!isPanelOpen || undefined}
           >
-            {tab === "chat" && (
-              <ChatPanel roomId={room.id} name="the table" compact />
-            )}
-            {tab === "people" && <MemberList />}
-            {tab === "hands" && <HandsPanel />}
-          </div>
-        </aside>
+            <div className={styles.panelBar}>
+              <Tabs<TablePanel>
+                variant="pill"
+                ariaLabel="Side panel"
+                idPrefix={PANEL_TABS_ID}
+                value={tab}
+                onChange={setTab}
+                className={styles.panelTabs}
+                items={[
+                  {
+                    id: "chat",
+                    label: "Chat",
+                    badge:
+                      !isChatVisible && unread > 0 ? (
+                        <Badge variant="attention" pop>
+                          {unread > 99 ? "99+" : unread}
+                        </Badge>
+                      ) : null,
+                  },
+                  { id: "people", label: "People" },
+                  { id: "hands", label: "Hands" },
+                ]}
+              />
+              <IconButton
+                label="Close side panel"
+                tooltip={false}
+                className={styles.panelClose}
+                onClick={() => setIsPanelOpen(false)}
+              >
+                <X size={18} />
+              </IconButton>
+            </div>
+            <CameraPanel exceptIds={seatedIds} />
+            <div
+              key={tab}
+              className={styles.panelBody}
+              role="tabpanel"
+              id={tabIds(PANEL_TABS_ID, tab).panel}
+              aria-labelledby={tabIds(PANEL_TABS_ID, tab).tab}
+            >
+              {tab === "chat" && (
+                <ChatPanel roomId={room.id} name="the table" compact />
+              )}
+              {tab === "people" && <MemberList />}
+              {tab === "hands" && <HandsPanel />}
+            </div>
+          </aside>
 
-        <div
-          className={`${styles.backdrop} ${isDrawerUp ? styles.backdropUp : ""}`}
-          onClick={() => setIsDrawerOpen(false)}
-          aria-hidden="true"
+          <div
+            className={`${styles.backdrop} ${isDrawerUp ? styles.backdropUp : ""}`}
+            onClick={() => setIsDrawerOpen(false)}
+            aria-hidden="true"
+          />
+        </div>
+
+        <ol
+          role="log"
+          aria-label="What happens at the table"
+          className="sr-only"
+        >
+          {log.map(({ id, text }) => (
+            <li key={id}>{text}</li>
+          ))}
+        </ol>
+        {/* Voice events are announced here */}
+        <div id="room-announcer" aria-live="polite" className="sr-only" />
+        <AudioRenderer peers={rtc.peers} isDeafened={rtc.isDeafened} />
+
+        {state && (
+          <TableSettingsModal
+            isOpen={isSettingsOpen}
+            onClose={() => setIsSettingsOpen(false)}
+            state={state}
+            isPrivate={room.is_private}
+          />
+        )}
+        <ConfirmModal
+          isOpen={question === "stand"}
+          onClose={() => setQuestion(null)}
+          title="Get up during a hand?"
+          text="Your cards are folded. Your chips are kept until the session ends."
+          action="Fold and get up"
+          onConfirm={stand}
         />
-      </div>
-
-      <ol role="log" aria-label="What happens at the table" className="sr-only">
-        {log.map(({ id, text }) => (
-          <li key={id}>{text}</li>
-        ))}
-      </ol>
-      {/* Voice events are announced here */}
-      <div id="room-announcer" aria-live="polite" className="sr-only" />
-      <AudioRenderer peers={rtc.peers} isDeafened={rtc.isDeafened} />
-
-      {state && (
-        <TableSettingsModal
-          isOpen={isSettingsOpen}
-          onClose={() => setIsSettingsOpen(false)}
-          state={state}
-          isPrivate={room.is_private}
+        <ConfirmModal
+          isOpen={question === "leave"}
+          onClose={() => setQuestion(null)}
+          title="Leave this table?"
+          text="Your seat is free for somebody else, and a hand you are in is folded. Your chips are kept until the session ends."
+          action="Leave table"
+          onConfirm={leave}
         />
-      )}
-      <ConfirmModal
-        isOpen={question === "stand"}
-        onClose={() => setQuestion(null)}
-        title="Get up during a hand?"
-        text="Your cards are folded. Your chips are kept until the session ends."
-        action="Fold and get up"
-        onConfirm={stand}
-      />
-      <ConfirmModal
-        isOpen={question === "leave"}
-        onClose={() => setQuestion(null)}
-        title="Leave this table?"
-        text="Your seat is free for somebody else, and a hand you are in is folded. Your chips are kept until the session ends."
-        action="Leave table"
-        onConfirm={leave}
-      />
-      <ConfirmModal
-        isOpen={guard.isAsking}
-        onClose={guard.stay}
-        title="Go to another page?"
-        text="Your seat is kept for 10 minutes, but your cards are folded when your turn comes. To give up your seat, leave the table from its menu."
-        action="Go"
-        onConfirm={() => guard.go?.()}
-      />
-      <ConfirmModal
-        isOpen={question === "end"}
-        onClose={() => setQuestion(null)}
-        title="End the session?"
-        text="A hand being played is finished first. Then everyone’s result goes into their record, and the next session starts with new chips."
-        action="End session"
-        onConfirm={() => host("end")}
-      />
-      <ConfirmModal
-        isOpen={question === "delete"}
-        onClose={() => setQuestion(null)}
-        title="Delete this table?"
-        text="Everyone is sent away, and a hand being played is called off. Finished sessions stay in everyone’s record."
-        action="Delete table"
-        onConfirm={remove}
-      />
+        <ConfirmModal
+          isOpen={guard.isAsking}
+          onClose={guard.stay}
+          title="Go to another page?"
+          text="Your seat is kept for 10 minutes, but your cards are folded when your turn comes. To give up your seat, leave the table from its menu."
+          action="Go"
+          onConfirm={() => guard.go?.()}
+        />
+        <ConfirmModal
+          isOpen={question === "end"}
+          onClose={() => setQuestion(null)}
+          title="End the session?"
+          text="A hand being played is finished first. Then everyone’s result goes into their record, and the next session starts with new chips."
+          action="End session"
+          onConfirm={() => host("end")}
+        />
+        <ConfirmModal
+          isOpen={question === "delete"}
+          onClose={() => setQuestion(null)}
+          title="Delete this table?"
+          text="Everyone is sent away, and a hand being played is called off. Finished sessions stay in everyone’s record."
+          action="Delete table"
+          onConfirm={remove}
+        />
+        <VoiceSettings
+          isOpen={isVoiceOpen}
+          setPref={setPref}
+          onClose={() => setIsVoiceOpen(false)}
+        />
+      </VoiceProvider>
     </TablePrefsContext.Provider>
   );
 };

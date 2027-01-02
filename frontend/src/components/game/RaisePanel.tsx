@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import type { MoveOptions } from "../../types/game";
 import {
   chips,
@@ -14,6 +14,8 @@ interface RaisePanelProps {
   formId: string;
   options: MoveOptions;
   small: number;
+  /** Opened by hand. Otherwise I may be typing somewhere else. */
+  takesFocus: boolean;
   /** As typed */
   value: string;
   problem: string | null;
@@ -27,6 +29,7 @@ export const RaisePanel: React.FC<RaisePanelProps> = ({
   formId,
   options,
   small,
+  takesFocus,
   value,
   problem,
   onChange,
@@ -34,13 +37,14 @@ export const RaisePanel: React.FC<RaisePanelProps> = ({
   onClose,
 }) => {
   const fieldRef = useRef<HTMLInputElement>(null);
+  const [mayFocus] = useState(takesFocus);
   // Typing is quickest with a keyboard at hand. On a phone the field would bring one up
   // over the table.
   useEffect(() => {
-    if (window.matchMedia("(pointer: fine)").matches) {
+    if (mayFocus && window.matchMedia("(pointer: fine)").matches) {
       fieldRef.current?.select();
     }
-  }, []);
+  }, [mayFocus]);
 
   const to = readAmount(value);
   const step = raiseStep(options, small);

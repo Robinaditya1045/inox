@@ -3,6 +3,19 @@ const ECHO_MS = 900;
 const ECHOES = 2;
 
 /**
+ * The voice to read things out with. Those that aren't on the device are left out: they
+ * would send their maker what happens at the table.
+ */
+export function deviceVoice(
+  synth: SpeechSynthesis | undefined,
+): SpeechSynthesisVoice | undefined {
+  const voices = (synth?.getVoices() ?? []).filter(
+    (v) => v.localService && /^en\b/i.test(v.lang),
+  );
+  return voices.find((v) => v.default) ?? voices[0];
+}
+
+/**
  * Reads things out with a voice that is on this device. It goes quiet when I speak. With
  * loudspeakers it can take itself for me, and once that has happened twice it talks on.
  */
@@ -34,10 +47,6 @@ export class DealerVoice {
     synth?.getVoices();
   }
 
-  get hasVoice(): boolean {
-    return this.voice() !== undefined;
-  }
-
   /** Says this instead of whatever it was saying, or as soon as I have finished. */
   say(text: string): void {
     this.hush();
@@ -45,7 +54,7 @@ export class DealerVoice {
       this.waiting = text;
       return;
     }
-    const voice = this.voice();
+    const voice = deviceVoice(this.synth);
     if (!this.synth || !this.Utterance || !voice) return;
     const utterance = new this.Utterance(text);
     utterance.voice = voice;
@@ -95,13 +104,5 @@ export class DealerVoice {
     this.current = null;
     this.isTalking = false;
     this.onDone();
-  }
-
-  /** Voices that aren't on the device would send it what happens at the table. */
-  private voice(): SpeechSynthesisVoice | undefined {
-    const voices = (this.synth?.getVoices() ?? []).filter(
-      (v) => v.localService && /^en\b/i.test(v.lang),
-    );
-    return voices.find((v) => v.default) ?? voices[0];
   }
 }

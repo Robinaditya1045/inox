@@ -31,7 +31,7 @@ export type SetTablePref = <K extends keyof TablePrefs>(
 ) => void;
 
 const STORAGE_KEY = "inox_table_prefs";
-const DEFAULTS: TablePrefs = {
+export const TABLE_PREFS: TablePrefs = {
   fourColours: false,
   keys: true,
   sound: true,
@@ -42,16 +42,16 @@ const DEFAULTS: TablePrefs = {
   sure: null,
 };
 
-export const TablePrefsContext = createContext<TablePrefs>(DEFAULTS);
+export const TablePrefsContext = createContext<TablePrefs>(TABLE_PREFS);
 export const useTablePref = (pref: Switch): boolean =>
   useContext(TablePrefsContext)[pref];
 
 function read(): TablePrefs {
   try {
     const kept = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "{}");
-    return { ...DEFAULTS, ...kept };
+    return { ...TABLE_PREFS, ...kept };
   } catch {
-    return DEFAULTS;
+    return TABLE_PREFS;
   }
 }
 

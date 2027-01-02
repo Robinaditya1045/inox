@@ -120,6 +120,13 @@ describe("what the table listens for", () => {
     expect(voice.view.situation).toBe("talk");
   });
 
+  it("leaves the raise panel alone when I don't play by voice", () => {
+    const { voice, set } = setUp();
+    set({ isOn: false });
+    voice.askAmount();
+    expect(voice.view.asksAmount).toBe(false);
+  });
+
   it("is an answer while it asks something, and an amount after “Raise”", () => {
     const { voice, outbox } = setUp();
     outbox.act({ kind: "all-in" }, "button");

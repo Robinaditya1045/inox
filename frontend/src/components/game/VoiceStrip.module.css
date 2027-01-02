@@ -1,0 +1,125 @@
+.strip {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 32px;
+  padding: 0 var(--space-4);
+}
+
+/* Steel while people talk, blue while my words count */
+.light {
+  width: 9px;
+  height: 9px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--color-surface-4);
+  box-shadow: inset 0 0 0 1px var(--color-border-strong);
+  transition:
+    background-color var(--transition-fast),
+    box-shadow var(--transition-fast);
+}
+
+.light[data-light="ready"] {
+  background: var(--color-text-muted);
+  box-shadow: none;
+}
+
+.light[data-light="listening"] {
+  background: var(--color-accent);
+  box-shadow: none;
+}
+
+.light[data-light="hearing"] {
+  background: var(--color-accent);
+  box-shadow: 0 0 0 4px var(--color-accent-border);
+}
+
+.light[data-light="problem"] {
+  background: var(--color-danger-text);
+  box-shadow: none;
+}
+
+/* Two lines at most, and the strip is as high either way */
+.text {
+  flex: 1;
+  min-width: 0;
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: var(--text-meta);
+  line-height: 1.3;
+  color: var(--color-text-secondary);
+  text-wrap: pretty;
+}
+
+.light[data-light="listening"] + .text,
+.light[data-light="hearing"] + .text,
+.light[data-light="problem"] + .text {
+  color: var(--color-text-primary);
+}
+
+/* A long press selects text and scrolls the page otherwise */
+.talk {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.key {
+  margin-left: var(--space-2);
+  padding: 0 5px;
+  border-radius: var(--radius-sm);
+  border: 1px solid currentColor;
+  font-family: inherit;
+  font-size: var(--text-label);
+  line-height: 1.35;
+  opacity: 0.7;
+}
+
+/* No keys to press */
+@media (pointer: coarse) {
+  .key {
+    display: none;
+  }
+
+  .strip {
+    min-height: 44px;
+  }
+
+  .talk {
+    height: 44px;
+  }
+}
+
+@media (max-width: 559px), (max-width: 640px) and (min-height: 521px) {
+  .strip {
+    padding: 0 var(--space-3);
+  }
+
+  .extra {
+    display: none;
+  }
+}
+
+/* A phone on its side has a narrow column: the words get a line of their own */
+@media (max-height: 520px) and (min-width: 560px) {
+  .strip {
+    flex-wrap: wrap;
+    padding: 0 var(--space-3);
+  }
+
+  .text {
+    flex-basis: calc(100% - 9px - var(--space-2));
+  }
+
+  .extra {
+    display: none;
+  }
+
+  .strip > button:first-of-type {
+    flex: 1;
+  }
+}

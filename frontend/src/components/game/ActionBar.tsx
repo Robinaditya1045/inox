@@ -9,12 +9,13 @@ import { useGame } from "../../hooks/useGame";
 import { type PressRule, usePressGuard } from "../../hooks/usePressGuard";
 import { useTableKeys } from "../../hooks/useTableKeys";
 import { useTablePref } from "../../hooks/useTablePrefs";
+import { useVoice } from "../../hooks/useVoice";
 import type { GameState } from "../../types/game";
 import { ordinal } from "../../utils/gamesLobby";
 import { chips, raiseProblem, readAmount } from "../../utils/poker/amounts";
 import { list } from "../../utils/poker/cards";
 import { isBust } from "../../utils/poker/commands";
-import { sayAction, sayResult } from "../../utils/poker/describe";
+import { lowerFirst, sayAction, sayResult } from "../../utils/poker/describe";
 import { checkOrCall, myTurn, type Turn } from "../../utils/poker/moves";
 import { Button } from "../common/Button";
 import { RaisePanel } from "./RaisePanel";
@@ -33,6 +34,8 @@ interface BarProps {
   /** Which turn the buttons are for, and what makes them new ones */
   turn?: string;
   newBy?: PressRule;
+  /** The voice keeps missing me, so the buttons stand out */
+  isWeak?: boolean;
   children?: ReactNode;
 }
 
@@ -44,6 +47,7 @@ const Bar: React.FC<BarProps> = ({
   takesFocus = false,
   turn,
   newBy,
+  isWeak,
   children,
 }) => {
   const titleId = useId();
@@ -53,7 +57,11 @@ const Bar: React.FC<BarProps> = ({
   }, [takesFocus]);
   const guard = usePressGuard(turn, newBy);
   return (
-    <div className={`${styles.bar} ${isMine ? styles.mine : ""}`}>
+    <div
+      className={[styles.bar, isMine && styles.mine, isWeak && styles.weak]
+        .filter(Boolean)
+        .join(" ")}
+    >
       <div
         ref={wordsRef}
         className={styles.words}
@@ -87,13 +95,26 @@ const MyMove: React.FC<{ state: GameState; turn: Turn }> = ({
   turn,
 }) => {
   const { status, pending, act, confirm, cancel } = useGame();
+  const { view, status: voiceStatus, askAmount, closeAmount } = useVoice();
+  const { asksAmount, situation, isWeak } = view.voice;
   const keys = useTablePref("keys");
   const formId = useId();
   // Typed for this decision and no other.
   const [typed, setTyped] = useState<{ turn: number; text: string } | null>(
     null,
   );
-  const raise = typed?.turn === turn.turn ? typed.text : null;
+  const isByHand = typed?.turn === turn.turn;
+  const raise = isByHand
+    ? typed.text
+    : asksAmount
+      ? String(turn.options.min)
+      : null;
+  // I said "no" to the question, so what I typed is gone as well.
+  const [asked, setAsked] = useState(asksAmount);
+  if (asked !== asksAmount) {
+    setAsked(asksAmount);
+    if (!asksAmount && voiceStatus === "on") setTyped(null);
+  }
   // The turn in which I went back from a question or an amount.
   const [backIn, setBackIn] = useState<number | null>(null);
   const yesRef = useRef<HTMLButtonElement>(null);
@@ -105,9 +126,14 @@ const MyMove: React.FC<{ state: GameState; turn: Turn }> = ({
   const canRaise = options.max > 0;
   const onlyAllIn = canRaise && options.min === options.max;
 
-  const openRaise = () =>
+  const openRaise = () => {
     setTyped({ turn: turn.turn, text: String(options.min) });
-  const closeRaise = () => setTyped(null);
+    askAmount();
+  };
+  const closeRaise = () => {
+    setTyped(null);
+    closeAmount();
+  };
   const goBack = () => {
     cancel();
     closeRaise();
@@ -139,16 +165,39 @@ const MyMove: React.FC<{ state: GameState; turn: Turn }> = ({
 
   if (pending && pending.mode !== "sent") {
     const asks = pending.mode === "ask";
+    const isSpoken = pending.source === "voice";
+    const move = sayAction(pending.action, options);
     return (
       <Bar
-        key="pending"
+        // Not the same bar: one takes the focus, and the other leaves it where it is.
+        key={isSpoken ? "heard" : "pending"}
         isMine
-        takesFocus
+        takesFocus={!isSpoken}
         turn={turnId}
         // There isn't long to cancel, so that counts at once.
-        newBy={asks ? "words" : "never"}
-        title={asks ? pending.question : sayAction(pending.action, options)}
-        note={asks ? <ClockSeconds long /> : "Going in a moment"}
+        newBy={asks || isSpoken ? "words" : "never"}
+        title={
+          asks
+            ? pending.question
+            : isSpoken
+              ? `Heard: ${lowerFirst(move)}`
+              : move
+        }
+        note={
+          asks ? (
+            <>
+              {situation === "question" &&
+                (pending.isCheck
+                  ? "Say “yes” or “no”, "
+                  : "Say “confirm” or “cancel”, ")}
+              <ClockSeconds long />
+            </>
+          ) : isSpoken && situation !== "talk" ? (
+            "Say “cancel” to stop it"
+          ) : (
+            "Going in a moment"
+          )
+        }
       >
         <Button variant="secondary" size="lg" onClick={goBack}>
           {asks ? "No, go back" : "Cancel"}
@@ -184,6 +233,7 @@ const MyMove: React.FC<{ state: GameState; turn: Turn }> = ({
           formId={formId}
           options={options}
           small={state.settings.small}
+          takesFocus={isByHand}
           value={raise}
           problem={problem}
           onChange={(text) => setTyped({ turn: turn.turn, text })}
@@ -195,7 +245,13 @@ const MyMove: React.FC<{ state: GameState; turn: Turn }> = ({
           isMine
           turn={turnId}
           newBy="what"
-          title={title}
+          title={
+            asksAmount && isOnline
+              ? onTable > 0
+                ? "Raise to how much?"
+                : "Bet how much?"
+              : title
+          }
           note={note}
         >
           <Button variant="secondary" size="lg" onClick={goBack}>
@@ -225,6 +281,7 @@ const MyMove: React.FC<{ state: GameState; turn: Turn }> = ({
       key="turn"
       isMine
       takesFocus={backIn === turn.turn}
+      isWeak={isWeak}
       turn={turnId}
       title={title}
       note={note}
@@ -461,6 +518,7 @@ const Watching: React.FC<{ state: GameState }> = ({ state }) => {
 /** I have a seat, and it isn't my turn. */
 const Seated: React.FC<{ state: GameState }> = ({ state }) => {
   const { sit, stand, sitOut, topUp, show, status } = useGame();
+  const { mucked, isShowing } = useVoice().view.voice;
   const pause = usePauseBar(state);
   // The hands I was asked about getting up in, and said no in.
   const [asksUp, setAsksUp] = useState<number | null>(null);
@@ -475,6 +533,8 @@ const Seated: React.FC<{ state: GameState }> = ({ state }) => {
   );
   const isOver = hand?.stage === "over";
   const isIn = !!hand && !!player && !player.folded && !isOver;
+  // I may have said already what becomes of my cards.
+  const mayShow = me.can_show && !isShowing && mucked !== hand?.number;
   const quiet = (label: string, onClick: () => void, isMain = false) => (
     <Button
       key={label}
@@ -564,7 +624,7 @@ const Seated: React.FC<{ state: GameState }> = ({ state }) => {
   if (pause) {
     return (
       <Bar title={pause.title} note={pause.note}>
-        {me.can_show && quiet("Show my cards", show)}
+        {mayShow && quiet("Show my cards", show)}
         {topUpNow}
         {pause.start ?? getUp}
       </Bar>
@@ -591,10 +651,10 @@ const Seated: React.FC<{ state: GameState }> = ({ state }) => {
       {...sayHand(state)}
       takesFocus={stayed !== null && stayed === hand?.number}
     >
-      {me.can_show && quiet("Show my cards", show)}
+      {mayShow && quiet("Show my cards", show)}
       {topUpNow}
       {quiet("Sit out", () => sitOut(true, false))}
-      {!me.can_show && !topUpNow && getUp}
+      {!mayShow && !topUpNow && getUp}
     </Bar>
   );
 };

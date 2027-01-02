@@ -9,17 +9,22 @@ import {
   sampleState,
 } from "../../utils/poker/sampleTable";
 import { ActionBar } from "./ActionBar";
-import { renderGame } from "./sampleGame";
+import { renderGame, type SampleVoice } from "./sampleGame";
 
 const base = sampleState();
 const bar = (
   rest: Partial<Omit<GameState, "me">> & { me?: Partial<GameState["me"]> },
   game: Partial<GameContextValue> = {},
+  voice: SampleVoice = {},
 ) =>
-  renderGame(<ActionBar />, {
-    state: sampleState({ ...rest, me: { ...base.me, ...rest.me } }),
-    ...game,
-  });
+  renderGame(
+    <ActionBar />,
+    {
+      state: sampleState({ ...rest, me: { ...base.me, ...rest.me } }),
+      ...game,
+    },
+    voice,
+  );
 const idle = { options: null };
 const others = sampleHand({ actor: 1 });
 const watching = { seat: -1, options: null, host: false } as const;
@@ -318,5 +323,70 @@ describe("without a seat", () => {
     const { text, buttons } = bar({ me: { ...watching, asking: true } });
     expect(text).toContain("Waiting for the host to let you sit");
     expect(buttons).toEqual(["Cancel"]);
+  });
+});
+
+describe("with a voice", () => {
+  const move = {
+    action: { kind: "raise", to: 200 },
+    hand: 1,
+    turn: 1,
+    source: "voice",
+  } as const;
+  const on = { status: "on" } as const;
+  const hears = (situation: "turn" | "question") =>
+    ({ ...on, voice: { situation } }) as const;
+
+  it("shows what it heard, and how to stop it", () => {
+    const pending = { ...move, mode: "pause", ms: 700 } as const;
+    const { text, buttons } = bar({}, { pending }, hears("turn"));
+    expect(text).toContain("Heard: raise to 200");
+    expect(text).toContain("Say “cancel” to stop it");
+    expect(buttons).toEqual(["Cancel", "Now"]);
+  });
+
+  it("says which answer it waits for", () => {
+    const asks = { ...move, mode: "ask", question: "Go all in?" } as const;
+    expect(bar({}, { pending: asks }, hears("question")).text).toContain(
+      "Say “confirm” or “cancel”",
+    );
+    const checks = { ...asks, question: "Did you say fold?", isCheck: true };
+    expect(
+      bar({}, { pending: checks as typeof asks }, hears("question")).text,
+    ).toContain("Say “yes” or “no”");
+    // Muted, or without voice, nobody would hear it.
+    expect(bar({}, { pending: asks }, on).text).not.toContain("Say");
+    const waits = { ...move, mode: "pause", ms: 700 } as const;
+    expect(bar({}, { pending: waits }, on).text).not.toContain("Say");
+  });
+
+  it("opens the raise panel for “raise”, and says so", () => {
+    const voice = { ...on, voice: { asksAmount: true } };
+    const { text, buttons } = bar({}, {}, voice);
+    expect(text).toContain("Raise to how much?");
+    expect(buttons.slice(-2)).toEqual(["Back", "Raise to 20"]);
+    const hand = sampleHand({ bet: 0, street: "flop" });
+    const options = sampleOptions({ check: true, call: 0, min: 10 });
+    expect(bar({ hand, me: { options } }, {}, voice).text).toContain(
+      "Bet how much?",
+    );
+    expect(bar({}, {}, on).text).not.toContain("how much");
+  });
+
+  it("makes the buttons stand out after two misses", () => {
+    const weak = { ...on, voice: { isWeak: true } };
+    expect(bar({}, {}, weak).html).toMatch(/class="[^"]*weak/);
+    expect(bar({}, {}, on).html).not.toMatch(/class="[^"]*weak/);
+  });
+
+  it("offers no showing of cards I have said I keep", () => {
+    const hand = sampleHand({ stage: "over", actor: -1 });
+    const me = { options: null, can_show: true };
+    expect(bar({ hand, me }, {}, on).buttons).toContain("Show my cards");
+    for (const voice of [{ mucked: 1 }, { isShowing: true }]) {
+      expect(bar({ hand, me }, {}, { ...on, voice }).buttons).not.toContain(
+        "Show my cards",
+      );
+    }
   });
 });

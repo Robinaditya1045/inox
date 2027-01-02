@@ -50,7 +50,7 @@ interface TableHeaderProps {
 const COMMAND_ICONS = { start: CirclePlay, pause: CirclePause, end: Flag };
 const PREFS: ["fourColours" | "keys" | "sound", string][] = [
   ["fourColours", "Four-colour deck"],
-  ["keys", "Keys: F, C, R, Enter, Esc"],
+  ["keys", "Keys: F, C, R, Enter, Esc, T to talk"],
   ["sound", "Sound when it’s my turn"],
 ];
 

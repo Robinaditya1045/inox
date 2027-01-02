@@ -1,16 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { readKey } from "./keys";
+import { isTalkKey, readKey } from "./keys";
 
-const press = (key: string, rest = {}) =>
-  readKey({
-    key,
-    repeat: false,
-    ctrlKey: false,
-    metaKey: false,
-    altKey: false,
-    target: "other",
-    ...rest,
-  });
+const event = (key: string, rest = {}) => ({
+  key,
+  repeat: false,
+  ctrlKey: false,
+  metaKey: false,
+  altKey: false,
+  target: "other" as const,
+  ...rest,
+});
+const press = (key: string, rest = {}) => readKey(event(key, rest));
 
 describe("keys at the table", () => {
   it("make moves", () => {
@@ -42,5 +42,21 @@ describe("keys at the table", () => {
     expect(press("Enter", { target: "button" })).toBeNull();
     expect(press("f", { target: "button" })).toBe("fold");
     expect(press("Escape", { target: "button" })).toBe("no");
+  });
+});
+
+describe("the talk key", () => {
+  const talks = (key: string, rest = {}) => isTalkKey(event(key, rest));
+
+  it("is T, and no move", () => {
+    expect([talks("t"), talks("T"), talks("r")]).toEqual([true, true, false]);
+    expect(talks("t", { target: "button" })).toBe(true);
+    expect(press("t")).toBeNull();
+  });
+
+  it("is a letter while somebody types, and part of shortcuts", () => {
+    expect(talks("t", { target: "typing" })).toBe(false);
+    expect(talks("t", { ctrlKey: true })).toBe(false);
+    expect(talks("t", { repeat: true })).toBe(false);
   });
 });

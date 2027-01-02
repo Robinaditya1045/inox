@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { DealerVoice } from "./dealerVoice";
+import { DealerVoice, deviceVoice } from "./dealerVoice";
 
 class FakeUtterance {
   onend: (() => void) | null = null;
@@ -70,12 +70,14 @@ it("speaks with an English voice that is on this device", () => {
 });
 
 it("is silent, and knows it, if there is no such voice", () => {
-  const { dealer, said } = setUp([voice("Cloud", "en-US", false)]);
+  const voices = [voice("Cloud", "en-US", false)];
+  const { dealer, said } = setUp(voices);
   dealer.say("Your turn.");
-  expect(dealer.hasVoice).toBe(false);
+  const synth = { getVoices: () => voices } as unknown as SpeechSynthesis;
+  expect(deviceVoice(synth)).toBeUndefined();
   expect(dealer.isTalking).toBe(false);
   expect(said).toEqual([]);
-  expect(new DealerVoice(undefined, undefined, () => {}).hasVoice).toBe(false);
+  expect(deviceVoice(undefined)).toBeUndefined();
 });
 
 it("drops what it was saying for something newer", () => {

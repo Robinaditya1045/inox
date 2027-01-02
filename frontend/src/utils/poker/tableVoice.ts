@@ -176,6 +176,7 @@ export class TableVoice {
 
   /** The raise panel was opened by hand, so an amount can be said now. */
   askAmount(): void {
+    if (!this.settings.isOn) return;
     this.change({ asksAmount: true });
     this.look();
   }
