@@ -241,6 +241,23 @@ describe("a spoken move", () => {
     voice.speaking(false);
   });
 
+  it("doesn't wait for talk when nobody listens for a “no”", () => {
+    const { sent, voice, say } = setUp(mine(), { holdOnly: true });
+    voice.key(true);
+    say("call");
+    voice.key(false);
+    voice.speaking(true); // somebody else in the room
+    wait(700);
+    expect(sent).toEqual(["call"]);
+
+    const muted = setUp();
+    muted.say("call");
+    muted.set({ isMuted: true });
+    muted.voice.speaking(true);
+    wait(700);
+    expect(muted.sent).toEqual(["call"]);
+  });
+
   it("is replaced by another one, which counts the first as cancelled", () => {
     const { sent, say, counts } = setUp();
     say("fold");
@@ -346,7 +363,7 @@ describe("“Raise”", () => {
     const { voice, say, told, sent } = setUp();
     say("raise");
     expect(voice.view).toMatchObject({ situation: "amount", asksAmount: true });
-    expect(told()).toEqual(["Raise to how much?"]);
+    expect(told()).toEqual(["And how much?"]);
     say("two fifty");
     expect(voice.view.asksAmount).toBe(false);
     wait(700);
@@ -379,7 +396,7 @@ describe("“Raise”", () => {
       mine(1, { hand: sampleHand({ bet: 0, street: "flop" }) }),
     );
     say("raise");
-    expect(told()).toEqual(["Bet how much?"]);
+    expect(told()).toEqual(["And how much?"]);
   });
 });
 

@@ -115,8 +115,11 @@ const MyMove: React.FC<{ state: GameState; turn: Turn }> = ({
     setAsked(asksAmount);
     if (!asksAmount && voiceStatus === "on") setTyped(null);
   }
-  // The turn in which I went back from a question or an amount.
+  // The turn in which I went back from a question or an amount. Only then does the bar take
+  // the focus: after a spoken move I may be typing in the chat.
   const [backIn, setBackIn] = useState<number | null>(null);
+  const isElsewhere = raise !== null || (!!pending && pending.mode !== "sent");
+  if (backIn !== null && isElsewhere) setBackIn(null);
   const yesRef = useRef<HTMLButtonElement>(null);
   const turnId = `${turn.hand}.${turn.turn}`;
   const { options, player } = turn;
@@ -174,7 +177,6 @@ const MyMove: React.FC<{ state: GameState; turn: Turn }> = ({
         isMine
         takesFocus={!isSpoken}
         turn={turnId}
-        // There isn't long to cancel, so that counts at once.
         newBy={asks || isSpoken ? "words" : "never"}
         title={
           asks
@@ -199,7 +201,13 @@ const MyMove: React.FC<{ state: GameState; turn: Turn }> = ({
           )
         }
       >
-        <Button variant="secondary" size="lg" onClick={goBack}>
+        <Button
+          variant="secondary"
+          size="lg"
+          // There isn't long to cancel.
+          data-at-once={asks ? undefined : ""}
+          onClick={goBack}
+        >
           {asks ? "No, go back" : "Cancel"}
         </Button>
         <Button ref={yesRef} size="lg" onClick={confirm} disabled={!isOnline}>

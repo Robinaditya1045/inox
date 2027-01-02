@@ -64,23 +64,21 @@ describe("what happens to a move", () => {
       samplePlayer("Ana", 0, { stack: 300 }),
     );
     for (const source of ["button", "key", "voice"] as const) {
-      expect(weigh({ kind: "all-in" }, turn(), source)).toEqual({
+      const allIn = {
         do: "ask",
         question: "Go all in with 1,000?",
-      });
-      expect(weigh({ kind: "raise", to: 1000 }, turn(), source)).toEqual({
-        do: "ask",
-        question: "Go all in with 1,000?",
-      });
+        aloud: "Do you want to go all in with 1,000?",
+      };
+      expect(weigh({ kind: "all-in" }, turn(), source)).toEqual(allIn);
+      expect(weigh({ kind: "raise", to: 1000 }, turn(), source)).toEqual(allIn);
       // Calling can take the last chip as well.
-      expect(weigh({ kind: "call" }, short, source)).toEqual({
+      const call = {
         do: "ask",
         question: "Call with your last 300?",
-      });
-      expect(weigh({ kind: "all-in" }, short, source)).toEqual({
-        do: "ask",
-        question: "Call with your last 300?",
-      });
+        aloud: "Do you want to call with your last 300?",
+      };
+      expect(weigh({ kind: "call" }, short, source)).toEqual(call);
+      expect(weigh({ kind: "all-in" }, short, source)).toEqual(call);
     }
   });
 
@@ -91,6 +89,7 @@ describe("what happens to a move", () => {
       expect(weigh({ kind: "fold" }, free, source)).toEqual({
         do: "ask",
         question: "Checking is free. Fold anyway?",
+        aloud: "Do you want to fold? It’s free to check.",
       });
     }
   });
@@ -108,7 +107,7 @@ describe("what happens to a move", () => {
     expect(weigh({ kind: "raise", to: 551 }, mine, "key")).toEqual({
       do: "ask",
       question: "Raise to 551? That’s more than half your chips.",
-      aloud: "That costs 451, more than half your chips. Are you sure?",
+      aloud: "Do you want to raise to 551? That’s more than half your chips.",
     });
     expect(weigh({ kind: "raise", to: 551 }, mine, "button")).toEqual({
       do: "send",
@@ -120,7 +119,7 @@ describe("what happens to a move", () => {
     expect(weigh({ kind: "call" }, big, "voice")).toEqual({
       do: "ask",
       question: "Call 501? That’s more than half your chips.",
-      aloud: "That costs 501, more than half your chips. Are you sure?",
+      aloud: "Do you want to call 501? That’s more than half your chips.",
     });
   });
 });
@@ -130,6 +129,10 @@ describe("a spoken move", () => {
   const said = (action: GameAction, how: HowSaid, at = turn()) =>
     weigh(action, at, "voice", how);
   const asks = (question: string) => ({ do: "ask", question });
+  const asksAllIn = {
+    ...asks("Go all in with 1,000?"),
+    aloud: "Do you want to go all in with 1,000?",
+  };
 
   it("goes as its player likes: in a moment, at once, or after a yes", () => {
     expect(said(raise, {})).toEqual({ do: "pause", ms: 700 });
@@ -137,7 +140,7 @@ describe("a spoken move", () => {
     expect(said(raise, { style: "now" })).toEqual({ do: "send" });
     expect(said(raise, { style: "ask" })).toEqual({
       ...asks("Raise to 200?"),
-      aloud: "Shall I raise to 200?",
+      aloud: "Do you want to raise to 200?",
       isCheck: true,
     });
   });
@@ -146,10 +149,8 @@ describe("a spoken move", () => {
     const big = { kind: "raise", to: 600 } as const;
     const free = turn(sampleOptions({ check: true, call: 0 }));
     expect(said(big, { style: "now" })).toEqual({ do: "send" });
-    expect(said({ kind: "all-in" }, { style: "now" })).toEqual(
-      asks("Go all in with 1,000?"),
-    );
-    expect(said({ kind: "fold" }, { style: "now" }, free)).toEqual(
+    expect(said({ kind: "all-in" }, { style: "now" })).toEqual(asksAllIn);
+    expect(said({ kind: "fold" }, { style: "now" }, free)).toMatchObject(
       asks("Checking is free. Fold anyway?"),
     );
   });
@@ -158,12 +159,24 @@ describe("a spoken move", () => {
     for (const style of ["now", "pause", "ask"] as const) {
       expect(said(raise, { style, isUnclear: true })).toEqual({
         ...asks("Did you say raise to 200?"),
+        aloud: "Do you want to raise to 200?",
         isCheck: true,
       });
     }
     // These name the move already, and need more than a yes.
-    expect(said({ kind: "all-in" }, { isUnclear: true })).toEqual(
-      asks("Go all in with 1,000?"),
-    );
+    expect(said({ kind: "all-in" }, { isUnclear: true })).toEqual(asksAllIn);
+  });
+
+  it("needs more than a yes if it costs more than half my chips, clear or not", () => {
+    for (const style of ["pause", "ask"] as const) {
+      for (const isUnclear of [true, false]) {
+        const at = (to: number) =>
+          said({ kind: "raise", to }, { style, isUnclear });
+        expect(at(501)).toMatchObject({ do: "ask" });
+        expect(at(501)).not.toHaveProperty("isCheck");
+      }
+      const half = said({ kind: "raise", to: 500 }, { style, isUnclear: true });
+      expect(half).toHaveProperty("isCheck", true);
+    }
   });
 });

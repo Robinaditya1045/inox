@@ -339,10 +339,14 @@ describe("with a voice", () => {
 
   it("shows what it heard, and how to stop it", () => {
     const pending = { ...move, mode: "pause", ms: 700 } as const;
-    const { text, buttons } = bar({}, { pending }, hears("turn"));
+    const { html, text, buttons } = bar({}, { pending }, hears("turn"));
     expect(text).toContain("Heard: raise to 200");
     expect(text).toContain("Say “cancel” to stop it");
     expect(buttons).toEqual(["Cancel", "Now"]);
+    // There isn't long to cancel, while "Now" may be where "Call" was.
+    const atOnce = [...html.matchAll(/<button[^>]*data-at-once.*?<\/button>/g)];
+    expect(atOnce).toHaveLength(1);
+    expect(atOnce[0][0]).toContain("Cancel");
   });
 
   it("says which answer it waits for", () => {

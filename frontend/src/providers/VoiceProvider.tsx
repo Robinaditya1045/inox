@@ -20,7 +20,7 @@ import { DealerVoice } from "../speech/dealerVoice";
 import { startMoveListener } from "../speech/moveListener";
 import { MOST_SURE } from "../utils/poker/voiceCheck";
 import { type DeskView, QUIET_DESK, VoiceDesk } from "../utils/poker/voiceDesk";
-import { voiceStatus } from "../utils/poker/voiceStatus";
+import { isMutedInCall, voiceStatus } from "../utils/poker/voiceStatus";
 
 /**
  * Lets a seated player play by voice. Nothing is loaded and no microphone opened before
@@ -46,7 +46,7 @@ export const VoiceProvider: React.FC<{
     stream: peers.find((peer) => peer.isLocal)?.audioStream,
     isConnecting: connectionState === "connecting",
   });
-  const isMuted = connectionState === "connected" && isAudioMuted;
+  const isMuted = isMutedInCall(connectionState, isAudioMuted);
 
   const [view, setView] = useState<DeskView>(QUIET_DESK);
   const deskRef = useRef<VoiceDesk | null>(null);

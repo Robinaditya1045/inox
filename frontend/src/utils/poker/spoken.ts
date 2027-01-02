@@ -42,13 +42,20 @@ export type Meant =
   | { do: "amount" }
   | { do: "yes" | "no" | "show" | "muck" | "nothing" }
   | { do: "sit"; out: boolean }
-  /** An answer, or why it can't be done */
-  | { do: "tell"; text: string };
+  /** An answer, or why it can't be done. `aloud` if the dealer says it differently. */
+  | { do: "tell"; text: string; aloud?: string };
 
 type Heard = Pick<Utterance, "text" | "words" | "confidence" | "tooLong">;
 
 const NOTHING: Meant = { do: "nothing" };
 const tell = (text: string): Meant => ({ do: "tell", text });
+
+// Said aloud, "confirm" could come back through the microphone and be the answer.
+const NEEDS_CONFIRM: Meant = {
+  do: "tell",
+  text: "Say “confirm” to do it.",
+  aloud: "Are you sure? Then say the word on your screen.",
+};
 
 /** Enough for a "no". Taking back something they meant costs little, the reverse a lot. */
 const SURE_OF_NO = 0.5;
@@ -78,9 +85,7 @@ export function meaning(said: Heard, moment: Moment): Meant {
       return situation === "question" ? ifSure({ do: "yes" }) : NOTHING;
     case "yes":
       if (situation !== "question") return NOTHING;
-      return ifSure(
-        moment.takesYes ? { do: "yes" } : tell("Say “confirm” to do it."),
-      );
+      return ifSure(moment.takesYes ? { do: "yes" } : NEEDS_CONFIRM);
     case "show":
     case "muck":
       if (situation !== "after" && !isKey) return NOTHING;
@@ -136,7 +141,8 @@ function play(
         return move({ kind: "all-in" });
       }
   }
-  if (options.max === 0) return explain("You can’t raise now. Call or fold.");
+  if (options.max === 0)
+    return explain("You can’t raise now, only call or fold.");
 
   const raiseTo = (to: number, unclear?: boolean) =>
     to >= options.max
@@ -150,7 +156,7 @@ function play(
     case "triple":
       return options.triple > 0
         ? raiseTo(options.triple)
-        : explain("Nobody has bet yet.");
+        : explain("There’s no bet to triple yet.");
     case "pot":
       return raiseTo(command.share === 1 ? options.pot : options.half);
     case "bet":
@@ -204,13 +210,13 @@ function sayToCall(state: GameState): string {
   if (!hand || hand.stage !== "betting") return NO_HAND;
   const player = hand.players.find((p) => p.seat === me.seat);
   if (!player || player.folded) return "You’re not in this hand.";
-  if (me.options?.check) return "Nothing. You can check.";
+  if (me.options?.check) return "There’s nothing to call. You can check.";
   if (me.options) return `It’s ${chips(me.options.call)} to call.`;
   // Others can still raise before it is my turn.
   const owed = Math.min(hand.bet - player.bet, player.stack);
   return owed > 0
     ? `It’s ${chips(owed)} to call so far.`
-    : "Nothing to call so far.";
+    : "There’s nothing to call so far.";
 }
 
 /** Whether somebody may be in the middle of a command, going by what there is of it. */

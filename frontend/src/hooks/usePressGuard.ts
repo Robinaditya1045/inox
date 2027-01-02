@@ -16,7 +16,7 @@ export type PressRule = "words" | "what" | "never";
 /**
  * For an element whose buttons change under people's fingers: spread the result on it, and
  * it ignores presses for a moment after they do. `what` tells apart buttons that read the
- * same.
+ * same. A button with `data-at-once` always counts.
  */
 export const usePressGuard = (what = "", rule: PressRule = "words") => {
   const ref = useRef<HTMLDivElement>(null);
@@ -31,6 +31,7 @@ export const usePressGuard = (what = "", rule: PressRule = "words") => {
 
   const ignore = (e: MouseEvent) => {
     if (rule === "never" || guard.accepts(performance.now())) return;
+    if ((e.target as Element).closest("[data-at-once]")) return;
     e.preventDefault();
     e.stopPropagation();
   };

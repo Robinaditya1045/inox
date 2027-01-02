@@ -446,6 +446,26 @@ func TestSpeakingAsTheClockRunsOut(t *testing.T) {
 	}
 }
 
+// Between streets nobody is to act, and nobody is also where a watcher sits.
+func TestSpeakingBetweenStreets(t *testing.T) {
+	e := dealt(t, Defaults(), "robin", "asha", "mei")
+	for e.Hand.Stage == poker.Betting {
+		if e.Hand.Options().Check {
+			e.act(poker.Check)
+		} else {
+			e.act(poker.Call)
+		}
+	}
+	if e.Hand.Stage != poker.Dealing {
+		t.Fatalf("the hand is at stage %v", e.Hand.Stage)
+	}
+	for _, user := range []string{"robin", "somebody who watches"} {
+		if err := e.Speaking(user, e.Number, e.Turn, e.now); err == nil {
+			t.Error("time was given to", user)
+		}
+	}
+}
+
 func TestSpeakingAfterTwoTimeouts(t *testing.T) {
 	e := dealt(t, Defaults(), "robin", "asha", "mei")
 	gone := e.turn()

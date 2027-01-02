@@ -139,6 +139,32 @@ it("talks on once it has interrupted itself twice", () => {
   expect(current()).toBeNull();
 });
 
+it("goes quiet for me again once it has said something without hearing itself", () => {
+  const { dealer, current, finish } = setUp();
+  const word = () => {
+    dealer.speaking(true);
+    wait(300);
+    dealer.speaking(false);
+  };
+  for (let i = 0; i < 2; i += 1) {
+    dealer.say("Your turn.");
+    word(); // "nice!", and I wear headphones
+  }
+  expect(dealer.hearsItself).toBe(true);
+  // Somebody speaks over this one as well, so it proves nothing.
+  dealer.say("Ben wins 20.");
+  word();
+  finish();
+  expect(dealer.hearsItself).toBe(true);
+
+  dealer.say("Your turn.");
+  finish();
+  expect(dealer.hearsItself).toBe(false);
+  dealer.say("Ben wins 20.");
+  dealer.speaking(true);
+  expect(current()).toBeNull();
+});
+
 it("doesn't take me for itself when I go on, or say a command", () => {
   const { dealer } = setUp();
   for (let i = 0; i < 4; i += 1) {

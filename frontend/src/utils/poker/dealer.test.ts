@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { parseCommand } from "../../speech/commands";
+import { talkKeyPhrases, questionPhrases } from "../../speech/phrases";
 import type { GameAction, GameState } from "../../types/game";
 import { dealerSays } from "./dealer";
 import { myTurn, weigh } from "./moves";
@@ -9,6 +10,8 @@ import {
   samplePlayer,
   sampleState,
 } from "./sampleTable";
+import { meaning } from "./spoken";
+import { ASK_AMOUNT } from "./tableVoice";
 
 const notMine = { ...sampleState().me, options: null };
 const mine = (turn = 1, call = 40): GameState =>
@@ -75,8 +78,8 @@ describe("the dealer", () => {
   });
 });
 
-// Its voice can come back through the microphone.
-it("asks nothing that would be a command, or the answer to its own question", () => {
+/** What is asked about a move, in all its forms. */
+function questions(): string[] {
   const asked: string[] = [];
   const actions: GameAction[] = [
     { kind: "fold" },
@@ -101,17 +104,67 @@ it("asks nothing that would be a command, or the answer to its own question", ()
       }
     }
   }
-  expect(new Set(asked).size).toBeGreaterThan(8);
-  for (const question of asked) {
-    for (const part of [question, ...question.split(/(?<=[.?]) /)]) {
-      const words = part
-        .toLowerCase()
-        .replace(/[?.,’]/g, "")
-        .replace("200", "two hundred")
-        .replace("800", "eight hundred")
-        .replace("30", "thirty");
-      expect([words, parseCommand(words)]).toEqual([words, null]);
-      expect(words).not.toMatch(/\b(confirm|cancel|yes|no|wait)\b/);
+  return asked;
+}
+
+/** What it answers to everything that can be said, at all sorts of moments. */
+function answers(): string[] {
+  const answered: string[] = [];
+  const states = [
+    mine(),
+    mine(1, 0),
+    { ...mine(), me: { ...mine().me, options: sampleOptions({ max: 0 }) } },
+    theirs(),
+    over(),
+    sampleState({ hand: null, me: notMine }),
+  ];
+  const situations = ["turn", "question", "amount", "after", "key"] as const;
+  const phrases = new Set([...questionPhrases(), ...talkKeyPhrases()]);
+  for (const text of phrases) {
+    const words = text
+      .split(" ")
+      .map((word) => ({ word, confidence: 1, seconds: 0.3 }));
+    const said = { text, words, confidence: 1, tooLong: false };
+    for (const state of states) {
+      for (const situation of situations) {
+        const moment = { state, situation, sure: 0.9, takesYes: false };
+        const meant = meaning(said, moment);
+        if (meant.do === "tell") answered.push(meant.aloud ?? meant.text);
+      }
     }
+  }
+  return answered;
+}
+
+const inWords = (line: string) =>
+  line
+    .toLowerCase()
+    .replace(/[?.,“”]/g, "")
+    .replace(/’/g, "'")
+    .replace(/\b200\b/g, "two hundred")
+    .replace(/\b800\b/g, "eight hundred")
+    .replace(/\b30\b/g, "thirty")
+    .replace(/\b(\d+)\b/g, "forty")
+    .split(" ");
+
+// With loudspeakers its voice comes back through the microphone. It goes quiet when it hears
+// somebody, so that can be any beginning of what it says.
+it("says nothing that begins with a command, or has the answer in it", () => {
+  const lines = new Set([
+    ...questions(),
+    ...answers(),
+    ASK_AMOUNT,
+    dealerSays(theirs(), mine(3))!,
+    dealerSays(theirs(), mine(3, 0))!,
+  ]);
+  expect(lines.size).toBeGreaterThan(20);
+  for (const line of lines) {
+    const sentences = line.split(/(?<=[.?]) /);
+    for (const part of [line, ...sentences].map(inWords)) {
+      const beginnings = part.map((_, i) => part.slice(0, i + 1).join(" "));
+      const commands = beginnings.filter((begun) => parseCommand(begun));
+      expect([line, commands]).toEqual([line, []]);
+    }
+    expect(line).not.toMatch(/\b(confirm|cancel|yes)\b/i);
   }
 });

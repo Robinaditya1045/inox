@@ -83,6 +83,12 @@ interface VoiceOptions {
   onView: (view: VoiceView) => void;
 }
 
+/**
+ * What the dealer asks after "Raise". The screen has "Raise to how much?", which comes back
+ * from loudspeakers as "raise", and "How much?" alone as "hundred".
+ */
+export const ASK_AMOUNT = "And how much?";
+
 /** People answer as their turn begins, so words from just before it count. */
 const HEAD_START_MS = 300;
 /** People let go of a key while they finish their last word. */
@@ -168,9 +174,7 @@ export class TableVoice {
 
     this.weighOutcome(before.pending, pending, decision);
     // I went on speaking, perhaps to say no, before the first part was understood.
-    if (this.isSpeaking && isGoing(pending) && pending !== before.pending) {
-      this.options.hold();
-    }
+    if (this.isSpeaking && pending !== before.pending) this.waitForMe();
     this.watchClock(at);
     this.look();
   }
@@ -208,9 +212,7 @@ export class TableVoice {
   speaking(isSpeaking: boolean): void {
     this.isSpeaking = isSpeaking;
     this.partialText = "";
-    if (!isSpeaking) return;
-    if (isGoing(this.pending)) this.options.hold();
-    this.showing.hold();
+    if (isSpeaking) this.waitForMe();
   }
 
   /** What the engine makes of it so far. */
@@ -250,13 +252,11 @@ export class TableVoice {
           isUnclear: meant.unclear,
         });
         break;
-      case "amount": {
+      case "amount":
         this.note(null);
         this.askAmount();
-        const isRaise = (state.hand?.bet ?? 0) > 0;
-        this.options.tell(isRaise ? "Raise to how much?" : "Bet how much?");
+        this.options.tell(ASK_AMOUNT);
         break;
-      }
       case "yes":
         if (this.pending?.mode === "ask") this.options.confirm();
         break;
@@ -282,7 +282,7 @@ export class TableVoice {
         break;
       case "tell":
         if (now === "key") this.understood();
-        this.answer(meant.text);
+        this.answer(meant.text, meant.aloud);
         break;
       case "nothing":
         if (isForKey) this.misunderstood(said);
@@ -354,6 +354,13 @@ export class TableVoice {
     }
   }
 
+  /** I may be about to say "no". With nobody listening for that, it is only noise. */
+  private waitForMe(): void {
+    if (this.situation() === "talk") return;
+    if (isGoing(this.pending)) this.options.hold();
+    this.showing.hold();
+  }
+
   /** What I said last is dealt with, so whatever waited for it goes on. */
   private goOn(): void {
     if (this.isSpeaking) return;
@@ -405,9 +412,9 @@ export class TableVoice {
     this.change({ heard: heardText(text) });
   }
 
-  private answer(text: string): void {
+  private answer(text: string, aloud = text): void {
     this.note(text);
-    this.options.tell(text);
+    this.options.tell(aloud);
   }
 
   private note(note: string | null): void {

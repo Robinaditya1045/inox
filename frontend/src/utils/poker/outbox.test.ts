@@ -250,7 +250,7 @@ describe("a move I said", () => {
       isCheck: true,
     });
     outbox.act({ kind: "call" }, "voice", { style: "ask" });
-    expect(outbox.pending).toMatchObject({ aloud: "Shall I call 10?" });
+    expect(outbox.pending).toMatchObject({ aloud: "Do you want to call 10?" });
     outbox.confirm();
     expect(outbox.pending).toMatchObject({ mode: "sent", source: "voice" });
     outbox.stop();

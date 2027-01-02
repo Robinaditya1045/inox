@@ -115,7 +115,11 @@ func (t *Table) Speaking(user string, hand, turn int, now time.Time) error {
 	ends := t.TurnEnds
 	t.touch(user, now)
 	t.Advance(now)
-	if hand != t.Number || turn != t.Turn || !t.playing() || t.seatOf(user) != t.Hand.Turn || t.Talking {
+	if hand != t.Number || turn != t.Turn || !t.playing() || t.Talking {
+		return errStale
+	}
+	// Between streets it is nobody's turn, and people who only watch have no seat either.
+	if t.Hand.Stage != poker.Betting || t.seatOf(user) != t.Hand.Turn {
 		return errStale
 	}
 	if !t.TurnEnds.Equal(ends) {

@@ -128,13 +128,17 @@ describe("a move that isn't allowed is explained, not guessed at", () => {
     ["call", free, "There’s nothing to call. You can check."],
     ["raise to five", mine(), "The minimum raise is to 20."],
     ["bet five", free, "The minimum bet is 10."],
-    ["three x", free, "Nobody has bet yet."],
+    ["three x", free, "There’s no bet to triple yet."],
     [
       "raise to one hundred",
       mine({ min: 0, max: 0 }),
-      "You can’t raise now. Call or fold.",
+      "You can’t raise now, only call or fold.",
     ],
-    ["all in", mine({ min: 0, max: 0 }), "You can’t raise now. Call or fold."],
+    [
+      "all in",
+      mine({ min: 0, max: 0 }),
+      "You can’t raise now, only call or fold.",
+    ],
   ])("“%s”", (said, state, text) =>
     expect(means(said, { state })).toEqual(tell(text)),
   );
@@ -230,7 +234,12 @@ describe("an answer to the table", () => {
   });
 
   it("says so when “yes” isn't enough", () => {
-    const tip = { do: "tell", text: "Say “confirm” to do it." };
+    const tip = {
+      do: "tell",
+      text: "Say “confirm” to do it.",
+      // Aloud, the word could come back and be the answer.
+      aloud: "Are you sure? Then say the word on your screen.",
+    };
     expect(means("yes", asked)).toEqual(tip);
     expect(means("yes", asked, 0.9)).toEqual(nothing);
     expect(means("yes")).toEqual(nothing);
@@ -296,7 +305,7 @@ describe("with the talk key", () => {
       tell("It’s 10 to call."),
     );
     expect(means("how much to call", held(free))).toEqual(
-      tell("Nothing. You can check."),
+      tell("There’s nothing to call. You can check."),
     );
     // 40 is bet, and nothing of mine is in yet
     expect(means("how much to call", held(theirs))).toEqual(
@@ -311,7 +320,7 @@ describe("with the talk key", () => {
       }),
     });
     expect(means("how much to call", held(matched))).toEqual(
-      tell("Nothing to call so far."),
+      tell("There’s nothing to call so far."),
     );
     const between = sampleState({
       hand: null,

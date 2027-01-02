@@ -17,7 +17,8 @@ export function deviceVoice(
 
 /**
  * Reads things out with a voice that is on this device. It goes quiet when I speak. With
- * loudspeakers it can take itself for me, and once that has happened twice it talks on.
+ * loudspeakers it can take itself for me, and once that has happened twice it talks on,
+ * until it has said something without anybody being heard.
  */
 export class DealerVoice {
   isTalking = false;
@@ -30,6 +31,8 @@ export class DealerVoice {
   private current: SpeechSynthesisUtterance | null = null;
   private waiting: string | null = null;
   private isSpoken = false;
+  /** Somebody was heard while it said this */
+  private wasHeard = false;
   private hushedAt: number | null = null;
   private echoes = 0;
   private wasEcho = false;
@@ -59,10 +62,16 @@ export class DealerVoice {
     const utterance = new this.Utterance(text);
     utterance.voice = voice;
     utterance.lang = voice.lang;
-    utterance.onend = utterance.onerror = () => {
+    utterance.onerror = () => {
       if (this.current === utterance) this.end();
     };
+    utterance.onend = () => {
+      if (this.current !== utterance) return;
+      if (!this.wasHeard) this.trustEars();
+      this.end();
+    };
     this.current = utterance;
+    this.wasHeard = this.isSpoken;
     this.isTalking = true;
     this.synth.speak(utterance);
   }
@@ -79,6 +88,7 @@ export class DealerVoice {
     this.isSpoken = isSpeaking;
     if (isSpeaking) {
       this.wasEcho = false;
+      if (this.isTalking) this.wasHeard = true;
       if (!this.isTalking || this.hearsItself) return;
       this.hush();
       this.hushedAt = performance.now();
@@ -95,7 +105,11 @@ export class DealerVoice {
 
   /** What was said just now was a command, so it was me after all. */
   understood(): void {
-    if (!this.wasEcho) return;
+    if (this.wasEcho) this.trustEars();
+  }
+
+  /** Whoever is heard isn't the dealer. */
+  private trustEars(): void {
     this.echoes = 0;
     this.hearsItself = false;
   }

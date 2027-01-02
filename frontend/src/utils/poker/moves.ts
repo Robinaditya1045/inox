@@ -39,8 +39,8 @@ export interface HowSaid {
 export interface Question {
   question: string;
   /**
-   * For the dealer's voice, if that says it differently: "Raise to 800?" could come back
-   * through the microphone as a command.
+   * For the dealer's voice, if that says it differently. It can come back through the
+   * microphone, and any beginning of it alone, so none of them may be a command.
    */
   aloud?: string;
   /** Only to know whether the words were heard right, so any yes will do */
@@ -75,6 +75,13 @@ function cost(action: GameAction, { options, player }: Turn): number {
   }
 }
 
+/**
+ * The dealer's question about a move. Cut short, as loudspeakers bring it back, "Shall I…" was
+ * heard as "shove", "Did you say…" as "yes" and "Call with…" as "call". This one was never a
+ * command in 180 tries with ten voices.
+ */
+const wants = (move: string) => `Do you want to ${lowerFirst(move)}?`;
+
 /** Whether a move goes now, in a moment, or only after a yes. */
 export function weigh(
   action: GameAction,
@@ -85,35 +92,47 @@ export function weigh(
   const { options, player } = turn;
   const price = cost(action, turn);
 
+  const words = sayAction(action, options);
+  const isCostly = price * 2 > player.stack;
+  const costs = "That’s more than half your chips.";
+
   if (price >= player.stack) {
     // "All in" against a bet that big is only a call.
-    const question =
+    const all =
       options.call >= player.stack
-        ? `Call with your last ${chips(player.stack)}?`
-        : `Go all in with ${chips(player.stack)}?`;
-    return { do: "ask", question };
+        ? `Call with your last ${chips(player.stack)}`
+        : `Go all in with ${chips(player.stack)}`;
+    return { do: "ask", question: `${all}?`, aloud: wants(all) };
   }
   if (source === "button") return { do: "send" };
 
   if (action.kind === "fold" && options.check) {
-    return { do: "ask", question: "Checking is free. Fold anyway?" };
-  }
-  const words = sayAction(action, options);
-  if (isUnclear) {
-    const question = `Did you say ${lowerFirst(words)}?`;
-    return { do: "ask", question, isCheck: true };
-  }
-  if (style === "now") return { do: "send" };
-  if (price * 2 > player.stack) {
     return {
       do: "ask",
-      question: `${words}? That’s more than half your chips.`,
-      aloud: `That costs ${chips(price)}, more than half your chips. Are you sure?`,
+      question: "Checking is free. Fold anyway?",
+      aloud: `${wants("Fold")} It’s free to check.`,
     };
   }
+  if (isUnclear) {
+    return {
+      do: "ask",
+      question: `Did you say ${lowerFirst(words)}?`,
+      aloud: isCostly ? `${wants(words)} ${costs}` : wants(words),
+      ...(!isCostly && { isCheck: true }),
+    };
+  }
+  if (style === "now") return { do: "send" };
+  if (isCostly) {
+    const question = `${words}? ${costs}`;
+    return { do: "ask", question, aloud: `${wants(words)} ${costs}` };
+  }
   if (style === "ask") {
-    const aloud = `Shall I ${lowerFirst(words)}?`;
-    return { do: "ask", question: `${words}?`, aloud, isCheck: true };
+    return {
+      do: "ask",
+      question: `${words}?`,
+      aloud: wants(words),
+      isCheck: true,
+    };
   }
   return { do: "pause", ms: PAUSE_MS };
 }

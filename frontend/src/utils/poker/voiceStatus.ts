@@ -1,3 +1,14 @@
+import type { RTCConnectionState } from "../../types/rtc";
+
+/**
+ * Muted in the call, which also counts while that reconnects: nobody takes their mute back
+ * by losing the connection.
+ */
+export const isMutedInCall = (
+  call: RTCConnectionState,
+  isAudioMuted: boolean,
+): boolean => call !== "disconnected" && isAudioMuted;
+
 export type ModelProblem = "no-space" | "failed";
 /** Refused by the person or the browser, or none there that can be used */
 export type MicProblem = "blocked" | "missing";

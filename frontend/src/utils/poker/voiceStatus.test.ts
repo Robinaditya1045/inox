@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { voiceStatus } from "./voiceStatus";
+import { isMutedInCall, voiceStatus } from "./voiceStatus";
 
 const fine = {
   isWanted: true,
@@ -34,4 +34,12 @@ it("is off for people without a seat, whatever else is wrong", () => {
   expect(
     voiceStatus({ ...fine, isWanted: false, modelProblem: "failed" }),
   ).toBe("off");
+});
+
+it("counts as muted until I unmute or leave, also while the call reconnects", () => {
+  for (const call of ["connected", "connecting", "failed"] as const) {
+    expect(isMutedInCall(call, true)).toBe(true);
+    expect(isMutedInCall(call, false)).toBe(false);
+  }
+  expect(isMutedInCall("disconnected", true)).toBe(false);
 });
