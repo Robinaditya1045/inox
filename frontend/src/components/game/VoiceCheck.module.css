@@ -1,0 +1,68 @@
+/* In the raise panel's place, over the bottom of the table. It is gone while it's my turn. */
+.panel {
+  position: absolute;
+  z-index: var(--z-sticky);
+  right: var(--space-3);
+  bottom: calc(100% + var(--space-2));
+  width: min(420px, calc(100% - 2 * var(--space-3)));
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-xl);
+  background: var(--color-menu-bg);
+  border: 1px solid var(--color-border-default);
+  box-shadow: var(--shadow-menu), var(--shadow-inset-highlight);
+  animation: var(--animate-rise-in);
+}
+
+.words {
+  flex: 1;
+  min-width: 0;
+}
+
+.title {
+  font-size: var(--text-body);
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+
+.text,
+.advice,
+.hint {
+  font-size: var(--text-meta);
+  line-height: 1.45;
+  color: var(--color-text-secondary);
+}
+
+.phrase {
+  margin-block: var(--space-1);
+  font-family: var(--font-display);
+  font-stretch: var(--stretch-title);
+  font-size: var(--text-title);
+  font-weight: 650;
+  line-height: 1.2;
+  color: var(--color-text-primary);
+  text-wrap: balance;
+}
+
+/* Its line is there from the start, so that the phrase doesn't move */
+.hint {
+  min-height: 1.45em;
+  color: var(--color-text-primary);
+}
+
+.advice {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin-top: var(--space-1);
+  padding: 0;
+  list-style: none;
+}
+
+.buttons {
+  display: flex;
+  gap: var(--space-2);
+  flex-shrink: 0;
+}
