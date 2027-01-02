@@ -40,7 +40,7 @@ export const VoiceCheckPanel: React.FC<VoiceCheckPanelProps> = ({
           )}
         </div>
         <div className={styles.buttons}>
-          {result.right < CHECK_STEPS && (
+          {(result.isUnsafe || result.right < CHECK_STEPS) && (
             <Button size="sm" variant="secondary" onClick={onAgain}>
               Try again
             </Button>

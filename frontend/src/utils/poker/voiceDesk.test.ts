@@ -295,7 +295,7 @@ describe("the voice check", () => {
       say(text);
     }
     expect(desk.view.check?.result?.right).toBe(4);
-    expect(onChecked).toHaveBeenCalledExactlyOnceWith(0.95);
+    expect(onChecked).toHaveBeenCalledExactlyOnceWith(0.95, "pause");
     expect(mic().list).toBeNull();
     desk.closeCheck();
     expect(desk.view.check).toBeNull();
@@ -332,6 +332,31 @@ describe("the voice check", () => {
     show(theirs(4));
     expect(mic().list).toBe("check");
     expect(desk.view).toMatchObject({ isCheckPaused: false });
+  });
+
+  it("has every move asked about if it goes badly, until it goes well", () => {
+    const { desk, say, onChecked, set } = setUp(theirs(), { style: "now" });
+    desk.startCheck();
+    for (let i = 0; i < 8; i++) say("fold");
+    expect(onChecked).toHaveBeenLastCalledWith(0.95, "ask");
+    set({ style: "ask" });
+    desk.startCheck();
+    for (let i = 0; i < 8; i++) say("fold");
+    expect(onChecked).toHaveBeenLastCalledWith(0.95, "ask");
+    desk.startCheck();
+    for (const text of ["call", "fold", "raise to two hundred", "all in"]) {
+      say(text);
+    }
+    expect(onChecked).toHaveBeenLastCalledWith(0.95, "now");
+  });
+
+  it("leaves it at always asking for people who chose that", () => {
+    const { desk, say, onChecked } = setUp(theirs(), { style: "ask" });
+    desk.startCheck();
+    for (const text of ["call", "fold", "raise to two hundred", "all in"]) {
+      say(text);
+    }
+    expect(onChecked).toHaveBeenLastCalledWith(0.95, "ask");
   });
 
   it("can be skipped, and is over when voice is turned off", () => {

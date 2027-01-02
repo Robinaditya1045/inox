@@ -28,17 +28,34 @@ it("asks for a phrase, and can be skipped", () => {
 });
 
 it("says how it went", () => {
-  const good = render({ result: { right: 4, sure: 0.95, advice: [] } });
+  const good = render({
+    result: { right: 4, sure: 0.95, isUnsafe: false, advice: [] },
+  });
   expect(good).toContain("You can play by voice");
   expect(good).not.toContain("Try again");
 
   const poor = render({
-    result: { right: 3, sure: 0.9, advice: ["For “fold”, try “I’m out”."] },
+    result: {
+      right: 3,
+      sure: 0.9,
+      isUnsafe: true,
+      advice: ["For “fold”, try “I’m out”."],
+    },
   });
   expect(poor).toContain("I understood 3 of 4");
   expect(poor).toContain("For “fold”, try “I’m out”.");
   expect(poor).toContain("Try again");
 
-  const none = render({ result: { right: 0, sure: 0.95, advice: ["No."] } });
+  const none = render({
+    result: { right: 0, sure: 0.95, isUnsafe: false, advice: ["No."] },
+  });
   expect(none).toContain("I didn’t understand any");
+  expect(none).toContain("Try again");
+
+  // All four in the end, but "call" was taken for "fold" before that.
+  const mixedUp = render({
+    result: { right: 4, sure: 0.95, isUnsafe: true, advice: ["I’ll ask."] },
+  });
+  expect(mixedUp).toContain("I’ll ask.");
+  expect(mixedUp).toContain("Try again");
 });

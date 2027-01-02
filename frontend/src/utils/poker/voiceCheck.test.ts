@@ -26,7 +26,12 @@ describe("the voice check", () => {
     }
     expect(asked).toEqual(PHRASES);
     expect(onView).toHaveBeenCalledTimes(4);
-    expect(check.view.result).toEqual({ right: 4, sure: 0.95, advice: [] });
+    expect(check.view.result).toEqual({
+      right: 4,
+      sure: 0.95,
+      isUnsafe: false,
+      advice: [],
+    });
   });
 
   it("lets me try each a second time, and says what it heard", () => {
@@ -80,7 +85,12 @@ describe("the voice check", () => {
     wait(16_000);
     expect(check.view.step).toBe(2);
     wait(8000);
-    expect(check.view.result).toMatchObject({ right: 0, sure: 0.95 });
+    expect(check.view.result).toMatchObject({
+      right: 0,
+      sure: 0.95,
+      // That was the microphone, and says nothing about the voice.
+      isUnsafe: false,
+    });
     expect(check.view.result?.advice).toEqual([
       "No sound of you got through. Check which microphone your browser uses, and that it isn’t switched off.",
     ]);
@@ -95,7 +105,9 @@ describe("the voice check", () => {
     say("owl");
     expect(check.view.result).toMatchObject({
       right: 1,
+      isUnsafe: true,
       advice: [
+        "I’ll ask before each of your moves. You can change that in the voice settings.",
         "For “fold”, try “I’m out”.",
         "For a raise, try the amount without “to”: “raise two hundred”.",
         "For “all in”, try “I’m all in”.",
@@ -111,6 +123,26 @@ describe("the voice check", () => {
     const { check, say } = setUp();
     PHRASES.forEach((phrase, i) => say(phrase.toLowerCase(), sures[i]));
     expect(check.view.result?.sure).toBe(sure);
+  });
+
+  it("doesn't trust a voice whose call it takes for a fold, even once", () => {
+    const { check, say } = setUp();
+    say("fold");
+    for (const phrase of PHRASES) say(phrase.toLowerCase());
+    expect(check.view.result).toMatchObject({
+      right: 4,
+      isUnsafe: true,
+      advice: [
+        "I’ll ask before each of your moves. You can change that in the voice settings.",
+      ],
+    });
+  });
+
+  it("lets a mix-up pass that it would have asked about anyway", () => {
+    const { check, say } = setUp();
+    say("fold", 0.7);
+    for (const phrase of PHRASES) say(phrase.toLowerCase());
+    expect(check.view.result?.isUnsafe).toBe(false);
   });
 
   it("does nothing once it is stopped", () => {

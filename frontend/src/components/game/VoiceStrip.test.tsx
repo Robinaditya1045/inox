@@ -156,7 +156,17 @@ describe("the voice strip", () => {
 
   it("makes room for the voice check, except on my turn", () => {
     const check = { step: 1, phrase: "Call", hint: null, result: null };
-    expect(strip({ ...on, view: { check } }).text).toContain("Say: “Call”");
+    const checking = strip({ ...on, view: { check } });
+    expect(checking.text).toContain("Say: “Call”");
+    expect(checking.text).toContain("Listening for the voice check");
+    expect(checking.html).toContain('data-light="listening"');
+    const done = {
+      ...check,
+      result: { right: 4, sure: 0.95, isUnsafe: false, advice: [] },
+    };
+    expect(strip({ ...on, view: { check: done } }).text).toContain(
+      "Just talking",
+    );
     expect(
       strip({ ...on, view: { check, isCheckPaused: true } }, mine).text,
     ).not.toContain("Say: “Call”");

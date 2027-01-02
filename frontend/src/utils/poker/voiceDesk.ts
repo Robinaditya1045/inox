@@ -6,7 +6,12 @@ import type {
 } from "../../speech/moveListener";
 import type { GameAction, GameState } from "../../types/game";
 import { dealerSays } from "./dealer";
-import { type HowSaid, type MoveSource, myTurn } from "./moves";
+import {
+  type HowSaid,
+  type MoveSource,
+  myTurn,
+  type VoiceStyle,
+} from "./moves";
 import type { PendingMove } from "./outbox";
 import type { Situation } from "./spoken";
 import {
@@ -16,7 +21,7 @@ import {
   type VoiceSettings,
   type VoiceView,
 } from "./tableVoice";
-import { type CheckView, VoiceCheck } from "./voiceCheck";
+import { type CheckResult, type CheckView, VoiceCheck } from "./voiceCheck";
 
 /**
  * One for each list of words, all on one model. The voice check has its own, so that what
@@ -72,8 +77,8 @@ interface DeskOptions {
   game: () => DeskGame;
   dealer: (onDone: () => void) => Dealer;
   startListener: (options: MoveListenerOptions) => MoveListener;
-  /** How sure the listener has to be with this voice, from the voice check */
-  onChecked: (sure: number) => void;
+  /** From the voice check: how sure the listener has to be, and how moves go now */
+  onChecked: (sure: number, style: VoiceStyle) => void;
   onView: (view: DeskView) => void;
 }
 
@@ -92,6 +97,9 @@ export class VoiceDesk {
   private readonly dealer: Dealer;
   private check: VoiceCheck | null = null;
   private hasDealer = false;
+  private style: VoiceStyle = "pause";
+  /** How I liked it before a check went badly */
+  private styleBefore: VoiceStyle | null = null;
   private state: GameState | null = null;
   private pending: PendingMove | null = null;
 
@@ -129,6 +137,7 @@ export class VoiceDesk {
   set({ hasDealer, ...settings }: DeskSettings): void {
     if (this.hasDealer && !hasDealer) this.dealer.hush();
     this.hasDealer = hasDealer;
+    this.style = settings.style;
     this.voice.set(settings);
     if (!settings.isOn) this.closeCheck();
     this.look();
@@ -201,7 +210,7 @@ export class VoiceDesk {
     this.check?.pause();
     this.check = new VoiceCheck((check) => {
       this.change({ check });
-      if (check.result) this.options.onChecked(check.result.sure);
+      if (check.result) this.checked(check.result);
       this.look();
     });
     this.change({ check: this.check.view, isCheckPaused: true });
@@ -252,6 +261,13 @@ export class VoiceDesk {
     if (this.dealer.hearsItself && this.view.isSpeaking) {
       this.listener?.drop("sentence");
     }
+  }
+
+  private checked({ sure, isUnsafe }: CheckResult): void {
+    if (isUnsafe) this.styleBefore ??= this.style;
+    const style = isUnsafe ? "ask" : (this.styleBefore ?? this.style);
+    if (!isUnsafe) this.styleBefore = null;
+    this.options.onChecked(sure, style);
   }
 
   private isChecking(): boolean {

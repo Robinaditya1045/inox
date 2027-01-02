@@ -1,4 +1,5 @@
 import {
+  isMove,
   parseCommand,
   sameCommand,
   type SpokenCommand,
@@ -49,11 +50,16 @@ const LEAST_SURE = 0.8;
 const NO_SOUND =
   "No sound of you got through. Check which microphone your browser uses, and that it isn’t switched off.";
 
+const ASKS =
+  "I’ll ask before each of your moves. You can change that in the voice settings.";
+
 export interface CheckResult {
   /** Phrases understood */
   right: number;
   /** How sure the listener has to be with this voice, 0 to 1 */
   sure: number;
+  /** A move said with this voice may be taken for another, so each needs a yes */
+  isUnsafe: boolean;
   advice: string[];
 }
 
@@ -81,6 +87,7 @@ export class VoiceCheck {
   private tries = 0;
   private silences = 0;
   private hasHeard = false;
+  private isMixedUp = false;
   private sures: number[] = [];
   private advice: string[] = [];
 
@@ -115,6 +122,10 @@ export class VoiceCheck {
       this.sures.push(said.confidence);
       this.next();
       return;
+    }
+    // Below that it would have asked.
+    if (command && isMove(command) && said.confidence >= LEAST_SURE) {
+      this.isMixedUp = true;
     }
     this.missed(
       text === "…"
@@ -164,13 +175,16 @@ export class VoiceCheck {
 
   private finish(): void {
     const lowest = Math.min(MOST_SURE, ...this.sures);
+    const isUnsafe =
+      this.isMixedUp || (this.hasHeard && this.sures.length < CHECK_STEPS);
     this.show({
       ...this.view,
       hint: null,
       result: {
         right: this.sures.length,
         sure: Math.max(lowest, LEAST_SURE),
-        advice: this.advice,
+        isUnsafe,
+        advice: isUnsafe ? [ASKS, ...this.advice] : this.advice,
       },
     });
   }

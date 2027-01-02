@@ -38,7 +38,7 @@ function sayState(
   if (note) return note;
   if (situation === "talk") {
     if (only.isMuted)
-      return "You’re muted. Hold to talk to the table’s dealer.";
+      return "You’re muted. Hold to talk, and only the dealer hears you.";
     if (only.holdOnly) return "Hold to talk, and say your move on your turn.";
     return "Just talking. Your move counts on your turn.";
   }
@@ -136,13 +136,16 @@ export const VoiceStrip: React.FC<{ onSettings: () => void }> = ({
   }
 
   const { voice, check, isSpeaking } = view;
-  const light =
-    voice.situation === "talk" ? "ready" : isSpeaking ? "hearing" : "listening";
+  const isChecking = check !== null && !check.result && !myTurn(state);
+  const isListening = isChecking || voice.situation !== "talk";
+  const light = !isListening ? "ready" : isSpeaking ? "hearing" : "listening";
   return (
     <>
       {strip(
         light,
-        sayState(voice, state, { isMuted, holdOnly }),
+        isChecking
+          ? "Listening for the voice check"
+          : sayState(voice, state, { isMuted, holdOnly }),
         <>
           <TalkButton isHeld={voice.isHeld} onHold={key} />
           {settings}

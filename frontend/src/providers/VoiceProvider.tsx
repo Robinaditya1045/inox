@@ -65,7 +65,10 @@ export const VoiceProvider: React.FC<{
           onDone,
         ),
       startListener: startMoveListener,
-      onChecked: (sure) => setPref("sure", sure),
+      onChecked: (sure, style) => {
+        setPref("sure", sure);
+        setPref("voiceStyle", style);
+      },
       onView: setView,
     });
     deskRef.current = desk;
