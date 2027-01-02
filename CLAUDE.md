@@ -14,8 +14,8 @@ Inox is a synchronized watch-party platform: three independently deployable apps
 
 ### Local infrastructure
 - `make up` / `make down` — start/stop Postgres, Redis, MinIO, pgAdmin via Docker Compose
-- `make dev` — starts infra, then runs backend + frontend + admin-portal concurrently (ports 8080 / 5173 / 3000)
-- `./dev.sh` — same three services in a tmux session (`inox`) instead of `concurrently`
+- `make dev` — starts infra, then runs backend + games server + frontend + admin-portal concurrently (ports 8080 / 8090 / 5173 / 3000)
+- `./dev.sh` — same services in a tmux session (`inox`) instead of `concurrently`
 - `mprocs` — driven by `mprocs.yaml` (requires the `mprocs` binary); unlike the other two it also starts Docker and the transcoding worker
 - `make clean` — `make down` plus killing the `inox` tmux session
 - `make install` / `make migrate` / `make test` / `make check` — install from every lockfile, apply migrations, run all three test suites, or run everything CI gates a deploy on (gofmt + Prettier check, vet + ESLint, typechecks, tests); `make format` fixes formatting, `make help` lists targets
@@ -23,6 +23,7 @@ Inox is a synchronized watch-party platform: three independently deployable apps
 ### Backend (`backend/`, Go 1.26)
 - `go run ./cmd/server` — run the API/WebSocket server
 - `go run ./cmd/worker` — run the asynq background worker (media transcoding)
+- `go run ./cmd/games` — run the games server (poker tables); needs `GAMES_ACCESS=on` in `backend/.env` for anyone to see it
 - `go run ./cmd/migrate --command=up|status [--steps=N] [--dir=migrations]` — hand-rolled SQL migration runner (not golang-migrate); run with `backend/` as cwd, or pass `--db`. Migrations are forward-only: `--command=down` exits with an error, so a schema change is undone by a new numbered migration. The server never migrates on boot (in production a one-shot `migrate` compose service runs before backend and worker start), so run `up` after pulling a new migration.
 - `go build ./...`, `go vet ./...`
 - `go test ./...` — full suite; CI runs `go test -v -race ./...` with a coverage floor (`COVERAGE_FLOOR` in `ci.yml`) and fails on any `gofmt -l` output
@@ -50,7 +51,7 @@ Root `package.json` only wires up Husky + lint-staged: `gofmt`/`goimports` on `b
 ## Architecture
 
 ### Three deployables, one repo
-- `backend/` — Go service exposing a REST API, a WebSocket hub for room events, and a Pion-based WebRTC SFU for voice chat/screen share. Entry points: `cmd/server` (API), `cmd/worker` (asynq media processing), `cmd/migrate` (schema).
+- `backend/` — Go service exposing a REST API, a WebSocket hub for room events, and a Pion-based WebRTC SFU for voice chat/screen share. Entry points: `cmd/server` (API), `cmd/worker` (asynq media processing), `cmd/games` (poker tables, see Games), `cmd/migrate` (schema).
 - `frontend/` — the watch-party client end users join: synced video playback, chat, and voice/screen-share.
 - `admin-portal/` — a separate operator dashboard (room inspector, media catalog, live channels, live telemetry).
 
@@ -113,6 +114,17 @@ Live media has no seekable timeline, so the hub syncs it differently (`ws/live.g
 
 ### Community (platform updates)
 Admins post platform updates — new features, improvements, fixes, announcements — that every viewer reads on the viewer's `/community` page (`internal/community`, `community_posts`, migration 018). Viewers read `GET /api/v1/community/posts` (`?category=&limit=&offset=`, pinned first, then newest); admins manage posts under `/api/v1/admin/community/posts` from the portal's `/community` page. A post with a null `published_at` is a draft that only admins see; editing a published post keeps its date, and unpublishing clears it. Bodies are plain text, never HTML: blank lines split paragraphs, `- ` lines are bullets, and bare http(s) links are made clickable. Both apps parse them with the same rules (`utils/postBody.ts` / `lib/postBody.ts`), so change both together. The viewer's nav badge counts posts newer than the newest `published_at` this browser has seen (localStorage `inox_community_last_seen`; a server timestamp, so clock skew can't hide posts).
+
+### Games (poker)
+`cmd/games` is a program of its own (port `GAMES_HTTP_PORT`, 8090; `make dev`, `dev.sh` and `mprocs` start it), so that games don't grow the main backend. In production a reverse proxy has to send `/api/v1/games/*` to it. It shares Postgres, Redis, sessions and a few small packages with the main backend, and neither calls the other. `internal/game/boundaries_test.go` fails if games starts using the hub, SFU, media or live code, or the main backend the games code. `GAMES_ACCESS` (`off` by default, `testers` with usernames in `GAMES_TESTERS`, or `on`) decides who sees any of it. `GET /api/v1/games/access` answers that for the viewer, which hides every trace of Games from anyone else.
+
+A table is a room with `rooms.kind = 'game'`. Joining, roles, kicks, chat, voice and deletion stay with the main backend, which announces changes on Redis; the games program then re-reads the members from Postgres. The page of a room of the other kind redirects (`utils/gamesLobby.ts` `roomPath`).
+
+`internal/game/poker` is the rules only: no clock, no I/O, every chip accounted for. `internal/game` is the table around them: `Table` is a plain state machine whose methods take `now`, `Floor` runs one goroutine per table and is the only thing that touches it, and `view.go` decides what each person is sent. Hidden cards must never leave through anything but `View`. A change is saved to Redis before anyone is told of it, so a restart resumes mid-hand; finished hands go to Postgres in the background. On load the copy in Redis is compared with Postgres and dropped if it is older. Only one games program may run at a time.
+
+In the viewer, `GameProvider` owns the game's socket (`services/game/gameSocket.ts`, which never stops trying) beside the room's own. The server sends the whole state on every change. Moves go through `utils/poker/outbox.ts`: each names its hand and turn and is sent again until the state shows it counted, so it can't be played twice or land on a later turn. `utils/poker/` is logic that Node can test; anything importing `gameService` can't be, since that reads `window.location` on load. The table is drawn at one of two fixed sizes and scaled to its room (`seats.ts`, `useTableFit`), so sizes in `Seat.module.css` and `SEAT_SIZE` change together. Buttons that swap in place go through `usePressGuard`, which ignores a press for 0.4s after they change: without it a double press on "All in" also answers "Yes". Anything that takes people to another page without being a link goes through `leaveThen` (`utils/leaving.ts`), so that the table can ask first.
+
+Tests on real services (all of `cmd/games`, parts of `internal/game`) need `TEST_DATABASE_URL` and `TEST_REDIS_URL`. They skip without them, as they do in CI, so run them yourself after changing how tables are saved, loaded or told about members.
 
 ### Observability
 `observability.EventAggregator` batches and persists WS/room events to Postgres for historical analytics. `observability.TelemetryHub` streams a live snapshot over `/api/v1/admin/telemetry/ws` to the admin portal's `SystemPulseDashboard`/`LiveTelemetryChart` — one snapshot on connect, then every 2s. `/metrics` exposes Prometheus format, gated by `RequireMetricsAccess`.

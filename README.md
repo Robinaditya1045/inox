@@ -93,6 +93,7 @@ listing an address in `ADMIN_EMAILS`; with that unset, every admin route returns
 backend/
   cmd/server        API and WebSocket server
   cmd/worker        asynq worker, ffmpeg transcoding
+  cmd/games         games server (poker tables)
   cmd/migrate       SQL migration runner
   internal/         domain packages (see architecture above)
   migrations/       numbered, forward-only SQL migrations
@@ -134,12 +135,13 @@ make dev
 | Service | URL |
 | --- | --- |
 | Backend API | http://localhost:8080 |
+| Games API | http://localhost:8090 |
 | Watch-party client | http://localhost:5173 |
 | Admin portal | http://localhost:3000 |
 | MinIO console | http://localhost:9001 |
 | pgAdmin | http://localhost:5050 |
 
-`make dev` runs the three services under `concurrently`. Two alternatives exist
+`make dev` runs the four services under `concurrently`. Two alternatives exist
 for the same set: `./dev.sh` uses a tmux session named `inox`, and `mprocs`
 reads `mprocs.yaml` and additionally runs the transcoding worker.
 
@@ -179,6 +181,9 @@ development; production is stricter.
 | `WEBRTC_ICE_SERVERS` | public STUN servers | Comma separated |
 | `WEBRTC_PORT_MIN` / `WEBRTC_PORT_MAX` | `50000` / `50100` | UDP range the SFU binds media to |
 | `WEBRTC_PUBLIC_IP` | unset | Required behind NAT; see operational notes |
+| `GAMES_HTTP_PORT` | `8090` | Where the games server listens |
+| `GAMES_ACCESS` | `off` | Who sees the Games section: `off`, `testers` or `on` |
+| `GAMES_TESTERS` | unset | Usernames for `testers`, comma separated |
 | `METRICS_AUTH_TOKEN` | unset | Bearer token accepted by `/metrics` |
 
 Client applications are configured at build time, since Vite inlines these
@@ -208,6 +213,7 @@ deployed.
 ```bash
 go run ./cmd/server                                  # API and WebSocket server
 go run ./cmd/worker                                  # transcoding worker
+go run ./cmd/games                                   # games server
 go run ./cmd/migrate --command=up|status             # migrations (forward-only)
 go build ./...
 go vet ./...
@@ -248,7 +254,7 @@ that needs a DOM opts in with a `// @vitest-environment jsdom` comment (see
 ```bash
 make up      # start Postgres, Redis, MinIO, pgAdmin
 make down    # stop them
-make dev     # infrastructure plus all three services
+make dev     # infrastructure plus all four services
 make clean   # stop containers and kill the tmux session
 ```
 

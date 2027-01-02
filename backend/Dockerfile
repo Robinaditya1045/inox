@@ -27,6 +27,7 @@ ARG TARGETARCH
 # -ldflags="-s -w" strips debugging symbols, reducing binary file size by ~25%.
 RUN CGO_ENABLED=0 GOOS=${TARGETOS} GOARCH=${TARGETARCH} go build -ldflags="-s -w" -o /app/bin/server ./cmd/server/main.go && \
     CGO_ENABLED=0 GOOS=${TARGETOS} GOARCH=${TARGETARCH} go build -ldflags="-s -w" -o /app/bin/worker ./cmd/worker/main.go && \
+    CGO_ENABLED=0 GOOS=${TARGETOS} GOARCH=${TARGETARCH} go build -ldflags="-s -w" -o /app/bin/games ./cmd/games/main.go && \
     CGO_ENABLED=0 GOOS=${TARGETOS} GOARCH=${TARGETARCH} go build -ldflags="-s -w" -o /app/bin/migrate ./cmd/migrate/main.go
 
 # ==========================================
@@ -71,6 +72,7 @@ USER appuser
 # layer just to add new binaries on top of it.
 COPY --link --from=builder /app/bin/server ./server
 COPY --link --from=builder /app/bin/worker ./worker
+COPY --link --from=builder /app/bin/games ./games
 COPY --link --from=builder /app/bin/migrate ./migrate
 
 # Copy SQL migration files so the server can run them on startup
