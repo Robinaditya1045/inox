@@ -2,7 +2,7 @@
 
 ## Setup
 
-You need Go 1.25+, Node.js 24+ and Docker with the Compose plugin. Then:
+You need Go 1.26+, Node.js 24+ and Docker with the Compose plugin. Then:
 
 ```bash
 cp .env.example .env
