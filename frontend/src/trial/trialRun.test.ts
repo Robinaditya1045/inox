@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import type { TimedHeard } from "../speech/moveListener";
+import type { TimedHeard } from "./heard";
 import { TOPICS } from "./script";
 import { TrialRun } from "./trialRun";
 

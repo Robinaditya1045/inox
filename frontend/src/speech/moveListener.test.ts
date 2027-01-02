@@ -1,6 +1,6 @@
 import { beforeEach, expect, it, vi } from "vitest";
-import type { SpeechEngine } from "./engine";
-import { startMoveListener } from "./moveListener";
+import type { EngineText, SpeechEngine } from "./engine";
+import { startMoveListener, type TimedUtterance } from "./moveListener";
 
 class FakeTrack extends EventTarget {
   enabled = false; // the call is muted
@@ -38,33 +38,36 @@ class FakeTap {
     FakeTap.all.push(this);
   }
   /** 20 ms of sound from the microphone. */
-  sound = () =>
+  sound = (volume = 0, endMs = 20) =>
     this.port.onmessage?.({
-      data: { samples: new Float32Array(320), endMs: 20 },
+      data: { samples: new Float32Array(320).fill(volume), endMs },
     });
 }
 
-function listen(mic = new FakeTrack()) {
-  const engine: SpeechEngine = {
-    onPiece: () => {},
-    onPartial: () => {},
-    feed: () => {},
-    finish: async () => ({ text: "", confidence: 1 }),
-    dispose: () => {},
-  };
+const answering = (text: string) => ({
+  onPiece: () => {},
+  onPartial: () => {},
+  feed: vi.fn(),
+  finish: vi.fn(async (): Promise<EngineText> => ({ text, confidence: 1 })),
+  dispose: () => {},
+});
+
+function listen(mic = new FakeTrack(), engine: SpeechEngine = answering("")) {
   const onFrame = vi.fn();
+  const heard: TimedUtterance[] = [];
   const listener = startMoveListener({
     stream: { getAudioTracks: () => [mic] } as unknown as MediaStream,
     engine,
-    onHeard: () => {},
+    onUtterance: (said) => heard.push(said),
     onFrame,
   });
-  return { mic, copy: mic.copies[0], listener, onFrame };
+  return { mic, copy: mic.copies[0], listener, onFrame, heard };
 }
 const started = () => vi.waitFor(() => expect(FakeTap.all).toHaveLength(1));
 const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
 
 beforeEach(() => {
+  vi.restoreAllMocks();
   FakeTap.all = [];
   vi.stubGlobal("AudioContext", FakeContext);
   vi.stubGlobal("AudioWorkletNode", FakeTap);
@@ -111,4 +114,42 @@ it("passes on nothing while the system holds the microphone", async () => {
   copy.muted = true; // it sends silence now, which nobody said
   FakeTap.all[0].sound();
   expect(onFrame).not.toHaveBeenCalled();
+});
+
+/** Quiet, 400 ms of speech, quiet: until `endMs` on the audio clock. */
+function speak(endMs: number) {
+  for (let t = 20; t <= endMs; t += 20) {
+    FakeContext.last.currentTime = t / 1000;
+    FakeTap.all[0].sound(t > 1000 && t <= 1400 ? 0.2 : 0.002, t);
+  }
+}
+
+it("says how long ago something was said", async () => {
+  const { heard } = listen(new FakeTrack(), answering("call"));
+  await started();
+  vi.spyOn(performance, "now").mockReturnValue(50_000);
+  speak(1900);
+  await settle();
+  expect(heard).toHaveLength(1);
+  expect(heard[0].delayMs).toBeCloseTo(500);
+  // It began at 1020 on the audio clock, and it is 1900 now.
+  expect(heard[0].beganAt).toBeCloseTo(50_000 - 880);
+});
+
+it("can be told what to listen for before it has started", async () => {
+  const { listener, heard } = listen(new FakeTrack(), answering("call"));
+  listener.use(answering("fold"));
+  await started();
+  speak(1900);
+  await settle();
+  expect(heard.map(({ text }) => text)).toEqual(["fold"]);
+});
+
+it("says nothing any more once it is stopped", async () => {
+  const { listener, heard } = listen(new FakeTrack(), answering("call"));
+  await started();
+  speak(1900); // and the answer is on its way
+  listener.stop();
+  await settle();
+  expect(heard).toEqual([]);
 });

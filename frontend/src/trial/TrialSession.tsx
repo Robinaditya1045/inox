@@ -8,6 +8,7 @@ import React, {
 import { useRTC } from "../hooks/useRTC";
 import type { SpeechEngine } from "../speech/engine";
 import { startMoveListener } from "../speech/moveListener";
+import { heardIn } from "./heard";
 import { pauseCause, type PauseCause } from "./pauseCause";
 import { TrialDone } from "./TrialDone";
 import type { TrialRun } from "./trialRun";
@@ -93,7 +94,10 @@ const Listening: React.FC<{ trial: Trial; view: ScreenProps["view"] }> = ({
     const listener = startMoveListener({
       stream: mic,
       engine,
-      onHeard: (heard) => run.heard(heard, performance.now()),
+      onUtterance: (said) => {
+        const heard = heardIn(said);
+        if (heard) run.heard(heard, performance.now());
+      },
       onFrame: ({ samples }) => {
         lastSoundMs.current = performance.now();
         if (isListening.current) recorder?.add(samples);

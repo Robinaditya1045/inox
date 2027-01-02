@@ -1,19 +1,27 @@
 import { logger } from "../utils/logger";
 import type { SpeechEngine } from "./engine";
 import { Framer } from "./framer";
-import { ListenerCore, type Frame, type Heard } from "./listenerCore";
+import {
+  ListenerCore,
+  type Frame,
+  type Hearing,
+  type Utterance,
+} from "./listenerCore";
 import workletUrl from "./micTap.worklet.js?url&no-inline";
 
-export interface TimedHeard extends Heard {
+export interface TimedUtterance extends Utterance {
   /** From the speaker's last sound to now. */
   delayMs: number;
+  /** When they began, as performance.now() has it. */
+  beganAt: number;
 }
 
-export interface MoveListenerOptions {
-  /** The call's own microphone. It is copied, never changed. */
+export interface MoveListenerOptions extends Omit<Hearing, "onUtterance"> {
+  /** The call's own microphone, or another. It is copied, never changed. */
   stream: MediaStream;
-  engine: SpeechEngine;
-  onHeard: (heard: TimedHeard) => void;
+  /** Who puts speech into words at first, or null to only notice it. */
+  engine: SpeechEngine | null;
+  onUtterance: (said: TimedUtterance) => void;
   /**
    * Every 20 ms of sound. When these stop coming nothing is being heard, whether
    * the microphone was unplugged, taken by a phone call or never started.
@@ -21,16 +29,26 @@ export interface MoveListenerOptions {
   onFrame: (frame: Frame) => void;
 }
 
+export interface MoveListener {
+  /** As ListenerCore has them. */
+  use: (engine: SpeechEngine | null) => void;
+  restart: () => void;
+  /** Browsers start sound only once the page has been touched. Call it from a click. */
+  wake: () => void;
+  stop: () => void;
+}
+
 /**
- * Listens for spoken commands on a microphone that is already in a call. It starts
- * in the background, and can be stopped at any time.
+ * Listens to a microphone that may be in a call at the same time. It starts in the
+ * background, and can be stopped at any time.
  */
 export function startMoveListener({
   stream,
-  engine,
-  onHeard,
+  engine: first,
+  onUtterance,
   onFrame,
-}: MoveListenerOptions): { stop: () => void } {
+  ...hearing
+}: MoveListenerOptions): MoveListener {
   // Muting the call switches its own track off. A copy has a switch of its own, so
   // the listener decides for itself whether muting stops it.
   const track = stream.getAudioTracks()[0].clone();
@@ -38,9 +56,23 @@ export function startMoveListener({
   const context = new AudioContext();
 
   let stopped = false;
+  const core = new ListenerCore(first, {
+    onUtterance: (said) => {
+      if (stopped) return;
+      const now = context.currentTime * 1000;
+      onUtterance({
+        ...said,
+        delayMs: now - said.spokeUntilMs,
+        beganAt: performance.now() - (now - said.spokeFromMs),
+      });
+    },
+    ...hearing,
+  });
   const stop = () => {
     if (stopped) return;
     stopped = true;
+    // So that the engine doesn't keep half a sentence for whoever uses it next.
+    core.restart();
     track.stop();
     void context.close();
   };
@@ -51,16 +83,8 @@ export function startMoveListener({
     await context.audioWorklet.addModule(workletUrl);
     // A page that hasn't been clicked yet starts out silent.
     await context.resume();
-    // Drops whatever an earlier listener on this engine left half said.
-    await engine.finish();
     if (stopped) return;
 
-    const core = new ListenerCore(engine, (heard) =>
-      onHeard({
-        ...heard,
-        delayMs: context.currentTime * 1000 - heard.spokeUntilMs,
-      }),
-    );
     const framer = new Framer(context.sampleRate, (frame) => {
       onFrame(frame);
       core.push(frame);
@@ -71,7 +95,7 @@ export function startMoveListener({
       data,
     }: MessageEvent<{ samples: Float32Array; endMs: number }>) => {
       // While the system holds the microphone it delivers silence nobody made.
-      if (!track.muted) framer.push(data.samples, data.endMs);
+      if (!stopped && !track.muted) framer.push(data.samples, data.endMs);
     };
     context.createMediaStreamSource(new MediaStream([track])).connect(tap);
     // The tap makes no sound of its own, but browsers only run what leads somewhere.
@@ -83,5 +107,12 @@ export function startMoveListener({
     stop();
   });
 
-  return { stop };
+  return {
+    use: (engine) => core.use(engine),
+    restart: () => core.restart(),
+    wake: () => {
+      if (!stopped) void context.resume();
+    },
+    stop,
+  };
 }

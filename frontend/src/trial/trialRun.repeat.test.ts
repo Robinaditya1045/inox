@@ -1,5 +1,6 @@
 import { expect, it } from "vitest";
 import { ListenerCore } from "../speech/listenerCore";
+import { heardIn } from "./heard";
 import { summarise } from "./score";
 import { TrialRun } from "./trialRun";
 
@@ -27,7 +28,13 @@ async function play(lines: { at: number; text: string }[], untilMs: number) {
         confidence: 1,
       }),
     },
-    (heard) => run.heard({ ...heard, delayMs: now - heard.spokeUntilMs }, now),
+    {
+      onUtterance: (said) => {
+        const delayMs = now - said.spokeUntilMs;
+        const heard = heardIn({ ...said, delayMs, beganAt: said.spokeFromMs });
+        if (heard) run.heard(heard, now);
+      },
+    },
   );
   for (now = 10; now <= untilMs; now += 10) {
     const loud = lines.some((l) => now > l.at && now <= l.at + 400);

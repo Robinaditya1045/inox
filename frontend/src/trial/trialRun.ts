@@ -4,7 +4,7 @@ import {
   parseCommand,
   type SpokenCommand,
 } from "../speech/commands";
-import type { TimedHeard } from "../speech/moveListener";
+import type { TimedHeard } from "./heard";
 import { outcomeOf, type Outcome, type TrialResult } from "./score";
 import { PROMPTS, TOPICS } from "./script";
 
