@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from "vitest";
 import type { EngineText } from "./engine";
-import { loadVosk, NoSpaceError } from "./voskEngine";
+import { loadSpeechModel, loadVosk, NoSpaceError } from "./voskEngine";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -29,7 +29,9 @@ class FakeRecognizer extends EventTarget {
   }
 }
 const words = (...confidences: number[]) =>
-  confidences.map((conf) => ({ conf, start: 0, end: 0, word: "x" }));
+  confidences.map((conf) => ({ conf, start: 1, end: 1.25, word: "x" }));
+const spoken = (...confidences: number[]) =>
+  confidences.map((confidence) => ({ word: "x", confidence, seconds: 0.25 }));
 
 function fakeVosk(outcome: "load" | "error") {
   class Model extends EventTarget {
@@ -70,15 +72,40 @@ it("gives finish() its own reply, not a piece that was cut off before it", async
   rec.reply("partialresult", { partial: "eighteen" });
   rec.reply("result", { text: "eighteen [unk]", result: words(0.6, 0.9) });
   rec.reply("result", { text: "fold", result: words(1) });
-  expect(pieces).toEqual([{ text: "eighteen [unk]", confidence: 0.6 }]);
-  expect(await last).toEqual({ text: "fold", confidence: 1 });
+  expect(pieces).toEqual([
+    { text: "eighteen [unk]", confidence: 0.6, words: spoken(0.6, 0.9) },
+  ]);
+  expect(await last).toEqual({
+    text: "fold",
+    confidence: 1,
+    words: spoken(1),
+  });
 });
 
 it("treats an empty result as silence", async () => {
   const engine = await loadVosk([], fakeVosk("load"));
   const last = engine.finish();
   FakeRecognizer.last.reply("result", { text: "" });
-  expect(await last).toEqual({ text: "", confidence: 1 });
+  expect(await last).toEqual({ text: "", confidence: 1, words: [] });
+});
+
+it("listens for several lists with one model, each with answers of its own", async () => {
+  const model = await loadSpeechModel(fakeVosk("load"));
+  const turn = model.listenFor(["call"]);
+  const first = FakeRecognizer.last;
+  const amount = model.listenFor(["two fifty"]);
+  const second = FakeRecognizer.last;
+  expect([first, second].map((r) => JSON.parse(r.grammar))).toEqual([
+    ["call"],
+    ["two fifty"],
+  ]);
+  const said = [turn.finish(), amount.finish()];
+  second.reply("result", { text: "two fifty", result: words(1, 1) });
+  first.reply("result", { text: "call", result: words(1) });
+  expect((await Promise.all(said)).map((s) => s.text)).toEqual([
+    "call",
+    "two fifty",
+  ]);
 });
 
 /** A browser with this much room. Like Chrome, it claims 10 GB whatever the truth is. */

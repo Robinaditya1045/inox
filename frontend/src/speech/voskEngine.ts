@@ -1,5 +1,5 @@
 import { logger } from "../utils/logger";
-import type { EngineText, SpeechEngine } from "./engine";
+import type { EngineText, SpeechEngine, SpeechModel } from "./engine";
 
 /**
  * Vosk's small US English model, 41 MB. The browser keeps it under this address,
@@ -18,7 +18,7 @@ const SPACE_NEEDED = 80_000_000;
 /** What the browser holds once it has the model. */
 const MODEL_STORED = 40_000_000;
 const SPACE_TEST = "inox-space-test";
-const SILENCE: EngineText = { text: "", confidence: 1 };
+const SILENCE: EngineText = { text: "", confidence: 1, words: [] };
 
 type Vosk = Pick<typeof import("vosk-browser"), "Model">;
 type VoskModel = InstanceType<Vosk["Model"]>;
@@ -26,7 +26,7 @@ type VoskModel = InstanceType<Vosk["Model"]>;
 /** What Vosk sends for a finished piece. `result` is missing when it heard nothing. */
 interface VoskResult {
   text: string;
-  result?: { conf: number }[];
+  result?: { conf: number; start: number; end: number; word: string }[];
 }
 
 /** The browser has no room for the model. Trying again won't help until it has. */
@@ -37,25 +37,36 @@ export class NoSpaceError extends Error {
 }
 
 /**
- * Loads Vosk and its model, and limits it to the given phrases. Rejects when it
- * can't: with a NoSpaceError, or because the model's download failed or stalled.
+ * Loads Vosk and its model. Rejects when it can't: with a NoSpaceError, or because the
+ * model's download failed or stalled.
  */
-export async function loadVosk(
-  phrases: string[],
-  vosk?: Vosk,
-): Promise<SpeechEngine> {
+export async function loadSpeechModel(vosk?: Vosk): Promise<SpeechModel> {
   if (!(await hasSpace())) throw new NoSpaceError();
   let model: VoskModel | undefined;
   try {
     const { Model } = vosk ?? (await import("vosk-browser"));
-    model = new Model(MODEL_URL, ERRORS_ONLY);
-    await ready(model);
-    return engineFor(model, phrases);
+    const loading = (model = new Model(MODEL_URL, ERRORS_ONLY));
+    await ready(loading);
+    return {
+      listenFor: (phrases) => engineFor(loading, phrases),
+      dispose: () => loading.terminate(),
+    };
   } catch (err) {
     logger.error("Speech: Vosk didn't load", { err });
     model?.terminate();
     throw new Error("The listener didn't load", { cause: err });
   }
+}
+
+/** The same for the voice trial, which expects one list of phrases all the time. */
+export async function loadVosk(
+  phrases: string[],
+  vosk?: Vosk,
+): Promise<SpeechEngine> {
+  const model = await loadSpeechModel(vosk);
+  const engine = model.listenFor(phrases);
+  engine.dispose = model.dispose;
+  return engine;
 }
 
 /** Tries it out. Asking is no use: Chrome says 10 GB on every device, full or not. */
@@ -127,7 +138,7 @@ function engineFor(model: VoskModel, phrases: string[]): SpeechEngine {
         recognizer.retrieveFinalResult();
       });
     },
-    dispose: () => model.terminate(),
+    dispose: () => recognizer.remove(),
   };
 
   recognizer.on("partialresult", (message) => {
@@ -156,6 +167,11 @@ function engineFor(model: VoskModel, phrases: string[]): SpeechEngine {
 function toEngineText({ text, result = [] }: VoskResult): EngineText {
   return {
     text,
-    confidence: Math.min(1, ...result.map((word) => word.conf)),
+    confidence: Math.min(1, ...result.map(({ conf }) => conf)),
+    words: result.map(({ word, conf, start, end }) => ({
+      word,
+      confidence: conf,
+      seconds: end - start,
+    })),
   };
 }
