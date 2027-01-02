@@ -214,10 +214,15 @@ export class TableVoice {
     this.askForTime();
   }
 
-  /** `situation` is what the engine that heard it was listening for. */
-  said(said: Said, situation: Situation): void {
+  /**
+   * `situation` is what the engine that heard it was listening for. Returns whether it
+   * meant something to the table.
+   */
+  said(said: Said, situation: Situation): boolean {
     const { state, settings } = this;
-    if (!state || !settings.isOn || !settings.isOnline || state.frozen) return;
+    if (!state || !settings.isOn || !settings.isOnline || state.frozen) {
+      return false;
+    }
     const isForKey = this.wasHeldFor(said);
     const now =
       situation === "amount" && !this.view.asksAmount ? "turn" : situation;
@@ -229,7 +234,7 @@ export class TableVoice {
     });
     if (said.beganAt < this.sinceWhen(meant, isForKey) - HEAD_START_MS) {
       this.goOn();
-      return;
+      return false;
     }
     switch (meant.do) {
       case "move":
@@ -279,6 +284,7 @@ export class TableVoice {
     }
     this.goOn();
     this.look();
+    return meant.do !== "nothing";
   }
 
   stop(): void {

@@ -21,7 +21,7 @@ export interface MoveListenerOptions extends Omit<Hearing, "onUtterance"> {
   stream: MediaStream;
   /** Who puts speech into words at first, or null to only notice it. */
   engine: SpeechEngine | null;
-  onUtterance: (said: TimedUtterance) => void;
+  onUtterance: (said: TimedUtterance, engine: SpeechEngine) => void;
   /**
    * Every 20 ms of sound. When these stop coming nothing is being heard, whether
    * the microphone was unplugged, taken by a phone call or never started.
@@ -29,10 +29,10 @@ export interface MoveListenerOptions extends Omit<Hearing, "onUtterance"> {
   onFrame: (frame: Frame) => void;
 }
 
-export interface MoveListener {
-  /** As ListenerCore has them. */
-  use: (engine: SpeechEngine | null) => void;
-  restart: () => void;
+export interface MoveListener extends Pick<
+  ListenerCore,
+  "use" | "drop" | "restart" | "finish"
+> {
   /** Browsers start sound only once the page has been touched. Call it from a click. */
   wake: () => void;
   stop: () => void;
@@ -57,14 +57,17 @@ export function startMoveListener({
 
   let stopped = false;
   const core = new ListenerCore(first, {
-    onUtterance: (said) => {
+    onUtterance: (said, by) => {
       if (stopped) return;
       const now = context.currentTime * 1000;
-      onUtterance({
-        ...said,
-        delayMs: now - said.spokeUntilMs,
-        beganAt: performance.now() - (now - said.spokeFromMs),
-      });
+      onUtterance(
+        {
+          ...said,
+          delayMs: now - said.spokeUntilMs,
+          beganAt: performance.now() - (now - said.spokeFromMs),
+        },
+        by,
+      );
     },
     ...hearing,
   });
@@ -72,7 +75,7 @@ export function startMoveListener({
     if (stopped) return;
     stopped = true;
     // So that the engine doesn't keep half a sentence for whoever uses it next.
-    core.restart();
+    core.drop();
     track.stop();
     void context.close();
   };
@@ -109,7 +112,9 @@ export function startMoveListener({
 
   return {
     use: (engine) => core.use(engine),
+    drop: (what) => core.drop(what),
     restart: () => core.restart(),
+    finish: () => core.finish(),
     wake: () => {
       if (!stopped) void context.resume();
     },

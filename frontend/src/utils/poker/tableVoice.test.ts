@@ -95,7 +95,7 @@ function setUp(first: GameState = mine(), settings = {}) {
       .split(" ")
       .filter(Boolean)
       .map((word) => ({ word, confidence: sure, seconds: 0.3 }));
-    voice.said(
+    return voice.said(
       { text, words, confidence: sure, tooLong: false, beganAt },
       within,
     );
@@ -249,6 +249,15 @@ describe("a spoken move", () => {
     voice.speaking(true);
     wait(700);
     expect(sent).toEqual(["call"]);
+  });
+
+  it("is told from talk, which the dealer wants to know", () => {
+    const { say, show } = setUp();
+    expect(say("[unk] [unk]")).toBe(false);
+    expect(say("check")).toBe(true); // understood, and not possible
+    expect(say("call")).toBe(true);
+    show(theirs(2));
+    expect(say("call", { within: "turn" })).toBe(false);
   });
 
   it("counts from 0.3 seconds before my turn, and not from earlier", () => {

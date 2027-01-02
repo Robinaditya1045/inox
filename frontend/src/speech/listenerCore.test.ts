@@ -202,11 +202,11 @@ it("lets an engine finish what it has begun when another takes over", async () =
   expect(heard.map(({ text }) => text)).toEqual(["call"]);
 });
 
-it("forgets what is being said when it starts over", async () => {
+it("drops what is being said, and hears what comes next", async () => {
   const { core, engine, heard, speaking, play } = setup();
   play(20, LOUD);
   engine.onPartial("your turn");
-  core.restart();
+  core.drop();
   expect(speaking).toEqual([true, false]);
   play(20, LOUD);
   engine.onPiece(sure("your turn")); // still about the first
@@ -217,4 +217,79 @@ it("forgets what is being said when it starts over", async () => {
   engine.finishes[1](sure("call"));
   await tick();
   expect(heard.map(({ text }) => text)).toEqual(["call"]);
+});
+
+// "I'd never call": cut in the middle, the rest would be a command.
+it("can drop the rest of the sentence too, until there is a pause", async () => {
+  const { core, engine, heard, speaking, play } = setup();
+  play(20, LOUD);
+  core.drop("sentence");
+  engine.finishes[0](sure("i'd never"));
+  await tick();
+  play(20, LOUD);
+  play(6, QUIET); // between two words
+  play(20, LOUD);
+  expect(speaking).toEqual([true, false]);
+  play(8, QUIET);
+  play(20, LOUD);
+  expect(speaking).toEqual([true, false, true]);
+  engine.onPartial("fold");
+  play(13, QUIET);
+  engine.finishes[1](sure("fold"));
+  await tick();
+  expect(heard.map(({ text }) => text)).toEqual(["fold"]);
+});
+
+it("begins a new sentence with the talk key, and with what has only just begun", async () => {
+  const { core, engine, heard, play } = setup();
+  play(40, LOUD); // talk
+  core.restart();
+  play(10, LOUD); // and the command, without a pause
+  core.restart(); // pressed twice
+  play(10, LOUD);
+  engine.finishes[0](sure(""));
+  await tick();
+  engine.onPartial("fold");
+  play(13, QUIET);
+  expect(engine.finishes).toHaveLength(2);
+  engine.finishes[1](sure("fold"));
+  await tick();
+  expect(heard.map(({ text }) => text)).toEqual(["fold"]);
+});
+
+it("ends a sentence when it is told to", async () => {
+  const { core, engine, heard, play } = setup();
+  play(20, LOUD);
+  core.finish();
+  core.finish();
+  expect(engine.finishes).toHaveLength(1);
+  engine.finishes[0](sure("raise to two hundred"));
+  await tick();
+  expect(heard.map(({ text }) => text)).toEqual(["raise to two hundred"]);
+});
+
+it("says which engine heard it", async () => {
+  const turn = new FakeEngine();
+  const amount = new FakeEngine();
+  const by: unknown[] = [];
+  const core = new ListenerCore(turn, {
+    onUtterance: (_, engine) => by.push(engine),
+  });
+  let t = 0;
+  const play = (frames: number, rms: number) => {
+    for (let i = 0; i < frames; i += 1) {
+      t += 20;
+      core.push({ samples: new Float32Array(320), rms, atMs: t });
+    }
+  };
+  play(50, QUIET);
+  for (const engine of [turn, amount]) {
+    core.use(engine);
+    play(20, LOUD);
+    core.use(null);
+    play(25, QUIET);
+    engine.finishes[0](sure("call"));
+    await tick();
+  }
+  expect(by).toEqual([turn, amount]);
 });

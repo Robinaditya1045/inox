@@ -14,6 +14,8 @@ const WAIT_MORE_MS = 500;
  * far into a word an engine may still be given it: people answer as their turn begins.
  */
 export const LOOKBACK_MS = 300;
+/** People are quiet for less than this between the words of a sentence. */
+const BETWEEN_WORDS_MS = 150;
 /** Speech that goes on for longer than this is talk, whatever it contains. */
 const LONGEST_COMMAND_MS = 6000;
 
@@ -41,7 +43,8 @@ export interface Utterance {
 }
 
 export interface Hearing {
-  onUtterance: (said: Utterance) => void;
+  /** `engine` is the one that put it into words. */
+  onUtterance: (said: Utterance, engine: SpeechEngine) => void;
   /** Somebody starts or stops speaking, whether an engine listens or not. */
   onSpeaking?: (isSpeaking: boolean) => void;
   /** What the engine makes of it so far. */
@@ -72,6 +75,8 @@ export class ListenerCore {
   /** Ended stretches whose last words their engine still owes, oldest first. */
   private closing: Stretch[] = [];
   private nowMs = 0;
+  /** Since when it waits for a pause in a sentence that was dropped */
+  private skippingSinceMs: number | null = null;
 
   constructor(engine: SpeechEngine | null, hearing: Hearing) {
     this.hearing = hearing;
@@ -107,17 +112,33 @@ export class ListenerCore {
     }
   }
 
-  /** Forgets what is being said. What comes next counts as a new sentence. */
-  restart(): void {
+  /**
+   * Forgets what is being said. What comes next counts as a new sentence, or with
+   * "sentence", only what comes after a pause.
+   */
+  drop(what: "so far" | "sentence" = "so far"): void {
+    if (what === "sentence") this.skippingSinceMs = this.nowMs;
     this.recent = [];
     if (!this.open) return;
     this.open.dropped = true;
     this.end(this.open);
   }
 
+  /** Here begins something for the listener. What has only just begun is part of it. */
+  restart(): void {
+    this.skippingSinceMs = null;
+    if (this.nowMs - this.voice.startedAtMs > LOOKBACK_MS) this.drop();
+  }
+
+  /** And here it ends, without waiting for silence. */
+  finish(): void {
+    if (this.open) this.end(this.open);
+  }
+
   push(frame: Frame): void {
     this.nowMs = frame.atMs;
     this.voice.push(frame.rms, frame.atMs);
+    if (this.isSkipping()) return;
     if (!this.voice.speaking) {
       this.remember(frame);
       return;
@@ -146,6 +167,17 @@ export class ListenerCore {
 
     const quietMs = frame.atMs - this.voice.lastLoudAtMs;
     if (quietMs >= patience(stretch)) this.end(stretch);
+  }
+
+  private isSkipping(): boolean {
+    if (this.skippingSinceMs === null) return false;
+    const quietSince = this.voice.speaking
+      ? this.voice.lastLoudAtMs
+      : this.skippingSinceMs;
+    if (this.nowMs - quietSince < BETWEEN_WORDS_MS) return true;
+    this.voice.close();
+    this.skippingSinceMs = null;
+    return false;
   }
 
   /**
@@ -179,21 +211,23 @@ export class ListenerCore {
     this.voice.close();
     this.open = null;
     this.hearing.onSpeaking?.(false);
-    if (!stretch.engine) return;
+    const { engine } = stretch;
+    if (!engine) return;
     this.closing.push(stretch);
 
-    void stretch.engine.finish().then((last) => {
+    void engine.finish().then((last) => {
       this.closing.splice(this.closing.indexOf(stretch), 1);
       if (stretch.dropped) return;
       const said = [...stretch.pieces, last].filter((piece) => piece.text);
-      this.hearing.onUtterance({
+      const utterance = {
         text: textOf(said),
         words: said.flatMap((piece) => piece.words ?? []),
         confidence: Math.min(1, ...said.map((piece) => piece.confidence)),
         spokeFromMs,
         spokeUntilMs,
         tooLong: stretch.tooLong,
-      });
+      };
+      this.hearing.onUtterance(utterance, engine);
     });
   }
 }
