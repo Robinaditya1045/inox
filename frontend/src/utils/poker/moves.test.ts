@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { checkOrCall, myTurn, weigh } from "./moves";
+import type { GameAction } from "../../types/game";
+import { checkOrCall, type HowSaid, myTurn, weigh } from "./moves";
 import {
   sampleHand,
   sampleOptions,
@@ -119,5 +120,45 @@ describe("what happens to a move", () => {
       do: "ask",
       question: "Call 501? That’s more than half your chips.",
     });
+  });
+});
+
+describe("a spoken move", () => {
+  const raise = { kind: "raise", to: 200 } as const;
+  const said = (action: GameAction, how: HowSaid, at = turn()) =>
+    weigh(action, at, "voice", how);
+  const asks = (question: string) => ({ do: "ask", question });
+
+  it("goes as its player likes: in a moment, at once, or after a yes", () => {
+    expect(said(raise, {})).toEqual({ do: "pause", ms: 700 });
+    expect(said(raise, { style: "pause" })).toEqual({ do: "pause", ms: 700 });
+    expect(said(raise, { style: "now" })).toEqual({ do: "send" });
+    expect(said(raise, { style: "ask" })).toEqual(asks("Raise to 200?"));
+    expect(said({ kind: "call" }, { style: "ask" })).toEqual(asks("Call 10?"));
+  });
+
+  it("goes at once like a press of a button, but never all in or folding for nothing", () => {
+    const big = { kind: "raise", to: 600 } as const;
+    const free = turn(sampleOptions({ check: true, call: 0 }));
+    expect(said(big, { style: "now" })).toEqual({ do: "send" });
+    expect(said({ kind: "all-in" }, { style: "now" })).toEqual(
+      asks("Go all in with 1,000?"),
+    );
+    expect(said({ kind: "fold" }, { style: "now" }, free)).toEqual(
+      asks("Checking is free. Fold anyway?"),
+    );
+  });
+
+  it("is asked about when it wasn't clear, whatever its player likes", () => {
+    for (const style of ["now", "pause", "ask"] as const) {
+      expect(said(raise, { style, isUnclear: true })).toEqual({
+        ...asks("Did you say raise to 200?"),
+        isCheck: true,
+      });
+    }
+    // These name the move already, and need more than a yes.
+    expect(said({ kind: "all-in" }, { isUnclear: true })).toEqual(
+      asks("Go all in with 1,000?"),
+    );
   });
 });

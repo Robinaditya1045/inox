@@ -23,6 +23,8 @@ export function renderGame(
     act: noop,
     confirm: noop,
     cancel: noop,
+    hold: noop,
+    release: noop,
     sit: noop,
     stand: noop,
     sitOut: noop,

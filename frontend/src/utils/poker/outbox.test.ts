@@ -233,3 +233,87 @@ describe("a move that needs a yes", () => {
     expect(outbox.pending).toMatchObject({ mode: "ask" });
   });
 });
+
+describe("a move I said", () => {
+  beforeEach(() => void vi.useFakeTimers());
+  afterEach(() => void vi.useRealTimers());
+
+  it("remembers that, and whether the table only checks what it heard", () => {
+    const { outbox } = setUp();
+    outbox.act({ kind: "call" }, "voice");
+    expect(outbox.pending).toMatchObject({ mode: "pause", source: "voice" });
+    expect(outbox.pending).not.toHaveProperty("isCheck");
+    outbox.act({ kind: "call" }, "voice", { isUnclear: true });
+    expect(outbox.pending).toMatchObject({
+      mode: "ask",
+      question: "Did you say call 10?",
+      isCheck: true,
+    });
+    outbox.confirm();
+    expect(outbox.pending).toMatchObject({ mode: "sent", source: "voice" });
+    outbox.stop();
+  });
+
+  it("waits while I say something more, and then for the rest of its pause", () => {
+    const { outbox, sent } = setUp();
+    outbox.act({ kind: "call" }, "voice");
+    vi.advanceTimersByTime(600);
+    outbox.hold();
+    vi.advanceTimersByTime(300);
+    outbox.hold(); // as often as you like
+    vi.advanceTimersByTime(1000);
+    expect(sent).toEqual([]);
+    outbox.release();
+    vi.advanceTimersByTime(99);
+    expect(sent).toEqual([]);
+    vi.advanceTimersByTime(1);
+    expect(sent).toEqual([call]);
+    outbox.stop();
+  });
+
+  it("waits no longer than 2 seconds for talk in the room", () => {
+    const { outbox, sent } = setUp();
+    outbox.act({ kind: "call" }, "voice");
+    vi.advanceTimersByTime(600);
+    outbox.hold();
+    vi.advanceTimersByTime(2000);
+    expect(sent).toEqual([]);
+    vi.advanceTimersByTime(100);
+    expect(sent).toEqual([call]);
+    outbox.release();
+    expect(sent).toHaveLength(1);
+    outbox.stop();
+  });
+
+  it("holds nothing but a move that is about to go", () => {
+    const { outbox, sent } = setUp();
+    outbox.hold();
+    outbox.release();
+    outbox.act({ kind: "all-in" }, "voice");
+    outbox.hold();
+    outbox.release();
+    vi.advanceTimersByTime(5000);
+    expect(sent).toEqual([]);
+    outbox.cancel();
+    outbox.act({ kind: "call" }, "voice");
+    outbox.hold();
+    outbox.cancel();
+    outbox.release();
+    vi.advanceTimersByTime(5000);
+    expect(sent).toEqual([]);
+  });
+
+  it("is replaced by the next one, which waits its own full pause", () => {
+    const { outbox, sent } = setUp();
+    outbox.act({ kind: "fold" }, "voice");
+    vi.advanceTimersByTime(500);
+    outbox.hold();
+    outbox.act({ kind: "call" }, "voice");
+    outbox.release();
+    vi.advanceTimersByTime(699);
+    expect(sent).toEqual([]);
+    vi.advanceTimersByTime(1);
+    expect(sent).toEqual([call]);
+    outbox.stop();
+  });
+});

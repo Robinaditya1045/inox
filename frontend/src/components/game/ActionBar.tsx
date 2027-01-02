@@ -9,12 +9,12 @@ import { useGame } from "../../hooks/useGame";
 import { type PressRule, usePressGuard } from "../../hooks/usePressGuard";
 import { useTableKeys } from "../../hooks/useTableKeys";
 import { useTablePref } from "../../hooks/useTablePrefs";
-import type { GameAction, GameState } from "../../types/game";
+import type { GameState } from "../../types/game";
 import { ordinal } from "../../utils/gamesLobby";
 import { chips, raiseProblem, readAmount } from "../../utils/poker/amounts";
 import { list } from "../../utils/poker/cards";
 import { isBust } from "../../utils/poker/commands";
-import { sayResult } from "../../utils/poker/describe";
+import { sayAction, sayResult } from "../../utils/poker/describe";
 import { checkOrCall, myTurn, type Turn } from "../../utils/poker/moves";
 import { Button } from "../common/Button";
 import { RaisePanel } from "./RaisePanel";
@@ -80,23 +80,6 @@ const Bar: React.FC<BarProps> = ({
 
 const potOf = (state: GameState) =>
   state.hand?.pots.reduce((sum, pot) => sum + pot.amount, 0) ?? 0;
-
-function sayAction(action: GameAction, { options }: Turn): string {
-  switch (action.kind) {
-    case "fold":
-      return "Fold";
-    case "check":
-      return "Check";
-    case "call":
-      return `Call ${chips(options.call)}`;
-    case "bet":
-      return `Bet ${chips(action.to ?? 0)}`;
-    case "raise":
-      return `Raise to ${chips(action.to ?? 0)}`;
-    case "all-in":
-      return "All in";
-  }
-}
 
 /** It is my turn. */
 const MyMove: React.FC<{ state: GameState; turn: Turn }> = ({
@@ -164,7 +147,7 @@ const MyMove: React.FC<{ state: GameState; turn: Turn }> = ({
         turn={turnId}
         // There isn't long to cancel, so that counts at once.
         newBy={asks ? "words" : "never"}
-        title={asks ? pending.question : sayAction(pending.action, turn)}
+        title={asks ? pending.question : sayAction(pending.action, options)}
         note={asks ? <ClockSeconds long /> : "Going in a moment"}
       >
         <Button variant="secondary" size="lg" onClick={goBack}>
@@ -180,7 +163,7 @@ const MyMove: React.FC<{ state: GameState; turn: Turn }> = ({
   const title = !isOnline
     ? "Reconnecting to the game"
     : isSent
-      ? sayAction(pending.action, turn)
+      ? sayAction(pending.action, options)
       : "Your turn";
   const note = (
     <>

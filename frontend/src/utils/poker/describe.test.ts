@@ -4,6 +4,7 @@ import {
   handInWords,
   lastMoves,
   news,
+  sayAction,
   sayMove,
   sayResult,
   sayTurn,
@@ -396,4 +397,19 @@ describe("what a screen reader is told", () => {
     });
     expect(news(before, after)).toEqual(["Hand 2.", "Ben’s turn."]);
   });
+});
+
+it("names what I am about to do", () => {
+  const options = sampleOptions({ call: 1200 });
+  const said = [
+    [{ kind: "fold" }, "Fold"],
+    [{ kind: "check" }, "Check"],
+    [{ kind: "call" }, "Call 1,200"],
+    [{ kind: "bet", to: 50 }, "Bet 50"],
+    [{ kind: "raise", to: 2400 }, "Raise to 2,400"],
+    [{ kind: "all-in" }, "All in"],
+  ] as const;
+  for (const [action, words] of said) {
+    expect(sayAction(action, options)).toBe(words);
+  }
 });

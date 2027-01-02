@@ -5,6 +5,7 @@ import type {
   MoveOptions,
 } from "../../types/game";
 import { chips } from "./amounts";
+import { lowerFirst, sayAction } from "./describe";
 
 /** A decision the table is waiting for, and it is mine. */
 export interface Turn {
@@ -25,12 +26,21 @@ export function myTurn(state: GameState | null): Turn | null {
 /** Where a move came from. Buttons are pressed on purpose; keys and words slip. */
 export type MoveSource = "button" | "key" | "voice";
 
+/** How a player wants their spoken moves to go: at once, after a moment, or after a yes. */
+export type VoiceStyle = "now" | "pause" | "ask";
+
+export interface HowSaid {
+  style?: VoiceStyle;
+  /** It may have been something else */
+  isUnclear?: boolean;
+}
+
 export type Weighed =
   | { do: "send" }
   /** Goes by itself after this long, unless it is cancelled */
   | { do: "pause"; ms: number }
-  /** Waits for a yes */
-  | { do: "ask"; question: string };
+  /** Waits for a yes. With `isCheck` only to know whether the words were heard right. */
+  | { do: "ask"; question: string; isCheck?: true };
 
 const PAUSE_MS = 700;
 
@@ -59,6 +69,7 @@ export function weigh(
   action: GameAction,
   turn: Turn,
   source: MoveSource,
+  { style = "pause", isUnclear = false }: HowSaid = {},
 ): Weighed {
   const { options, player } = turn;
   const price = cost(action, turn);
@@ -76,15 +87,18 @@ export function weigh(
   if (action.kind === "fold" && options.check) {
     return { do: "ask", question: "Checking is free. Fold anyway?" };
   }
+  const words = sayAction(action, options);
+  if (isUnclear) {
+    const question = `Did you say ${lowerFirst(words)}?`;
+    return { do: "ask", question, isCheck: true };
+  }
+  if (style === "now") return { do: "send" };
   if (price * 2 > player.stack) {
-    const move =
-      action.kind === "call"
-        ? `Call ${chips(price)}`
-        : `${options.check ? "Bet" : "Raise to"} ${chips(action.to ?? 0)}`;
     return {
       do: "ask",
-      question: `${move}? That’s more than half your chips.`,
+      question: `${words}? That’s more than half your chips.`,
     };
   }
+  if (style === "ask") return { do: "ask", question: `${words}?` };
   return { do: "pause", ms: PAUSE_MS };
 }

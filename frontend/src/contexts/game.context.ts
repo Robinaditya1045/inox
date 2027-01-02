@@ -1,7 +1,7 @@
 import { createContext } from "react";
 import type { GameOver, GameSocketStatus } from "../services/game/gameSocket";
 import type { GameAction, GameState, HostCommand } from "../types/game";
-import type { MoveSource } from "../utils/poker/moves";
+import type { HowSaid, MoveSource } from "../utils/poker/moves";
 import type { PendingMove } from "../utils/poker/outbox";
 
 export interface GameContextValue {
@@ -16,10 +16,13 @@ export interface GameContextValue {
   pending: PendingMove | null;
   /** What happened, in words, the newest last. */
   log: { id: number; text: string }[];
-  act: (action: GameAction, source: MoveSource) => void;
+  act: (action: GameAction, source: MoveSource, how?: HowSaid) => void;
   /** Yes or no to a move that asks, or that is about to go. */
   confirm: () => void;
   cancel: () => void;
+  /** Keep a move that is about to go while I speak, and let it go after all. */
+  hold: () => void;
+  release: () => void;
   /** `post` pays the big blind at once rather than waiting for it. */
   sit: (seat: number, post: boolean) => void;
   stand: () => void;

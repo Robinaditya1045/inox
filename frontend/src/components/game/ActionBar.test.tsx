@@ -72,7 +72,12 @@ describe("on my turn", () => {
   });
 
   it("asks, waits or sends", () => {
-    const move = { action: { kind: "call" }, hand: 1, turn: 1 } as const;
+    const move = {
+      action: { kind: "call" },
+      hand: 1,
+      turn: 1,
+      source: "key",
+    } as const;
     const asks = bar(
       {},
       { pending: { ...move, mode: "ask", question: "Go all in with 1,000?" } },

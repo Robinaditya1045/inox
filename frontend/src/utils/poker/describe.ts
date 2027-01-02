@@ -1,17 +1,37 @@
 // The game in words: on the seats, in the middle of the table, and for a screen reader.
 
 import type {
+  GameAction,
   GameMove,
   GamePot,
   GameState,
   HandState,
+  MoveOptions,
   Street,
 } from "../../types/game";
 import { chips } from "./amounts";
 import { list, sayCards } from "./cards";
 
-const lowerFirst = (text: string) =>
+export const lowerFirst = (text: string) =>
   text.charAt(0).toLowerCase() + text.slice(1);
+
+/** What I am about to do: "Raise to 200". */
+export function sayAction(action: GameAction, options: MoveOptions): string {
+  switch (action.kind) {
+    case "fold":
+      return "Fold";
+    case "check":
+      return "Check";
+    case "call":
+      return `Call ${chips(options.call)}`;
+    case "bet":
+      return `Bet ${chips(action.to ?? 0)}`;
+    case "raise":
+      return `Raise to ${chips(action.to ?? 0)}`;
+    case "all-in":
+      return "All in";
+  }
+}
 
 /** "Ben raises to 80", or "You raise to 80" when `name` is null. */
 export function sayMove(move: GameMove, name: string | null): string {
