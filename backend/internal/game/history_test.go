@@ -210,6 +210,25 @@ func TestAHandPlayedAgainShowsNothingNew(t *testing.T) {
 	}
 }
 
+func TestVoiceCountsAreKept(t *testing.T) {
+	a := inPostgres(t)
+	table, now := a.evening()
+	table.HeardVoice(a.ana, "understood")
+	a.play(table, &now)
+	table.HeardVoice(a.ben, "cancelled")
+	table.HeardVoice(a.ben, "missed")
+	a.play(table, &now)
+	a.write(table.Records...)
+	a.write(table.Records[1]) // again, and late
+	k, err := a.Kept(t.Context(), a.room)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := (VoiceCounts{Understood: 1, Cancelled: 1, Missed: 1}); k.Session.Voice != want {
+		t.Errorf("kept %+v, want %+v", k.Session.Voice, want)
+	}
+}
+
 func TestASessionThatEndedStaysEnded(t *testing.T) {
 	a := inPostgres(t)
 	table, now := a.evening()

@@ -51,12 +51,13 @@ func (p *Postgres) Write(ctx context.Context, r Record) error {
 func writeSession(ctx context.Context, tx pgx.Tx, s SessionRecord) error {
 	// The room may have been deleted since.
 	tag, err := tx.Exec(ctx, `
-		INSERT INTO game_sessions (id, room_id, name, hands, started_at, ended_at)
-		VALUES ($1, (SELECT id FROM rooms WHERE id = $2), $3, $4, $5, $6)
+		INSERT INTO game_sessions (id, room_id, name, hands, started_at, ended_at, voice_understood, voice_cancelled, voice_missed)
+		VALUES ($1, (SELECT id FROM rooms WHERE id = $2), $3, $4, $5, $6, $7, $8, $9)
 		ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, hands = EXCLUDED.hands,
-			ended_at = COALESCE(EXCLUDED.ended_at, game_sessions.ended_at)
+			ended_at = COALESCE(EXCLUDED.ended_at, game_sessions.ended_at),
+			voice_understood = EXCLUDED.voice_understood, voice_cancelled = EXCLUDED.voice_cancelled, voice_missed = EXCLUDED.voice_missed
 		WHERE game_sessions.hands <= EXCLUDED.hands
-	`, s.ID, s.Room, s.Name, s.Hands, s.Started, orNull(s.Ended))
+	`, s.ID, s.Room, s.Name, s.Hands, s.Started, orNull(s.Ended), s.Voice.Understood, s.Voice.Cancelled, s.Voice.Missed)
 	if err != nil {
 		return fmt.Errorf("session: %w", err)
 	}
@@ -135,16 +136,18 @@ func (p *Postgres) Kept(ctx context.Context, id string) (*Kept, error) {
 	var session *string
 	var started, ended *time.Time
 	var hands *int
+	var voice VoiceCounts
 	err := p.db.QueryRow(ctx, `
 		SELECT r.name, t.settings, last.id::text, last.started_at, last.ended_at, last.hands,
+			COALESCE(last.voice_understood, 0), COALESCE(last.voice_cancelled, 0), COALESCE(last.voice_missed, 0),
 			(SELECT COALESCE(MAX(h.number), 0) FROM game_hands h JOIN game_sessions s ON s.id = h.session_id WHERE s.room_id = r.id)
 		FROM rooms r
 		LEFT JOIN game_tables t ON t.room_id = r.id
 		LEFT JOIN LATERAL (
-			SELECT id, started_at, ended_at, hands FROM game_sessions WHERE room_id = r.id ORDER BY started_at DESC LIMIT 1
+			SELECT * FROM game_sessions WHERE room_id = r.id ORDER BY started_at DESC LIMIT 1
 		) last ON TRUE
 		WHERE r.id = $1 AND r.kind = 'game'
-	`, id).Scan(&k.Name, &settings, &session, &started, &ended, &hands, &k.Number)
+	`, id).Scan(&k.Name, &settings, &session, &started, &ended, &hands, &voice.Understood, &voice.Cancelled, &voice.Missed, &k.Number)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, ErrRoomGone
 	}
@@ -160,7 +163,7 @@ func (p *Postgres) Kept(ctx context.Context, id string) (*Kept, error) {
 		return k, nil
 	}
 
-	k.Session = &Session{ID: *session, Started: started.UTC(), Hands: *hands, Players: map[string]*Player{}}
+	k.Session = &Session{ID: *session, Started: started.UTC(), Hands: *hands, Players: map[string]*Player{}, Voice: voice}
 	k.Seats = map[string]int{}
 	rows, err := p.db.Query(ctx, `
 		SELECT user_id::text, username, seat, taken, chips, hands FROM game_session_players WHERE session_id = $1

@@ -637,6 +637,33 @@ func TestADeadConnectionIsNoticed(t *testing.T) {
 	})
 }
 
+func TestVoiceMessages(t *testing.T) {
+	inHouse(t, func(t *testing.T, h *house) {
+		at := h.dealt("robin", "asha")
+		p := toAct(at)
+		before := p.count()
+		p.send("GAME_VOICE_COUNT", map[string]any{"what": "missed"})
+		if p.count() != before {
+			t.Error("a count is nobody's business")
+		}
+		if got := h.table("room").t.Session.Voice; got != (VoiceCounts{Missed: 1}) {
+			t.Errorf("counted %+v", got)
+		}
+		time.Sleep(89 * time.Second)
+		s := p.state()
+		p.send("GAME_SPEAKING", map[string]any{"hand": s.Hand.Number, "turn": s.Hand.Turn})
+		if got := p.state().Clock; p.count() == before || got == nil || got.Bank < 3500 {
+			t.Errorf("the clock is %+v after asking for time", got)
+		}
+		// Asked too often, or for nothing, it is dropped without an answer.
+		before = p.count()
+		p.send("GAME_SPEAKING", map[string]any{"hand": s.Hand.Number, "turn": s.Hand.Turn})
+		if p.count() != before || len(p.notes) != 0 {
+			t.Errorf("answered %+v", p.notes)
+		}
+	})
+}
+
 func TestUnknownAndTooManyMessagesAreDropped(t *testing.T) {
 	inHouse(t, func(t *testing.T, h *house) {
 		at := h.dealt("robin", "asha")

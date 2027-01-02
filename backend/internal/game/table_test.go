@@ -395,6 +395,91 @@ func TestTheClock(t *testing.T) {
 	}
 }
 
+// Somebody whose time runs out in the middle of "raise to two hun…" may finish.
+func TestSpeakingAsTheClockRunsOut(t *testing.T) {
+	late := 89 * time.Second // of 30 to act and 60 in the bank
+	e := dealt(t, Defaults(), "robin", "asha", "mei")
+	slow := e.turn()
+	speak := func(user string, turn int) error { return e.Speaking(user, e.Number, turn, e.now) }
+
+	e.wait(late - 10*time.Second)
+	if err := speak(slow, e.Turn); err == nil {
+		t.Error("time was given with 11 seconds left")
+	}
+	e.wait(10 * time.Second)
+	for name, err := range map[string]error{
+		"somebody else's turn": speak(other(e, slow), e.Turn),
+		"a turn that is over":  speak(slow, e.Turn-1),
+		"another hand":         e.Speaking(slow, e.Number+1, e.Turn, e.now),
+	} {
+		if err == nil {
+			t.Error("time was given for", name)
+		}
+	}
+	e.ok(speak(slow, e.Turn))
+	if got := e.View(slow, e.now).Clock; got.Left != 0 || got.Bank != 4000 {
+		t.Errorf("the clock shows %+v, want the second that was left and 3 more", got)
+	}
+	e.wait(3900 * time.Millisecond)
+	if err := speak(slow, e.Turn); err == nil {
+		t.Error("time was given twice")
+	}
+	if e.turn() != slow {
+		t.Fatal("they didn't get 3 more seconds")
+	}
+	e.act(poker.Call)
+	if got := e.Session.Players[slow].Bank; got != 0 {
+		t.Errorf("%v left in the bank", got)
+	}
+
+	// The next player gets their own, and it ends.
+	next := e.turn()
+	e.wait(late)
+	e.ok(speak(next, e.Turn))
+	e.wait(5*time.Second - time.Millisecond)
+	if e.turn() != next {
+		t.Fatal("their time was up early")
+	}
+	e.wait(time.Millisecond)
+	if e.turn() == next {
+		t.Error("their time never ends")
+	}
+}
+
+func TestSpeakingAfterTwoTimeouts(t *testing.T) {
+	e := dealt(t, Defaults(), "robin", "asha", "mei")
+	gone := e.turn()
+	e.Seats[e.seatOf(gone)].Timeouts = 2
+	e.TurnEnds = e.now.Add(quickTurn)
+	e.ok(e.Speaking(gone, e.Number, e.Turn, e.now))
+	if got := e.View(gone, e.now).Clock.Bank; got != 60_000 {
+		t.Errorf("%d ms in the bank of somebody who is back", got)
+	}
+}
+
+func TestVoiceCounts(t *testing.T) {
+	e := newEvening(t, Defaults(), "robin", "asha", "mei")
+	e.HeardVoice("robin", "understood") // there is no session to count for yet
+	for i, name := range []string{"robin", "asha"} {
+		e.ok(e.Sit(name, i, false, e.now))
+	}
+	e.ok(e.Host("robin", HostCommand{Do: "start"}, e.now))
+	for _, what := range []string{"understood", "understood", "cancelled", "missed", "fold", ""} {
+		e.HeardVoice("robin", what)
+	}
+	e.HeardVoice("mei", "missed") // only watches
+	want := VoiceCounts{Understood: 2, Cancelled: 1, Missed: 1}
+	if e.Session.Voice != want {
+		t.Errorf("counted %+v, want %+v", e.Session.Voice, want)
+	}
+	e.restart(time.Minute)
+	e.back("robin", "asha")
+	e.foldOut()
+	if got := e.Records[len(e.Records)-1].Session.Voice; got != want {
+		t.Errorf("recorded %+v, want %+v", got, want)
+	}
+}
+
 func TestTwoTimeoutsSitYouOut(t *testing.T) {
 	e := dealt(t, Defaults(), "robin", "asha", "mei")
 	gone := e.turn()

@@ -253,7 +253,7 @@ func (t *Table) clockState(now time.Time) *ClockState {
 		c.Of = quickTurn.Milliseconds()
 		return c
 	}
-	bank := t.Session.Players[s.ID].Bank
+	bank := t.Session.Players[s.ID].Bank + t.extra()
 	if over := now.Sub(t.TurnEnds); over > 0 {
 		bank = max(0, bank-over)
 	}

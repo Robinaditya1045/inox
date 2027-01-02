@@ -105,6 +105,45 @@ func (t *Table) Act(user string, hand, turn int, a poker.Action, now time.Time) 
 	return nil
 }
 
+// Speaking gives somebody time to finish a command they are saying as their clock runs out.
+// Anything but that is errStale: pages ask without being told to, so nobody waits for an
+// answer.
+func (t *Table) Speaking(user string, hand, turn int, now time.Time) error {
+	if t.frozen() {
+		return errStale
+	}
+	ends := t.TurnEnds
+	t.touch(user, now)
+	t.Advance(now)
+	if hand != t.Number || turn != t.Turn || !t.playing() || t.seatOf(user) != t.Hand.Turn || t.Talking {
+		return errStale
+	}
+	if !t.TurnEnds.Equal(ends) {
+		return nil // they had been given up on, and now have all their time again
+	}
+	if t.turnDeadline().Sub(now) > nearLimit {
+		return errStale
+	}
+	t.Talking = true
+	return nil
+}
+
+// HeardVoice counts what became of something a player said. What isn't one of these, or
+// comes from somebody who isn't playing, doesn't count.
+func (t *Table) HeardVoice(user, what string) {
+	if t.Session == nil || t.seatOf(user) < 0 {
+		return
+	}
+	switch v := &t.Session.Voice; what {
+	case "understood":
+		v.Understood++
+	case "cancelled":
+		v.Cancelled++
+	case "missed":
+		v.Missed++
+	}
+}
+
 // Show turns up a hand its player didn't have to show.
 func (t *Table) Show(user string, hand int, now time.Time) error {
 	now = t.clock(now)
@@ -131,6 +170,7 @@ func (t *Table) moved(h poker.Hand, now time.Time) {
 		return // somebody else left, and it's the same decision for the same player
 	}
 	t.Turn++
+	t.Talking = false
 	switch h.Stage {
 	case poker.Betting:
 		t.TurnEnds = now.Add(seconds(t.Settings.Act))
@@ -154,7 +194,15 @@ func (t *Table) turnDeadline() time.Time {
 	if s.Timeouts >= 2 {
 		return t.TurnEnds
 	}
-	return t.TurnEnds.Add(t.Session.Players[s.ID].Bank + grace)
+	return t.TurnEnds.Add(t.Session.Players[s.ID].Bank + t.extra() + grace)
+}
+
+// extra is what the player to act has on top of their time bank.
+func (t *Table) extra() time.Duration {
+	if t.Talking {
+		return speakingTime
+	}
+	return 0
 }
 
 // timeUp plays for somebody who hasn't: they check if it's free, and fold if not. The

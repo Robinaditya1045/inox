@@ -13,13 +13,18 @@ import (
 )
 
 const (
-	grace       = time.Second // a move may still be on its way when the clock runs out
-	quickTurn   = time.Second // for somebody who has let the clock run out twice
-	streetPause = time.Second // so that the last move of a round can be seen
-	runoutPause = 1500 * time.Millisecond
-	seatHeld    = 30 * time.Second // for whoever is next on the waiting list
-	seatKept    = 10 * time.Minute // for somebody who is gone
-	emptyFor    = 10 * time.Minute // until the session ends
+	grace     = time.Second // a move may still be on its way when the clock runs out
+	quickTurn = time.Second // for somebody who has let the clock run out twice
+
+	// speakingTime is for finishing a command when the clock runs out in the middle of it.
+	// Pages ask for it in the last second; nearLimit has room for a slow connection.
+	speakingTime = 3 * time.Second
+	nearLimit    = 3 * time.Second
+	streetPause  = time.Second // so that the last move of a round can be seen
+	runoutPause  = 1500 * time.Millisecond
+	seatHeld     = 30 * time.Second // for whoever is next on the waiting list
+	seatKept     = 10 * time.Minute // for somebody who is gone
+	emptyFor     = 10 * time.Minute // until the session ends
 )
 
 // Person is somebody at the table, sitting or watching.
@@ -80,6 +85,15 @@ type Session struct {
 	Ended   time.Time          `json:"ended"`
 	Hands   int                `json:"hands"`
 	Players map[string]*Player `json:"players"` // by user ID
+	Voice   VoiceCounts        `json:"voice"`
+}
+
+// VoiceCounts is how well voice commands work, without who said what. A page counts them
+// and tells the table: nobody else hears what was said.
+type VoiceCounts struct {
+	Understood int `json:"understood"`
+	Cancelled  int `json:"cancelled"` // or corrected, before it was a move
+	Missed     int `json:"missed"`
 }
 
 // Table is one poker table. Nothing in it reads a clock or a network: every change says
@@ -116,6 +130,7 @@ type Table struct {
 
 	// What is being waited for, and zero when it isn't.
 	TurnEnds time.Time `json:"turn_ends"` // after which the time bank runs
+	Talking  bool      `json:"talking"`   // and they have speakingTime more, once for each decision
 	StreetAt time.Time `json:"street_at"`
 	SettleAt time.Time `json:"settle_at"` // the result has been up long enough
 	NextHand time.Time `json:"next_hand"`
@@ -603,6 +618,7 @@ type SessionRecord struct {
 	Started time.Time      `json:"started"`
 	Ended   time.Time      `json:"ended"`
 	Players []PlayerRecord `json:"players"`
+	Voice   VoiceCounts    `json:"voice"`
 }
 
 // PlayerRecord is how one player stands.
@@ -643,6 +659,7 @@ func (t *Table) sessionRecord() SessionRecord {
 	return SessionRecord{
 		ID: t.Session.ID, Room: t.ID, Name: t.Name, Hands: t.Session.Hands,
 		Started: t.Session.Started, Ended: t.Session.Ended, Players: t.playerRecords(t.Session),
+		Voice: t.Session.Voice,
 	}
 }
 

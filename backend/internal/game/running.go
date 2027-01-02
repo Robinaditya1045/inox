@@ -330,10 +330,11 @@ func (r *running) hear(c *Conn, kind string, payload json.RawMessage, now time.T
 		Turn   int        `json:"turn"`
 		Action poker.Kind `json:"action"`
 		To     int        `json:"to"`
+		What   string     `json:"what"`
 		HostCommand
 	}
 	switch kind {
-	case "GAME_SIT", "GAME_SIT_OUT", "GAME_ACTION", "GAME_SHOW", "GAME_HOST":
+	case "GAME_SIT", "GAME_SIT_OUT", "GAME_ACTION", "GAME_SHOW", "GAME_HOST", "GAME_SPEAKING", "GAME_VOICE_COUNT":
 		if json.Unmarshal(payload, &m) != nil {
 			return false
 		}
@@ -355,6 +356,11 @@ func (r *running) hear(c *Conn, kind string, payload json.RawMessage, now time.T
 		err = r.t.Show(user, m.Hand, now)
 	case "GAME_HOST":
 		err = r.t.Host(user, m.HostCommand, now)
+	case "GAME_SPEAKING":
+		err = r.t.Speaking(user, m.Hand, m.Turn, now)
+	case "GAME_VOICE_COUNT":
+		r.t.HeardVoice(user, m.What)
+		return false // it changes nothing anybody sees
 	default:
 		return false
 	}
