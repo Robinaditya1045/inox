@@ -1,3 +1,4 @@
+import { parseCommand } from "../../speech/commands";
 import type { Utterance } from "../../speech/listenerCore";
 import type { GameAction, GameState } from "../../types/game";
 import { type HowSaid, myTurn, type VoiceStyle } from "./moves";
@@ -284,7 +285,7 @@ export class TableVoice {
         this.answer(meant.text);
         break;
       case "nothing":
-        if (isForKey) this.misunderstood(said.text);
+        if (isForKey) this.misunderstood(said);
     }
     this.goOn();
     this.look();
@@ -385,13 +386,16 @@ export class TableVoice {
     this.options.count("understood");
   }
 
-  private misunderstood(text: string): void {
+  private misunderstood({ text, confidence }: Said): void {
     const heard = heardText(text);
+    const isUnclear = confidence < this.settings.sure && parseCommand(text);
     this.missed("missed", text);
     this.note(
-      heard
-        ? `Heard “${heard}”. That isn’t a command.`
-        : "I didn’t catch that.",
+      !heard
+        ? "I didn’t catch that."
+        : isUnclear
+          ? `I’m not sure you said “${heard}”. Say it once more.`
+          : `Heard “${heard}”. That isn’t a command.`,
     );
   }
 

@@ -167,8 +167,15 @@ describe("the voice strip", () => {
     expect(strip({ ...on, view: { check: done } }).text).toContain(
       "Just talking",
     );
-    expect(
-      strip({ ...on, view: { check, isCheckPaused: true } }, mine).text,
-    ).not.toContain("Say: “Call”");
+    const { text } = strip(
+      {
+        ...on,
+        view: { check, isCheckPaused: true },
+        voice: { situation: "turn" },
+      },
+      mine,
+    );
+    expect(text).not.toContain("Say: “Call”");
+    expect(text).toContain("The voice check comes after your move");
   });
 });

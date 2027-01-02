@@ -254,6 +254,11 @@
     border-left: 1px solid var(--color-border-subtle);
   }
 
+  .dock > :first-child:not(.controls) {
+    margin-top: var(--space-1);
+    margin-bottom: calc(var(--space-3) * -1);
+  }
+
   /* Scrolls only on the smallest phones, and then the buttons are still to be had */
   .controls {
     flex: 1;

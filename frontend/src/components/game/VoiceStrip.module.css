@@ -121,5 +121,13 @@
 
   .strip > button:first-of-type {
     flex: 1;
+    height: 34px;
+  }
+
+  /* The raise panel is down there as well, and its buttons have to stay in view */
+  .strip:has(~ * form) .light,
+  .strip:has(~ * form) .text,
+  .strip:has([data-light="off"]):has(~ * form) {
+    display: none;
   }
 }

@@ -226,8 +226,14 @@ describe("an answer to the table", () => {
   });
 
   it("can be a plain “yes” to “Did you say call?”", () => {
-    expect(means("yes", asked)).toEqual(nothing);
     expect(means("yes", { ...asked, takesYes: true })).toEqual({ do: "yes" });
+  });
+
+  it("says so when “yes” isn't enough", () => {
+    const tip = { do: "tell", text: "Say “confirm” to do it." };
+    expect(means("yes", asked)).toEqual(tip);
+    expect(means("yes", asked, 0.9)).toEqual(nothing);
+    expect(means("yes")).toEqual(nothing);
   });
 
   it("can be another move", () => {

@@ -8,10 +8,16 @@ fieldset + .note {
   margin-top: var(--space-2);
 }
 
-.words {
+.switches {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
+}
+
+.words {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1-5);
   font-size: var(--text-compact);
   line-height: 1.45;
 }

@@ -503,6 +503,16 @@ describe("two misses in a row", () => {
     expect(counts()).toEqual(["missed", "missed"]);
   });
 
+  it("can be a command that wasn't clear enough", () => {
+    const { voice, say, counts } = setUp(theirs());
+    voice.key(true);
+    say("what's the pot", { sure: 0.6 });
+    expect(voice.view.note).toBe(
+      "I’m not sure you said “what's the pot”. Say it once more.",
+    );
+    expect(counts()).toEqual(["missed"]);
+  });
+
   it("are never ordinary talk, or a turn that ran out", () => {
     const { voice, say, show, counts } = setUp();
     say("[unk] [unk]");

@@ -21,7 +21,7 @@ interface VoiceSettingsFormProps {
 
 const STYLES = [
   { id: "now", label: "Act at once", detail: "No time to cancel" },
-  { id: "pause", label: "Short pause", detail: "0.7 seconds to cancel" },
+  { id: "pause", label: "Short pause", detail: "0.7 s to cancel" },
   { id: "ask", label: "Always ask", detail: "You say “yes” first" },
 ] as const;
 
@@ -58,23 +58,25 @@ export const VoiceSettingsForm: React.FC<VoiceSettingsFormProps> = ({
           clearly in.
         </p>
       </div>
-      <SwitchRow
-        label="Listen only while I hold to talk"
-        description="Best when another player is in the same room."
-        checked={holdOnly}
-        onChange={(on) => setPref("holdOnly", on)}
-      />
-      <SwitchRow
-        label="Dealer’s voice"
-        description={
-          hasDealerVoice
-            ? "Says when it’s your turn and who won. Wear headphones, or your microphone passes it on to the others."
-            : "There is no English voice on this device."
-        }
-        checked={dealer && hasDealerVoice}
-        disabled={!hasDealerVoice}
-        onChange={(on) => setPref("dealer", on)}
-      />
+      <div className={styles.switches}>
+        <SwitchRow
+          label="Listen only while I hold to talk"
+          description="Best when another player is in the same room."
+          checked={holdOnly}
+          onChange={(on) => setPref("holdOnly", on)}
+        />
+        <SwitchRow
+          label="Dealer’s voice"
+          description={
+            hasDealerVoice
+              ? "Says when it’s your turn and who won. Wear headphones, or your microphone passes it on to the others."
+              : "There is no English voice on this device."
+          }
+          checked={dealer && hasDealerVoice}
+          disabled={!hasDealerVoice}
+          onChange={(on) => setPref("dealer", on)}
+        />
+      </div>
       <dl className={styles.words}>
         {WORDS.map(([when, words]) => (
           <div key={when}>
@@ -85,8 +87,7 @@ export const VoiceSettingsForm: React.FC<VoiceSettingsFormProps> = ({
       </dl>
       <p className={styles.note}>
         Your commands are understood on this device. No sound and no words are
-        sent or kept for it, only how often you were understood. The voice call
-        is separate, and carries what you say to the others.
+        sent or kept for it, only how often it worked.
       </p>
       <div className={tableStyles.footer}>
         <Button

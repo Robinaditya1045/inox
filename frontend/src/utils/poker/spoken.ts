@@ -77,9 +77,10 @@ export function meaning(said: Heard, moment: Moment): Meant {
     case "confirm":
       return situation === "question" ? ifSure({ do: "yes" }) : NOTHING;
     case "yes":
-      return situation === "question" && moment.takesYes
-        ? ifSure({ do: "yes" })
-        : NOTHING;
+      if (situation !== "question") return NOTHING;
+      return ifSure(
+        moment.takesYes ? { do: "yes" } : tell("Say “confirm” to do it."),
+      );
     case "show":
     case "muck":
       if (situation !== "after" && !isKey) return NOTHING;

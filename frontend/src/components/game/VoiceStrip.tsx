@@ -136,7 +136,8 @@ export const VoiceStrip: React.FC<{ onSettings: () => void }> = ({
   }
 
   const { voice, check, isSpeaking } = view;
-  const isChecking = check !== null && !check.result && !myTurn(state);
+  const hasCheck = check !== null && !check.result;
+  const isChecking = hasCheck && !myTurn(state);
   const isListening = isChecking || voice.situation !== "talk";
   const light = !isListening ? "ready" : isSpeaking ? "hearing" : "listening";
   return (
@@ -145,7 +146,9 @@ export const VoiceStrip: React.FC<{ onSettings: () => void }> = ({
         light,
         isChecking
           ? "Listening for the voice check"
-          : sayState(voice, state, { isMuted, holdOnly }),
+          : hasCheck && voice.situation === "turn"
+            ? "Listening. The voice check comes after your move."
+            : sayState(voice, state, { isMuted, holdOnly }),
         <>
           <TalkButton isHeld={voice.isHeld} onHold={key} />
           {settings}
