@@ -1,11 +1,17 @@
 import type { GameAction, GameRejected, GameState } from "../../types/game";
-import { type HowSaid, type MoveSource, myTurn, weigh } from "./moves";
+import {
+  type HowSaid,
+  type MoveSource,
+  myTurn,
+  type Question,
+  weigh,
+} from "./moves";
 import { Pause } from "./pause";
 
 const REPEAT_MS = 2000;
 
 /** My move on its way to the table. */
-export interface PendingMove {
+export interface PendingMove extends Partial<Question> {
   action: GameAction;
   hand: number;
   turn: number;
@@ -14,10 +20,6 @@ export interface PendingMove {
   mode: "pause" | "ask" | "sent";
   /** With "pause": how long it waits */
   ms?: number;
-  /** With "ask" */
-  question?: string;
-  /** The question is only whether my words were heard right */
-  isCheck?: true;
 }
 
 interface OutboxOptions {
@@ -53,13 +55,8 @@ export class Outbox {
         this.deliver(next);
         break;
       case "ask": {
-        const { question, isCheck } = weighed;
-        this.set({
-          ...next,
-          mode: "ask",
-          question,
-          ...(isCheck && { isCheck }),
-        });
+        const { do: _, ...question } = weighed;
+        this.set({ ...next, mode: "ask", ...question });
         break;
       }
       case "pause":

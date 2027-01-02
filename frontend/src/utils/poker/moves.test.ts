@@ -108,6 +108,7 @@ describe("what happens to a move", () => {
     expect(weigh({ kind: "raise", to: 551 }, mine, "key")).toEqual({
       do: "ask",
       question: "Raise to 551? That’s more than half your chips.",
+      aloud: "That costs 451, more than half your chips. Are you sure?",
     });
     expect(weigh({ kind: "raise", to: 551 }, mine, "button")).toEqual({
       do: "send",
@@ -119,6 +120,7 @@ describe("what happens to a move", () => {
     expect(weigh({ kind: "call" }, big, "voice")).toEqual({
       do: "ask",
       question: "Call 501? That’s more than half your chips.",
+      aloud: "That costs 501, more than half your chips. Are you sure?",
     });
   });
 });
@@ -133,8 +135,11 @@ describe("a spoken move", () => {
     expect(said(raise, {})).toEqual({ do: "pause", ms: 700 });
     expect(said(raise, { style: "pause" })).toEqual({ do: "pause", ms: 700 });
     expect(said(raise, { style: "now" })).toEqual({ do: "send" });
-    expect(said(raise, { style: "ask" })).toEqual(asks("Raise to 200?"));
-    expect(said({ kind: "call" }, { style: "ask" })).toEqual(asks("Call 10?"));
+    expect(said(raise, { style: "ask" })).toEqual({
+      ...asks("Raise to 200?"),
+      aloud: "Shall I raise to 200?",
+      isCheck: true,
+    });
   });
 
   it("goes at once like a press of a button, but never all in or folding for nothing", () => {

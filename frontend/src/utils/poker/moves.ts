@@ -35,12 +35,23 @@ export interface HowSaid {
   isUnclear?: boolean;
 }
 
+/** Waits for a yes. */
+export interface Question {
+  question: string;
+  /**
+   * For the dealer's voice, if that says it differently: "Raise to 800?" could come back
+   * through the microphone as a command.
+   */
+  aloud?: string;
+  /** Only to know whether the words were heard right, so any yes will do */
+  isCheck?: true;
+}
+
 export type Weighed =
   | { do: "send" }
   /** Goes by itself after this long, unless it is cancelled */
   | { do: "pause"; ms: number }
-  /** Waits for a yes. With `isCheck` only to know whether the words were heard right. */
-  | { do: "ask"; question: string; isCheck?: true };
+  | ({ do: "ask" } & Question);
 
 const PAUSE_MS = 700;
 
@@ -97,8 +108,12 @@ export function weigh(
     return {
       do: "ask",
       question: `${words}? That’s more than half your chips.`,
+      aloud: `That costs ${chips(price)}, more than half your chips. Are you sure?`,
     };
   }
-  if (style === "ask") return { do: "ask", question: `${words}?` };
+  if (style === "ask") {
+    const aloud = `Shall I ${lowerFirst(words)}?`;
+    return { do: "ask", question: `${words}?`, aloud, isCheck: true };
+  }
   return { do: "pause", ms: PAUSE_MS };
 }
