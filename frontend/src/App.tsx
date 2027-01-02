@@ -34,6 +34,9 @@ const GamesPage = React.lazy(() =>
 const TablePage = React.lazy(() =>
   import("./pages/TablePage").then((m) => ({ default: m.TablePage })),
 );
+const VoiceTrialPage = React.lazy(() =>
+  import("./pages/VoiceTrialPage").then((m) => ({ default: m.VoiceTrialPage })),
+);
 const ForgotPasswordPage = React.lazy(() =>
   import("./pages/ForgotPasswordPage").then((m) => ({
     default: m.ForgotPasswordPage,
@@ -129,6 +132,16 @@ function App() {
                               <AppLayout variant="room">
                                 <RoomPage />
                               </AppLayout>
+                            </ProtectedRoute>
+                          }
+                        />
+
+                        {/* Voice trial: temporary, nothing links to it */}
+                        <Route
+                          path="/voice-trial/:roomId"
+                          element={
+                            <ProtectedRoute>
+                              <VoiceTrialPage />
                             </ProtectedRoute>
                           }
                         />

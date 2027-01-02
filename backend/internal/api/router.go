@@ -31,6 +31,7 @@ func NewRouter(
 	friendHandler *handler.FriendHandler,
 	playlistHandler *handler.PlaylistHandler,
 	communityHandler *handler.CommunityHandler,
+	voiceTrialHandler *handler.VoiceTrialHandler,
 	dbPool *pgxpool.Pool,
 	redisClient *redis.Client,
 ) http.Handler {
@@ -133,6 +134,14 @@ func NewRouter(
 			mux.Handle("POST /api/v1/admin/community/posts", requireAuth(middleware.RequireAdminRole()(http.HandlerFunc(communityHandler.Create))))
 			mux.Handle("PATCH /api/v1/admin/community/posts/{id}", requireAuth(middleware.RequireAdminRole()(http.HandlerFunc(communityHandler.Update))))
 			mux.Handle("DELETE /api/v1/admin/community/posts/{id}", requireAuth(middleware.RequireAdminRole()(http.HandlerFunc(communityHandler.Delete))))
+		}
+
+		if voiceTrialHandler != nil {
+			// The voice trial, for as long as it runs. Nothing reads these back: the
+			// recordings are people's voices, and are only read in the database.
+			mux.Handle("GET /api/v1/voice-trials/access", requireAuth(http.HandlerFunc(voiceTrialHandler.Access)))
+			mux.Handle("POST /api/v1/voice-trials", requireAuth(http.HandlerFunc(voiceTrialHandler.Save)))
+			mux.Handle("PUT /api/v1/voice-trials/{id}/recording", requireAuth(http.HandlerFunc(voiceTrialHandler.SaveRecording)))
 		}
 
 		if roomHandler != nil && roomService != nil {

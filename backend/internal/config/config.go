@@ -37,6 +37,7 @@ type Config struct {
 	GamesHTTPPort          string
 	GamesAccess            string
 	GamesTesters           string
+	VoiceTrialPeople       string
 }
 
 func Load() (*Config, error) {
@@ -85,6 +86,8 @@ func Load() (*Config, error) {
 		// Who can see Games: off, testers (the usernames in GAMES_TESTERS) or on.
 		GamesAccess:  getEnv("GAMES_ACCESS", "off"),
 		GamesTesters: getEnv("GAMES_TESTERS", ""),
+		// Who may take part in the voice trial, by username. Empty is nobody.
+		VoiceTrialPeople: getEnv("VOICE_TRIAL_PEOPLE", ""),
 	}
 
 	// Fail fast if DATABASE_URL or REDIS_URL is empty
