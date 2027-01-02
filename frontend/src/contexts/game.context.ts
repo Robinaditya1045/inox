@@ -3,6 +3,7 @@ import type { GameOver, GameSocketStatus } from "../services/game/gameSocket";
 import type { GameAction, GameState, HostCommand } from "../types/game";
 import type { HowSaid, MoveSource } from "../utils/poker/moves";
 import type { PendingMove } from "../utils/poker/outbox";
+import type { VoiceCount } from "../utils/poker/tableVoice";
 
 export interface GameContextValue {
   /** Null until the table has answered for the first time. */
@@ -30,6 +31,10 @@ export interface GameContextValue {
   topUp: () => void;
   /** Turn up my cards after a hand. */
   show: () => void;
+  /** I am in the middle of a command, and the clock is running out. */
+  speaking: () => void;
+  /** What became of something I said. */
+  countVoice: (what: VoiceCount) => void;
   host: (command: HostCommand, userId?: string) => void;
 }
 

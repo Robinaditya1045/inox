@@ -104,6 +104,7 @@ export const GameProvider: React.FC<{
   }, []);
 
   const hand = shown.state?.hand?.number;
+  const turn = shown.state?.hand?.turn;
   const value = useMemo<GameContextValue>(
     () => ({
       ...shown,
@@ -121,9 +122,14 @@ export const GameProvider: React.FC<{
       sitOut: (out, post) => say("GAME_SIT_OUT", { out, post }),
       topUp: () => say("GAME_TOP_UP"),
       show: () => say("GAME_SHOW", { hand }),
+      // Nobody asked for these, so nobody is told if they don't get through.
+      speaking: () =>
+        void socketRef.current?.send("GAME_SPEAKING", { hand, turn }),
+      countVoice: (what) =>
+        void socketRef.current?.send("GAME_VOICE_COUNT", { what }),
       host: (command, user) => say("GAME_HOST", { do: command, user }),
     }),
-    [shown, status, closed, pending, log, hand, say],
+    [shown, status, closed, pending, log, hand, turn, say],
   );
 
   return <GameContext.Provider value={value}>{children}</GameContext.Provider>;

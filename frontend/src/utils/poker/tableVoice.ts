@@ -47,6 +47,18 @@ export interface VoiceView {
   mucked: number | null;
 }
 
+/** Before anything was said. */
+export const QUIET_VOICE: VoiceView = {
+  situation: "talk",
+  isHeld: false,
+  asksAmount: false,
+  note: null,
+  isWeak: false,
+  heard: "",
+  isShowing: false,
+  mucked: null,
+};
+
 /** Counted for each session, without the words. */
 export type VoiceCount = "understood" | "cancelled" | "missed";
 
@@ -87,16 +99,7 @@ const MISSES = 2;
  * through the same outbox as those from buttons and keys.
  */
 export class TableVoice {
-  view: VoiceView = {
-    situation: "talk",
-    isHeld: false,
-    asksAmount: false,
-    note: null,
-    isWeak: false,
-    heard: "",
-    isShowing: false,
-    mucked: null,
-  };
+  view = QUIET_VOICE;
   private readonly options: VoiceOptions;
   private settings: VoiceSettings = {
     isOn: false,

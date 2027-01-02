@@ -19,7 +19,7 @@ import {
 } from "lucide-react";
 import { useGame } from "../../hooks/useGame";
 import { useInviteLink } from "../../hooks/useInviteLink";
-import type { TablePrefs } from "../../hooks/useTablePrefs";
+import type { SetTablePref, TablePrefs } from "../../hooks/useTablePrefs";
 import { chips } from "../../utils/poker/amounts";
 import { hostCommands } from "../../utils/poker/commands";
 import { Button } from "../common/Button";
@@ -39,7 +39,7 @@ interface TableHeaderProps {
   onTogglePanel: (panel: TablePanel) => void;
   chatUnread: number;
   prefs: TablePrefs;
-  onPref: (pref: keyof TablePrefs, on: boolean) => void;
+  onPref: SetTablePref;
   onSettings: () => void;
   onEnd: () => void;
   onStand: () => void;
@@ -48,7 +48,7 @@ interface TableHeaderProps {
 }
 
 const COMMAND_ICONS = { start: CirclePlay, pause: CirclePause, end: Flag };
-const PREFS: [keyof TablePrefs, string][] = [
+const PREFS: ["fourColours" | "keys" | "sound", string][] = [
   ["fourColours", "Four-colour deck"],
   ["keys", "Keys: F, C, R, Enter, Esc"],
   ["sound", "Sound when it’s my turn"],

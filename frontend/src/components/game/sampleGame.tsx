@@ -30,6 +30,8 @@ export function renderGame(
     sitOut: noop,
     topUp: noop,
     show: noop,
+    speaking: noop,
+    countVoice: noop,
     host: noop,
     ...game,
   };
