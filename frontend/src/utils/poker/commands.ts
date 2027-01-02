@@ -33,6 +33,11 @@ export function hostCommands(state: GameState): TableCommand[] {
   return commands;
 }
 
+/** My chips are gone for good: there are no rebuys here, until the next session. */
+export const isBust = ({ me, settings, session }: GameState): boolean =>
+  !settings.rebuys &&
+  !!session?.players.some(({ user, chips }) => user === me.id && chips === 0);
+
 /** I am in the hand being played, so getting up would fold my cards. */
 export const holdsCards = ({ me, hand }: GameState): boolean =>
   !!hand &&

@@ -168,6 +168,24 @@ describe("how a hand ended, in words", () => {
     ).toBe("You win 1,500.");
   });
 
+  it("adds up the pots when they all go to the same people", () => {
+    const pot = (amount: number, seats: number[], winners: number[]) => ({
+      amount,
+      seats,
+      wins: winners.map((seat) => ({ seat, amount })),
+      name: "Flush, king high",
+    });
+    expect(over([pot(1488, [0, 1, 2], [0]), pot(2229, [0, 1], [0])])).toBe(
+      "You win 3,717 with a flush, king high.",
+    );
+    expect(over([pot(90, [0, 1, 2], [0, 1]), pot(20, [0, 1], [0, 1])])).toBe(
+      "You and Ben split 110 with a flush, king high.",
+    );
+    expect(over([pot(90, [0, 1, 2], [2]), pot(20, [0, 1], [1])])).toContain(
+      "Ben wins a side pot of 20",
+    );
+  });
+
   it("shares a pot between equal hands", () => {
     expect(
       over([

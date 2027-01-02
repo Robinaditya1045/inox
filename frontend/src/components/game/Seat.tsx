@@ -5,6 +5,7 @@ import { useGame } from "../../hooks/useGame";
 import type { GameState, SeatState } from "../../types/game";
 import type { VoicePeer } from "../../types/rtc";
 import { chips } from "../../utils/poker/amounts";
+import { isBust } from "../../utils/poker/commands";
 import { lastMoves } from "../../utils/poker/describe";
 import { Avatar } from "../common/Avatar";
 import menuStyles from "../common/Menu.module.css";
@@ -55,7 +56,12 @@ const EmptySeat: React.FC<Omit<SeatProps, "isSpeaking" | "peer">> = ({
   const { me, queue } = state;
   const holder = queue.find((waiter) => waiter.seat === seat);
   const isHeld = !!holder && holder.id !== me.id;
-  const maySit = me.seat < 0 && me.role !== "guest" && !me.asking && !isHeld;
+  const maySit =
+    me.seat < 0 &&
+    me.role !== "guest" &&
+    !me.asking &&
+    !isHeld &&
+    !isBust(state);
 
   return (
     <li className={`${styles.seat} ${styles.empty}`} style={style}>

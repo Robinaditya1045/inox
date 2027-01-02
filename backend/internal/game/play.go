@@ -190,7 +190,8 @@ func (t *Table) finish(now time.Time) {
 		have := t.Session.Players[s.ID]
 		have.Chips = p.Stack
 		have.Hands++
-		if s.TopUp && have.Chips < t.Settings.Start {
+		// Chips for a hand that never comes would only make the record look odd.
+		if s.TopUp && !t.Ending && have.Chips < t.Settings.Start {
 			t.topUp(have)
 		}
 		s.TopUp = false

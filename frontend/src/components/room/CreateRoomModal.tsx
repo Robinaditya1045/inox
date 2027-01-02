@@ -4,6 +4,7 @@ import { Modal } from "../common/Modal";
 import { TextField } from "../common/TextField";
 import { Button } from "../common/Button";
 import { useRoom } from "../../hooks/useRoom";
+import { leaveThen } from "../../utils/leaving";
 import { Tv, Lock, Globe, AlertCircle } from "lucide-react";
 import styles from "./CreateRoomModal.module.css";
 
@@ -24,7 +25,7 @@ export const CreateRoomModal: React.FC<CreateRoomModalProps> = ({
   const { createRoom, isLoadingRoom, roomError, clearRoomError } = useRoom();
   const navigate = useNavigate();
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     clearRoomError();
     setValidationError(null);
@@ -33,7 +34,11 @@ export const CreateRoomModal: React.FC<CreateRoomModalProps> = ({
       setValidationError("Give your room a name.");
       return;
     }
+    // Creating it is going there, which a page may want to ask about first.
+    leaveThen(() => void createAndJoin());
+  };
 
+  const createAndJoin = async () => {
     try {
       const newRoom = await createRoom({
         name: name.trim(),

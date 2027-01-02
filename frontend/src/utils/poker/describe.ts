@@ -123,15 +123,16 @@ export function sayResult(state: GameState): string {
   const { hand } = state;
   if (!hand || hand.stage !== "over") return "";
   const pots = hand.pots.filter((pot) => pot.wins.length > 0);
+  const winners = ({ wins }: GamePot) => wins.map((win) => win.seat).join();
+  const [main, ...sides] = pots;
+  if (sides.every((pot) => winners(pot) === winners(main))) {
+    const amount = pots.reduce((sum, pot) => sum + pot.amount, 0);
+    return main ? sayPot(state, { ...main, amount }, "") : "";
+  }
   return pots
-    .map((pot, i) => {
-      if (pots.length === 1) return sayPot(state, pot, "");
-      return sayPot(
-        state,
-        pot,
-        i === 0 ? "the main pot of " : "a side pot of ",
-      );
-    })
+    .map((pot, i) =>
+      sayPot(state, pot, i === 0 ? "the main pot of " : "a side pot of "),
+    )
     .join(" ");
 }
 

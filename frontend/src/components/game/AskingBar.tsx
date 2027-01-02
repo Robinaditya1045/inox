@@ -1,5 +1,6 @@
 import React from "react";
 import { useGame } from "../../hooks/useGame";
+import { usePressGuard } from "../../hooks/usePressGuard";
 import { Button } from "../common/Button";
 import styles from "./AskingBar.module.css";
 
@@ -7,11 +8,12 @@ import styles from "./AskingBar.module.css";
 export const AskingBar: React.FC = () => {
   const { state, status, host } = useGame();
   const first = state?.asking[0];
+  const guard = usePressGuard(first?.id);
   if (!first) return null;
   const more = state.asking.length - 1;
   const isOff = status !== "open";
   return (
-    <div className={styles.bar} role="status">
+    <div className={styles.bar} role="status" {...guard}>
       <p className={styles.text}>
         <strong>{first.name}</strong> would like{" "}
         {first.seat < 0 ? "a seat" : `seat ${first.seat + 1}`}

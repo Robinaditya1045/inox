@@ -11,6 +11,11 @@
   min-width: 0;
 }
 
+/* It takes the focus to be read out, and there is nothing to press */
+.words:focus-visible {
+  outline: none;
+}
+
 .title {
   font-size: var(--text-body);
   font-weight: 600;
@@ -50,7 +55,7 @@
 /* ── A phone held upright ───────────────────────────────────
    The dock (TablePage) is a grid there: words beside my cards, buttons along the bottom
    where the thumb is. */
-@media (max-width: 640px) {
+@media (max-width: 559px), (max-width: 640px) and (min-height: 521px) {
   .bar {
     display: contents;
   }
@@ -73,14 +78,17 @@
   }
 }
 
-/* ── A phone on its side ────────────────────────────────── */
-@media (max-height: 520px) and (min-width: 641px) {
+/* ── A phone on its side ──────────────────────────────────
+   The same, in the column beside the table: two buttons to a line, and an odd last one
+   across both. */
+@media (max-height: 520px) and (min-width: 560px) {
   .bar {
     display: contents;
   }
 
   .words {
-    flex: none;
+    grid-column: 2;
+    grid-row: 1;
   }
 
   .title {
@@ -88,16 +96,21 @@
   }
 
   .buttons {
-    flex-direction: column;
-    margin-top: auto;
+    grid-column: 1 / -1;
+    grid-row: 4;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin-top: var(--space-2);
   }
 
-  .buttons > * {
+  .buttons > *,
+  .mine .buttons > * {
+    min-width: 0;
     height: 40px;
+    padding-inline: var(--space-2);
   }
 
-  /* While I choose how much, they share a line */
-  form + .words + .buttons {
-    flex-direction: row;
+  .buttons > :last-child:nth-child(odd) {
+    grid-column: 1 / -1;
   }
 }

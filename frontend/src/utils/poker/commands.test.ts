@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { GameState } from "../../types/game";
-import { holdsCards, hostCommands } from "./commands";
+import { holdsCards, hostCommands, isBust } from "./commands";
 import { sampleHand, samplePlayer, sampleState } from "./sampleTable";
 
 const base = sampleState();
@@ -73,5 +73,29 @@ describe("getting up", () => {
     expect(holdsCards(over)).toBe(false);
     expect(holdsCards(mine({ id: "somebody before me" }))).toBe(false);
     expect(holdsCards(sampleState({ hand: null }))).toBe(false);
+  });
+});
+
+describe("out of chips for good", () => {
+  const me = base.me.id;
+  const bust = (chips: number, rebuys: boolean) =>
+    isBust(
+      sampleState({
+        settings: { ...base.settings, rebuys },
+        session: {
+          id: "s1",
+          hands: 3,
+          players: [
+            { user: me, name: "Me", seat: -1, taken: 1000, chips, hands: 3 },
+          ],
+        },
+      }),
+    );
+
+  it("is only possible without rebuys, until the next session", () => {
+    expect(bust(0, false)).toBe(true);
+    expect(bust(0, true)).toBe(false);
+    expect(bust(5, false)).toBe(false);
+    expect(isBust(sampleState({ session: null }))).toBe(false);
   });
 });

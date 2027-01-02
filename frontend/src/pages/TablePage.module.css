@@ -226,7 +226,7 @@
 }
 
 /* A phone held upright: my cards and the words above, buttons along the bottom */
-@media (max-width: 640px) {
+@media (max-width: 559px), (max-width: 640px) and (min-height: 521px) {
   .controls {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
@@ -239,7 +239,7 @@
 }
 
 /* A phone on its side: everything of mine goes beside the table, which needs the height */
-@media (max-height: 520px) and (min-width: 641px) {
+@media (max-height: 520px) and (min-width: 560px) {
   .play {
     flex-direction: row;
   }
@@ -254,13 +254,17 @@
     border-left: 1px solid var(--color-border-subtle);
   }
 
+  /* Scrolls only on the smallest phones, and then the buttons are still to be had */
   .controls {
     flex: 1;
     min-height: 0;
-    flex-direction: column;
-    align-items: stretch;
-    gap: var(--space-2);
-    padding: var(--space-3);
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-rows: auto auto 1fr auto;
+    align-items: start;
+    gap: 2px 0;
+    padding: var(--space-2) var(--space-3);
+    overflow-y: auto;
   }
 }
 

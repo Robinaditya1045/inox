@@ -1,15 +1,19 @@
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { holdLeaving } from "../utils/leaving";
 import { leadsAway } from "../utils/linkGuard";
 
 /**
- * Holds back links that lead out of this page while `isOn`. Returns where the last one
- * was going, for the page to ask about.
+ * Holds back whatever leads out of this page while `isOn`: links, and anything that goes
+ * through `leaveThen`. `go` is then what the last one wanted, for the page to ask about.
  */
 export const useLeaveGuard = (isOn: boolean) => {
-  const [destination, setDestination] = useState<string | null>(null);
+  const navigate = useNavigate();
+  const [held, setHeld] = useState<{ go: () => void } | null>(null);
 
   useEffect(() => {
     if (!isOn) return;
+    const release = holdLeaving((go) => setHeld({ go }));
     const onClick = (e: MouseEvent) => {
       const link = e.target instanceof Element && e.target.closest("a");
       if (!link) return;
@@ -23,11 +27,14 @@ export const useLeaveGuard = (isOn: boolean) => {
       // Before the router's own listener, which would follow it at once.
       e.preventDefault();
       e.stopPropagation();
-      setDestination(to);
+      setHeld({ go: () => navigate(to) });
     };
     document.addEventListener("click", onClick, true);
-    return () => document.removeEventListener("click", onClick, true);
-  }, [isOn]);
+    return () => {
+      release();
+      document.removeEventListener("click", onClick, true);
+    };
+  }, [isOn, navigate]);
 
-  return { destination, stay: () => setDestination(null) };
+  return { isAsking: held !== null, go: held?.go, stay: () => setHeld(null) };
 };

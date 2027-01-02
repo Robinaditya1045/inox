@@ -175,6 +175,51 @@ describe("my seat", () => {
     ...base.seats.slice(1),
   ];
 
+  const bust = {
+    settings: { ...base.settings, rebuys: false },
+    session: {
+      id: "s1",
+      hands: 3,
+      players: [
+        {
+          user: base.me.id,
+          name: "Ana",
+          seat: -1,
+          taken: 1000,
+          chips: 0,
+          hands: 3,
+        },
+      ],
+    },
+  };
+
+  it("is gone with my chips where there are no rebuys", () => {
+    const { text, buttons } = bar({
+      ...bust,
+      seats: mine({ chips: 0, leaving: true }),
+      hand: sampleHand({ stage: "over", actor: -1 }),
+      me: idle,
+    });
+    expect(text).toContain("You’re out of chips");
+    expect(text).toContain("There are no rebuys here");
+    expect(text).not.toContain("Your chips are kept");
+    expect(buttons).toEqual([]);
+
+    const after = bar({ ...bust, hand: others, me: watching });
+    expect(after.text).toContain("There are no rebuys here");
+    expect(after.buttons).toEqual([]);
+  });
+
+  it("gets no new chips once the session is ending", () => {
+    const { text } = bar({
+      seats: mine({ chips: 0, top_up: true }),
+      hand: sampleHand({ stage: "over", actor: -1 }),
+      ending: true,
+      me: idle,
+    });
+    expect(text).not.toContain("You get new ones");
+  });
+
   it("can be sat out, and taken up again", () => {
     const out = bar({ seats: mine({ out: true }), hand: others, me: idle });
     expect(out.text).toContain("You’re sitting out");

@@ -569,6 +569,27 @@ func TestNoChipsOnceTheSessionIsEnding(t *testing.T) {
 	e.ok(e.TopUp(loser, e.now))
 }
 
+func TestChipsAskedForBeforeTheEndAreNotPaidOut(t *testing.T) {
+	e := dealt(t, Defaults(), "robin", "asha")
+	who := e.turn()
+	e.act(poker.Raise, 400)
+	e.ok(e.TopUp(who, e.now))
+	e.ok(e.Host("robin", HostCommand{Do: "end"}, e.now))
+	e.act(poker.Call)
+	for e.playing() {
+		if e.turn() == "" {
+			e.wait(time.Second)
+		} else if e.turn() == who {
+			e.act(poker.Fold)
+		} else {
+			e.act(poker.Check)
+		}
+	}
+	if p := e.Session.Players[who]; p.Taken != 1000 || p.Chips != 600 {
+		t.Errorf("finished with %d of %d, want 600 of 1000", p.Chips, p.Taken)
+	}
+}
+
 func allIn(e *evening) {
 	e.t.Helper()
 	for e.playing() {

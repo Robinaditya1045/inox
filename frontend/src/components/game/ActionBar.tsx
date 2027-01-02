@@ -1,11 +1,19 @@
-import React, { type ReactNode, useId, useState } from "react";
+import React, {
+  type ReactNode,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from "react";
 import { useGame } from "../../hooks/useGame";
+import { type PressRule, usePressGuard } from "../../hooks/usePressGuard";
 import { useTableKeys } from "../../hooks/useTableKeys";
 import { useTablePref } from "../../hooks/useTablePrefs";
 import type { GameAction, GameState } from "../../types/game";
 import { ordinal } from "../../utils/gamesLobby";
 import { chips, raiseProblem, readAmount } from "../../utils/poker/amounts";
 import { list } from "../../utils/poker/cards";
+import { isBust } from "../../utils/poker/commands";
 import { sayResult } from "../../utils/poker/describe";
 import { checkOrCall, myTurn, type Turn } from "../../utils/poker/moves";
 import { Button } from "../common/Button";
@@ -13,21 +21,62 @@ import { RaisePanel } from "./RaisePanel";
 import { ClockSeconds, Countdown } from "./TurnClock";
 import styles from "./ActionBar.module.css";
 
-/** What is going on, and what I can do about it. Always the same height. */
-const Bar: React.FC<{
+interface BarProps {
   title: ReactNode;
   note?: ReactNode;
   isMine?: boolean;
+  /**
+   * I brought this bar up myself, so the focus goes to its words: a screen reader reads
+   * them, the buttons are next, and Space presses nothing. Needs a `key` of its own.
+   */
+  takesFocus?: boolean;
+  /** Which turn the buttons are for, and what makes them new ones */
+  turn?: string;
+  newBy?: PressRule;
   children?: ReactNode;
-}> = ({ title, note, isMine, children }) => (
-  <div className={`${styles.bar} ${isMine ? styles.mine : ""}`}>
-    <div className={styles.words}>
-      <p className={styles.title}>{title}</p>
-      {note && <p className={styles.note}>{note}</p>}
+}
+
+/** What is going on, and what I can do about it. Always the same height. */
+const Bar: React.FC<BarProps> = ({
+  title,
+  note,
+  isMine,
+  takesFocus = false,
+  turn,
+  newBy,
+  children,
+}) => {
+  const titleId = useId();
+  const wordsRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (takesFocus) wordsRef.current?.focus({ preventScroll: true });
+  }, [takesFocus]);
+  const guard = usePressGuard(turn, newBy);
+  return (
+    <div className={`${styles.bar} ${isMine ? styles.mine : ""}`}>
+      <div
+        ref={wordsRef}
+        className={styles.words}
+        role="group"
+        aria-labelledby={titleId}
+        aria-describedby={note ? `${titleId}-note` : undefined}
+        tabIndex={-1}
+      >
+        <p id={titleId} className={styles.title}>
+          {title}
+        </p>
+        {note && (
+          <p id={`${titleId}-note`} className={styles.note}>
+            {note}
+          </p>
+        )}
+      </div>
+      <div className={styles.buttons} {...guard}>
+        {children}
+      </div>
     </div>
-    <div className={styles.buttons}>{children}</div>
-  </div>
-);
+  );
+};
 
 const potOf = (state: GameState) =>
   state.hand?.pots.reduce((sum, pot) => sum + pot.amount, 0) ?? 0;
@@ -62,6 +111,10 @@ const MyMove: React.FC<{ state: GameState; turn: Turn }> = ({
     null,
   );
   const raise = typed?.turn === turn.turn ? typed.text : null;
+  // The turn in which I went back from a question or an amount.
+  const [backIn, setBackIn] = useState<number | null>(null);
+  const yesRef = useRef<HTMLButtonElement>(null);
+  const turnId = `${turn.hand}.${turn.turn}`;
   const { options, player } = turn;
   const onTable = state.hand?.bet ?? 0;
   const isOnline = status === "open";
@@ -72,6 +125,11 @@ const MyMove: React.FC<{ state: GameState; turn: Turn }> = ({
   const openRaise = () =>
     setTyped({ turn: turn.turn, text: String(options.min) });
   const closeRaise = () => setTyped(null);
+  const goBack = () => {
+    cancel();
+    closeRaise();
+    setBackIn(turn.turn);
+  };
   const to = raise === null ? null : readAmount(raise);
   const problem = raise === null ? null : raiseProblem(to, options, onTable);
   const sendRaise = () => {
@@ -86,11 +144,10 @@ const MyMove: React.FC<{ state: GameState; turn: Turn }> = ({
   };
 
   useTableKeys(keys && isOnline, (key) => {
-    if (key === "yes") confirm();
-    else if (key === "no") {
-      cancel();
-      closeRaise();
-    } else if (pending) return;
+    // By its button, which knows a second press from an answer.
+    if (key === "yes") yesRef.current?.click();
+    else if (key === "no") goBack();
+    else if (pending) return;
     else if (key === "fold") act({ kind: "fold" }, "key");
     else if (key === "call") act(checkOrCall(options), "key");
     else if (onlyAllIn) act({ kind: "all-in" }, "key");
@@ -101,14 +158,19 @@ const MyMove: React.FC<{ state: GameState; turn: Turn }> = ({
     const asks = pending.mode === "ask";
     return (
       <Bar
+        key="pending"
         isMine
+        takesFocus
+        turn={turnId}
+        // There isn't long to cancel, so that counts at once.
+        newBy={asks ? "words" : "never"}
         title={asks ? pending.question : sayAction(pending.action, turn)}
         note={asks ? <ClockSeconds long /> : "Going in a moment"}
       >
-        <Button variant="secondary" size="lg" onClick={cancel}>
+        <Button variant="secondary" size="lg" onClick={goBack}>
           {asks ? "No, go back" : "Cancel"}
         </Button>
-        <Button size="lg" onClick={confirm} disabled={!isOnline}>
+        <Button ref={yesRef} size="lg" onClick={confirm} disabled={!isOnline}>
           {asks ? "Yes" : "Now"}
         </Button>
       </Bar>
@@ -143,10 +205,17 @@ const MyMove: React.FC<{ state: GameState; turn: Turn }> = ({
           problem={problem}
           onChange={(text) => setTyped({ turn: turn.turn, text })}
           onSubmit={sendRaise}
-          onClose={closeRaise}
+          onClose={goBack}
         />
-        <Bar isMine title={title} note={note}>
-          <Button variant="secondary" size="lg" onClick={closeRaise}>
+        <Bar
+          key="raise"
+          isMine
+          turn={turnId}
+          newBy="what"
+          title={title}
+          note={note}
+        >
+          <Button variant="secondary" size="lg" onClick={goBack}>
             Back
           </Button>
           <Button
@@ -169,7 +238,14 @@ const MyMove: React.FC<{ state: GameState; turn: Turn }> = ({
       ? `Call all in ${chips(options.call)}`
       : `Call ${chips(options.call)}`;
   return (
-    <Bar isMine title={title} note={note}>
+    <Bar
+      key="turn"
+      isMine
+      takesFocus={backIn === turn.turn}
+      turn={turnId}
+      title={title}
+      note={note}
+    >
       <Button
         variant="secondary"
         size="lg"
@@ -293,6 +369,8 @@ function sayHand(state: GameState): { title: ReactNode; note: ReactNode } {
   };
 }
 
+const NO_REBUYS = "There are no rebuys here, but you can stay and watch.";
+
 /** I have no seat. */
 const Watching: React.FC<{ state: GameState }> = ({ state }) => {
   const { sit, stand, status } = useGame();
@@ -305,6 +383,7 @@ const Watching: React.FC<{ state: GameState }> = ({ state }) => {
   if (held && held.seat >= 0) {
     return (
       <Bar
+        key="held"
         isMine
         title={
           <>
@@ -330,7 +409,11 @@ const Watching: React.FC<{ state: GameState }> = ({ state }) => {
   const game = pause ?? sayHand(state);
   if (me.asking) {
     return (
-      <Bar title="Waiting for the host to let you sit" note={game.title}>
+      <Bar
+        key="asking"
+        title="Waiting for the host to let you sit"
+        note={game.title}
+      >
         <Button variant="secondary" size="lg" disabled={isOff} onClick={stand}>
           Cancel
         </Button>
@@ -340,6 +423,7 @@ const Watching: React.FC<{ state: GameState }> = ({ state }) => {
   if (held) {
     return (
       <Bar
+        key="listed"
         title={`You’re ${ordinal(place + 1)} on the waiting list`}
         note={game.title}
       >
@@ -355,6 +439,13 @@ const Watching: React.FC<{ state: GameState }> = ({ state }) => {
         title={game.title}
         note="Guests can only watch. A host can make you a member."
       />
+    );
+  }
+  if (isBust(state)) {
+    return (
+      <Bar title={game.title} note={NO_REBUYS}>
+        {pause?.start}
+      </Bar>
     );
   }
 
@@ -388,7 +479,9 @@ const Watching: React.FC<{ state: GameState }> = ({ state }) => {
 const Seated: React.FC<{ state: GameState }> = ({ state }) => {
   const { sit, stand, sitOut, topUp, show, status } = useGame();
   const pause = usePauseBar(state);
-  const [asksUp, setAsksUp] = useState(false);
+  // The hands I was asked about getting up in, and said no in.
+  const [asksUp, setAsksUp] = useState<number | null>(null);
+  const [stayed, setStayed] = useState<number | null>(null);
   const { me, hand, settings } = state;
   const seat = state.seats[me.seat];
   if (!seat) return null;
@@ -398,9 +491,10 @@ const Seated: React.FC<{ state: GameState }> = ({ state }) => {
     (p) => p.seat === me.seat && p.id === me.id,
   );
   const isOver = hand?.stage === "over";
-  const isIn = !!player && !player.folded && !isOver;
+  const isIn = !!hand && !!player && !player.folded && !isOver;
   const quiet = (label: string, onClick: () => void, isMain = false) => (
     <Button
+      key={label}
       variant={isMain ? "primary" : "secondary"}
       size="lg"
       disabled={isOff}
@@ -409,7 +503,9 @@ const Seated: React.FC<{ state: GameState }> = ({ state }) => {
       {label}
     </Button>
   );
-  const getUp = quiet("Get up", () => (isIn ? setAsksUp(true) : stand()));
+  const getUp = quiet("Get up", () =>
+    isIn ? setAsksUp(hand.number) : stand(),
+  );
   // Before that it is in the menu, where it is nobody's mistake.
   const topUpNow =
     me.can_top_up &&
@@ -417,6 +513,9 @@ const Seated: React.FC<{ state: GameState }> = ({ state }) => {
     seat.chips * 2 <= settings.start &&
     quiet("Top up", topUp);
 
+  if (seat.leaving && !isIn && isBust(state)) {
+    return <Bar title="You’re out of chips" note={NO_REBUYS} />;
+  }
   if (seat.leaving) {
     return (
       <Bar
@@ -427,14 +526,22 @@ const Seated: React.FC<{ state: GameState }> = ({ state }) => {
       </Bar>
     );
   }
-  if (asksUp && isIn) {
+  if (isIn && asksUp === hand.number) {
     return (
-      <Bar title="Get up and fold this hand?" note="What you bet stays in.">
-        {quiet("No, stay", () => setAsksUp(false))}
+      <Bar
+        key="up"
+        takesFocus
+        title="Get up and fold this hand?"
+        note="What you bet stays in."
+      >
+        {quiet("No, stay", () => {
+          setAsksUp(null);
+          setStayed(hand.number);
+        })}
         {quiet(
           "Get up",
           () => {
-            setAsksUp(false);
+            setAsksUp(null);
             stand();
           },
           true,
@@ -447,13 +554,13 @@ const Seated: React.FC<{ state: GameState }> = ({ state }) => {
       <Bar
         title="You’re out of chips"
         note={
-          seat.top_up
+          seat.top_up && !state.ending
             ? "You get new ones for the next hand."
             : me.can_top_up || state.ending
               ? sayResult(state) || (state.ending && ENDING)
               : settings.rebuys
                 ? "You can take more after this hand."
-                : "There are no rebuys here, but you can stay and watch."
+                : NO_REBUYS
         }
       >
         {me.can_top_up &&
@@ -497,7 +604,10 @@ const Seated: React.FC<{ state: GameState }> = ({ state }) => {
   }
 
   return (
-    <Bar {...sayHand(state)}>
+    <Bar
+      {...sayHand(state)}
+      takesFocus={stayed !== null && stayed === hand?.number}
+    >
       {me.can_show && quiet("Show my cards", show)}
       {topUpNow}
       {quiet("Sit out", () => sitOut(true, false))}

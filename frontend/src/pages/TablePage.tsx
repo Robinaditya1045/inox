@@ -390,12 +390,12 @@ const Table: React.FC<{ room: Room }> = ({ room }) => {
         onConfirm={leave}
       />
       <ConfirmModal
-        isOpen={guard.destination !== null}
+        isOpen={guard.isAsking}
         onClose={guard.stay}
         title="Go to another page?"
         text="Your seat is kept for 10 minutes, but your cards are folded when your turn comes. To give up your seat, leave the table from its menu."
         action="Go"
-        onConfirm={() => navigate(guard.destination ?? "/games")}
+        onConfirm={() => guard.go?.()}
       />
       <ConfirmModal
         isOpen={question === "end"}
