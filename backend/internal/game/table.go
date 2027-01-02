@@ -423,7 +423,9 @@ func (t *Table) Change(s Settings) error {
 			return refuse("seat", "Somebody is sitting in seat %d.", i+1)
 		}
 	}
-	if t.playing() || !t.SettleAt.IsZero() {
+	if s == t.Settings {
+		t.Next = nil
+	} else if t.playing() || !t.SettleAt.IsZero() {
 		t.Next = &s
 	} else {
 		t.apply(s)

@@ -569,6 +569,20 @@ func TestNoChipsOnceTheSessionIsEnding(t *testing.T) {
 	e.ok(e.TopUp(loser, e.now))
 }
 
+func TestChangingTheSettingsBackLeavesNothingWaiting(t *testing.T) {
+	e := dealt(t, Defaults(), "robin", "asha")
+	other := Defaults()
+	other.Act = 60
+	e.ok(e.Change(other))
+	if e.Next == nil || *e.Next != other {
+		t.Fatalf("waiting for the next hand: %+v", e.Next)
+	}
+	e.ok(e.Change(Defaults()))
+	if e.Next != nil {
+		t.Errorf("still waiting: %+v", e.Next)
+	}
+}
+
 func TestChipsAskedForBeforeTheEndAreNotPaidOut(t *testing.T) {
 	e := dealt(t, Defaults(), "robin", "asha")
 	who := e.turn()

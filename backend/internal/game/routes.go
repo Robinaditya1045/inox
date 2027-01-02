@@ -171,6 +171,11 @@ func (a *Routes) settings(w http.ResponseWriter, r *http.Request, who *domain.Se
 		fail(w, r, err)
 		return
 	}
+	// And again, for a table that opened in between and read the old ones.
+	if err := a.Floor.Change(r.Context(), id, s); err != nil {
+		fail(w, r, err)
+		return
+	}
 	respond.WriteJSON(w, http.StatusOK, s)
 }
 

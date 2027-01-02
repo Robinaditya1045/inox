@@ -11,6 +11,7 @@ import (
 	"net/http/httptest"
 	"reflect"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -29,6 +30,8 @@ var (
 type fakeBook struct {
 	memHistory
 	roles    map[string]domain.Role
+	saving   func() // just before settings are saved
+	mu       sync.Mutex
 	settings Settings
 	created  *TableInfo
 	asked    string // what was read, and for whom
@@ -42,11 +45,11 @@ func (b *fakeBook) Roster(_ context.Context, room string) (Roster, error) {
 }
 
 func (b *fakeBook) Kept(_ context.Context, room string) (*Kept, error) {
-	return &Kept{Name: "Friday poker", Settings: b.settings}, nil
+	return &Kept{Name: "Friday poker", Settings: b.saved()}, nil
 }
 
 func (b *fakeBook) Tables(_ context.Context, user string) ([]TableInfo, error) {
-	return []TableInfo{{ID: openTable, Name: "Friday poker", Role: b.roles[user], Settings: b.settings}}, nil
+	return []TableInfo{{ID: openTable, Name: "Friday poker", Role: b.roles[user], Settings: b.saved()}}, nil
 }
 
 func (b *fakeBook) Create(_ context.Context, owner, name string, private bool, s Settings) (string, error) {
@@ -55,8 +58,19 @@ func (b *fakeBook) Create(_ context.Context, owner, name string, private bool, s
 }
 
 func (b *fakeBook) SaveSettings(_ context.Context, room string, s Settings) error {
+	if b.saving != nil {
+		b.saving()
+	}
+	b.mu.Lock()
+	defer b.mu.Unlock()
 	b.settings = s
 	return nil
+}
+
+func (b *fakeBook) saved() Settings {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return b.settings
 }
 
 func (b *fakeBook) Hands(_ context.Context, room, reader string, before, limit int) ([]PastHand, error) {
@@ -224,6 +238,35 @@ func TestOnlyMembersGetIn(t *testing.T) {
 	}
 }
 
+// The table is looked for before the settings are saved, and it can open in between.
+func TestSettingsReachATableThatOpensMeanwhile(t *testing.T) {
+	s := newSite(t, "on", "")
+	shows := func(c *websocket.Conn, small int) {
+		t.Helper()
+		for {
+			var m struct {
+				Type    string
+				Payload State
+			}
+			if err := c.ReadJSON(&m); err != nil {
+				t.Fatalf("the table never showed a small blind of %d: %v", small, err)
+			}
+			if m.Type == "GAME_STATE" && m.Payload.Settings.Small == small {
+				return
+			}
+		}
+	}
+	var c *websocket.Conn
+	s.book.saving = func() {
+		c, _ = s.dial("cleo", openTable, "", nil)
+		shows(c, Defaults().Small)
+	}
+	if code, answer := s.do("ana", "PATCH", "/api/v1/games/tables/"+openTable+"/settings", `{"small": 7}`); code != http.StatusOK {
+		t.Fatal(code, answer)
+	}
+	shows(c, 7)
+}
+
 func TestOnlyHostsChangeSettings(t *testing.T) {
 	s := newSite(t, "on", "")
 	path := "/api/v1/games/tables/" + openTable + "/settings"
@@ -237,8 +280,8 @@ func TestOnlyHostsChangeSettings(t *testing.T) {
 	}
 	change("cleo", `{"small": 50, "start": 10000}`, http.StatusForbidden)
 	change("stranger", `{"small": 50}`, http.StatusForbidden)
-	if s.book.settings != Defaults() {
-		t.Errorf("settings are %+v", s.book.settings)
+	if s.book.saved() != Defaults() {
+		t.Errorf("settings are %+v", s.book.saved())
 	}
 
 	// With the table open, whoever is at it sees the change.
@@ -252,8 +295,8 @@ func TestOnlyHostsChangeSettings(t *testing.T) {
 		// What they don't mention stays as it was.
 		got := change(who, fmt.Sprintf(`{"small": %d, "start": %d}`, want.Small, want.Start), http.StatusOK)
 		var answer Settings
-		if err := json.Unmarshal([]byte(got), &answer); err != nil || answer != want || s.book.settings != want {
-			t.Errorf("answered %s, kept %+v, want %+v", got, s.book.settings, want)
+		if err := json.Unmarshal([]byte(got), &answer); err != nil || answer != want || s.book.saved() != want {
+			t.Errorf("answered %s, kept %+v, want %+v", got, s.book.saved(), want)
 		}
 	}
 	for {
@@ -274,8 +317,8 @@ func TestOnlyHostsChangeSettings(t *testing.T) {
 	}
 	change("ana", `{"act": "fast"}`, http.StatusBadRequest)
 	change("ana", `{"x": "`+strings.Repeat("x", 10_000)+`"}`, http.StatusBadRequest)
-	if s.book.settings != want {
-		t.Errorf("settings are %+v", s.book.settings)
+	if s.book.saved() != want {
+		t.Errorf("settings are %+v", s.book.saved())
 	}
 }
 
